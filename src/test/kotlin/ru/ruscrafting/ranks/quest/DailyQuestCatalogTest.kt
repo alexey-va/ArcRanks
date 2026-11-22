@@ -231,6 +231,18 @@ class DailyQuestCatalogTest : StringSpec({
         knight.any { it.id == "expedition_supply" } shouldBe true
         knight.none { it.id == "town_coal" } shouldBe true
     }
+    "quests that require Builder Tool enter the building pool at citizen" {
+        val toolQuests = setOf("builder_use", "builder_blocks")
+        val manualQuests = setOf("build", "decorate")
+        val peasantQuests = manualQuests + "builder_choice"
+        val buildingQuests = peasantQuests + toolQuests
+        val defaults = catalog()
+        val building = defaults.copy(pool = defaults.pool.filter { it.id in buildingQuests })
+
+        building.select(player, day, "settler").map { it.id }.toSet() shouldBe manualQuests
+        building.select(player, day, "peasant").map { it.id }.toSet() shouldBe peasantQuests
+        building.select(player, day, "citizen").map { it.id }.toSet() shouldBe buildingQuests
+    }
     "new mechanic goals keep daily reward slots and mount ownership gates" {
         val catalog = catalog().copy(advancedPerDay = 21)
         catalog.pool.none { it.id == "dungeon_mines" } shouldBe true

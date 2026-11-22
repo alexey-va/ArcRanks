@@ -64,8 +64,8 @@ quests:
   dungeon_mines: {enabled: false, objective: dungeon.complete:em_id_the_mines, path: exploration, target: 1, bonus: 200, text: dungeon_mines, scale-target: false, item-preset: enchant_supply, item-amount: 1}
   build: {objective: build, path: building, target: 128, bonus: 10, text: build, scale-target: false}
   decorate: {objective: decorate, path: building, target: 2, bonus: 10, text: decorate, scale-target: false}
-  builder_use: {objective: builder.use, path: building, target: 1, bonus: 10, text: builder_use, scale-target: false}
-  builder_blocks: {objective: builder.blocks, path: building, target: 64, bonus: 10, text: builder_blocks, scale-target: false}
+  builder_use: {objective: builder.use, path: building, target: 1, bonus: 10, text: builder_use, scale-target: false, min-rank: citizen}
+  builder_blocks: {objective: builder.blocks, path: building, target: 64, bonus: 10, text: builder_blocks, scale-target: false, min-rank: citizen}
   trade: {objective: trade, path: trade, target: 2, bonus: 100, text: trade, scale-target: false}
   contract_items: {objective: contract.items, path: trade, target: 16, bonus: 100, text: contract_items, scale-target: false}
   contract_deliveries: {objective: contract.delivery, path: trade, target: 1, bonus: 100, text: contract_deliveries, scale-target: false}
