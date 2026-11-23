@@ -39,7 +39,7 @@ class ClanQuestDialogControllerTest : FunSpec({
                     val capture = ClanCapture(plugin)
                     val board = clanBoard()
                     val controller = clanController(capture, tasks, language) { CompletableFuture.completedFuture(board) }
-                    controller.beginFlowAndOpen(player)
+                    controller.open(player)
                     paper.performTicks(2)
                     val catalog = capture.last()
                     catalog.id shouldBe "ranks.clan"
@@ -73,11 +73,11 @@ class ClanQuestDialogControllerTest : FunSpec({
             val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
             try {
                 val capture = ClanCapture(plugin)
-                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(null) }.beginFlowAndOpen(player)
+                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(null) }.open(player)
                 paper.performTicks(2)
                 capture.text().contains("Вступите в клан") shouldBe true
                 capture.last().buttons.single().id.value shouldBe "clan_browse"
-                clanController(capture, tasks, "ru") { CompletableFuture.failedFuture(IllegalStateException("offline")) }.beginFlowAndOpen(player)
+                clanController(capture, tasks, "ru") { CompletableFuture.failedFuture(IllegalStateException("offline")) }.open(player)
                 paper.performTicks(2)
                 capture.text().contains("Не удалось получить") shouldBe true
                 capture.text().contains("Вступите в клан") shouldBe false
@@ -94,14 +94,14 @@ class ClanQuestDialogControllerTest : FunSpec({
             try {
                 val capture = ClanCapture(plugin)
                 val board = clanBoard().copy(boundClanId = "team:99")
-                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(board) }.beginFlowAndOpen(player)
+                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(board) }.open(player)
                 paper.performTicks(2)
                 capture.text().contains("уже помогали другому клану") shouldBe true
                 exportDialogPreview(capture.last(), "clan-bound-ru")
                 val completed = board.copy(boundClanId = null, quests = board.quests.map { state ->
                     state.copy(values = state.quest.plan.steps.map { it.target }, myContributions = state.quest.plan.steps.map { it.target }, completed = true)
                 })
-                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(completed) }.beginFlowAndOpen(player)
+                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(completed) }.open(player)
                 paper.performTicks(2)
                 capture.click(player, "clan_goal_dungeon_run")
                 paper.performTicks(2)
@@ -120,7 +120,7 @@ class ClanQuestDialogControllerTest : FunSpec({
             val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
             try {
                 val capture = ClanCapture(plugin)
-                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(clanBoard()) }.beginFlowAndOpen(player)
+                clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(clanBoard()) }.open(player)
                 paper.performTicks(2)
                 capture.click(player, "clan_goal_battle_campaign")
                 paper.performTicks(2)
@@ -129,6 +129,29 @@ class ClanQuestDialogControllerTest : FunSpec({
                 capture.last().buttons.map { it.id.value } shouldBe listOf("clan_dungeon", "clan_arena", "clan_refresh")
                 capture.last().buttons.take(2).all { it.closeDialogBeforeAction } shouldBe true
                 exportDialogPreview(capture.last(), "clan-battle-ru")
+            } finally { tasks.close() }
+        }
+    }
+
+    test("programmatic clan board entry opens again after the player closes it") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("ClanQuestReentry")
+            val player = paper.addPlayer("ClanReentry")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            try {
+                val capture = ClanCapture(plugin)
+                val controller = clanController(capture, tasks, "ru") { CompletableFuture.completedFuture(clanBoard()) }
+                controller.open(player)
+                paper.performTicks(2)
+                capture.last().id shouldBe "ranks.clan"
+                capture.click(player, capture.last().exitButton!!.id.value)
+                val presentationsAfterClose = capture.screens.size
+
+                controller.open(player)
+                paper.performTicks(2)
+
+                capture.screens.drop(presentationsAfterClose).map { it.id } shouldBe listOf("ranks.clan", "ranks.clan")
+                capture.last().buttons.first().id.value shouldBe "clan_goal_dungeon_run"
             } finally { tasks.close() }
         }
     }
@@ -157,7 +180,7 @@ class ClanQuestDialogControllerTest : FunSpec({
                 capture.last().id shouldBe "fixture.parent"
 
                 val pending = CompletableFuture<ClanQuestBoard?>()
-                clanController(capture, tasks, "ru") { pending }.beginFlowAndOpen(player)
+                clanController(capture, tasks, "ru") { pending }.open(player)
                 capture.runtime.close(player)
                 val count = capture.screens.size
                 pending.complete(clanBoard())

@@ -36,11 +36,10 @@ class ClanQuestDialogController(
     private val serial = AtomicLong()
     private val visits = ConcurrentHashMap<UUID, Long>()
 
-    fun open(player: Player) = loadBoard(player)
-
-    fun beginFlowAndOpen(player: Player) {
+    /** Opens a player-requested board and preserves history inside a dialog action. */
+    fun open(player: Player) {
         runtime.beginFlow(player)
-        open(player)
+        loadBoard(player)
     }
 
     @EventHandler

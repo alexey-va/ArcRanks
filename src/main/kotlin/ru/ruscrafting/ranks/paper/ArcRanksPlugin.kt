@@ -614,7 +614,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 dialogs,
                 openDailyQuests = questDialogs::beginFlowAndOpen,
                 openQuestJournal = questJournal::beginFlowAndOpen,
-                openClanQuests = clanDialogs::beginFlowAndOpen,
+                openClanQuests = clanDialogs::open,
                 openQuestDisplaySettings = questDisplaySettings::beginFlowAndOpen,
                 questAdmin = ru.ruscrafting.ranks.command.QuestAdminCommand(
                     server, locale, callbackTasks, dailyQuests, progressBuffer::flush, questTracker::refresh, logger,
