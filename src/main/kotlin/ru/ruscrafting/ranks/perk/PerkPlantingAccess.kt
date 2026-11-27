@@ -56,7 +56,7 @@ private class LandsPlantingAccess(plugin: Plugin) {
 
     fun allows(player: Player, block: Block, crop: Material): Boolean {
         val world = lands.getWorld(block.world) ?: return true
-        if (world.getArea(block.location) == null) return true
+        if (world.getArea(block.x, block.y, block.z) == null) return true
         val owner = lands.getLandPlayer(player.uniqueId) ?: return false
         return world.hasRoleFlag(owner, block.location, LandsFlags.BLOCK_PLACE, crop, false)
     }
