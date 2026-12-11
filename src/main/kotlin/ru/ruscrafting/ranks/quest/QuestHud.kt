@@ -141,11 +141,16 @@ data class QuestHudSnapshot(
 
         private fun renderReward(state: DailyQuestProgress, player: Player, text: RankLocale): String {
             val serializer = LegacyComponentSerializer.legacySection()
-            var reward = if (state.quest.money == 0L && state.quest.tokens == 0L) Component.empty() else text.render(
-                if (state.quest.tokens > 0) "daily.hud.reward-rare" else "daily.hud.reward",
-                player,
-                mapOf("money" to text.text(state.quest.money), "tokens" to text.text(state.quest.tokens)),
-            )
+            val money = state.quest.payoutMoneyIncludingEarnedChallenge(state.challengeValue)
+            val tokens = state.quest.tokens
+            var reward = when {
+                money > 0 && tokens > 0 -> text.render("daily.hud.reward-rare", player, mapOf(
+                    "money" to text.text(money), "tokens" to text.text(tokens),
+                ))
+                money > 0 -> text.render("daily.hud.reward", player, mapOf("money" to text.text(money)))
+                tokens > 0 -> text.render("daily.hud.reward-tokens", player, mapOf("tokens" to text.text(tokens)))
+                else -> Component.empty()
+            }
             val item = state.quest.itemPreset?.let { preset -> text.render("daily.hud.reward-item", player, mapOf(
                 "item-amount" to text.text(state.quest.itemAmount),
                 "item" to text.render("gui.contracts.rewards.items.$preset", player),

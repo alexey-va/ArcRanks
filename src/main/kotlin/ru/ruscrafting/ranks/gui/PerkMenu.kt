@@ -7,7 +7,6 @@ import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryClickEvent
 import org.bukkit.event.inventory.InventoryDragEvent
 import org.bukkit.inventory.Inventory
-import org.bukkit.inventory.InventoryHolder
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.whenCompleteSync
 import ru.ruscrafting.ranks.analytics.ProductDimension
@@ -15,10 +14,7 @@ import ru.ruscrafting.ranks.analytics.ProductEvent
 import ru.ruscrafting.ranks.analytics.ProductTelemetry
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.config.GuiItemSpec
-import ru.ruscrafting.ranks.domain.MasteryEvaluator
-import ru.ruscrafting.ranks.domain.MasteryThresholds
-import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.domain.MasteryLevel
+import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.perk.PerkCatalog
 import ru.ruscrafting.ranks.perk.PerkDefinition
@@ -41,7 +37,7 @@ class PerkMenu(
     private val back: (Player) -> Unit,
     private val layouts: ArcRanksMenuLayouts,
     private val configGeneration: () -> Long = { 0L },
-    private val masteryThresholds: () -> Map<SpecializationPath, MasteryThresholds> = { emptyMap() },
+    private val ranks: () -> RankCatalog,
 ) : Listener {
     private val items = RankMenuItemFactory { settings().gui.background }
 
@@ -147,7 +143,9 @@ class PerkMenu(
         val operation = if (snapshot.perkSlots[targetSlot] == perkId) {
             perks.remove(player.uniqueId, perkId)
         } else {
-            perks.selectIntoSlot(player.uniqueId, targetSlot, perkId, snapshot.mastery)
+            players.load(player.uniqueId).thenCompose { fresh ->
+                perks.selectIntoSlot(player.uniqueId, targetSlot, perkId, fresh.mastery)
+            }
         }
         operation.whenCompleteSync(tasks) { result, failure ->
             val key = when {
@@ -247,39 +245,29 @@ class PerkMenu(
         val offerGroups = region(PerkMenuView.SELECT, "offers").chunked(PERKS_PER_PATH)
         SpecializationPath.entries.forEachIndexed { pathIndex, path ->
             val group = offerGroups[pathIndex]
-            val sources = locale().renderLines(path.sourcesKey(), player)
             inventory.setItem(
                 slot(PerkMenuView.SELECT, path.name.lowercase()),
                 items.item(
                     settings().gui.item("path-${path.name.lowercase()}", GuiItemSpec(path.material(), 0)),
-                    locale().render("gui.perks.path.name", player, mapOf("path" to locale().render(path.nameKey(), player))),
-                    locale().renderLines(
-                        "gui.perks.path.lore",
-                        player,
-                        mapOf(
-                            "source-1" to sources.getOrElse(0) { Component.empty() },
-                            "source-2" to sources.getOrElse(1) { Component.empty() },
-                            "source-3" to sources.getOrElse(2) { Component.empty() },
-                            "mastery" to locale().render(snapshot.mastery.getValue(path).localeKey(), player),
-                        ),
-                    ),
+                    locale().render(path.categoryKey(), player), emptyList(),
                 ),
             )
             currentCatalog.forPath(path).drop(holder.page * PERKS_PER_PATH).take(PERKS_PER_PATH).forEachIndexed { index, perk ->
                 val state = when {
                     snapshot.perkSlots[targetSlot] == perk.id -> "selected"
                     perk.id in snapshot.activePerks -> "other"
-                    snapshot.mastery.getValue(perk.path).ordinal < perk.requiredMastery.ordinal -> "locked"
+                    !perk.isUnlocked(snapshot.mastery) -> "locked"
                     else -> "available"
                 }
                 val slot = group[index]
+                val values = perk.values(player)
                 if (state == "selected" || state == "available") holder.perkIds[slot] = perk.id
                 inventory.setItem(
                     slot,
                     items.item(
                         perkItem(state),
-                        locale().render("gui.perks.card.$state.name", player, perk.values(player, snapshot)),
-                        locale().renderLines("gui.perks.card.$state.lore", player, perk.values(player, snapshot)),
+                        locale().render("gui.perks.card.$state.name", player, values),
+                        locale().renderLines("gui.perks.card.$state.lore", player, values),
                     ),
                 )
             }
@@ -290,22 +278,13 @@ class PerkMenu(
         (catalog().forPath(it).size + PERKS_PER_PATH - 1) / PERKS_PER_PATH
     }.coerceAtLeast(1)
 
-    private fun PerkDefinition.values(player: Player, snapshot: RankPlayerSnapshot? = null): Map<String, Component> {
-        val thresholds = masteryThresholds()[path]
-        val target = thresholds?.values?.getOrNull(requiredMastery.ordinal - 1)
-        val minutes = thresholds?.activeMinutes?.getOrNull(requiredMastery.ordinal - 1)
-        val value = snapshot?.let { MasteryEvaluator.progressValue(it.profile, path, requiredMastery) } ?: 0
-        val active = snapshot?.profile?.progress?.value(ProgressMetric.ACTIVE_MINUTES) ?: 0
+    private fun PerkDefinition.values(player: Player): Map<String, Component> {
+        val rank = ranks().ranks.getOrNull(requiredMastery.requiredRankOrder - 1)
         return mapOf(
             "perk" to locale().render(nameKey, player),
             "description" to locale().render(descriptionKey, player),
-            "path" to locale().render(path.nameKey(), player),
-            "mastery" to locale().render(requiredMastery.localeKey(), player),
-            "percent" to locale().text(basisPoints / 100.0),
-            "remaining" to locale().text(target?.let { (it - value).coerceAtLeast(0) } ?: "—"),
-            "target" to locale().text(target ?: "—"),
-            "hours" to locale().text(minutes?.let { ((it - active).coerceAtLeast(0) + 59) / 60 } ?: "—"),
-            "required-hours" to locale().text(minutes?.let { (it + 59) / 60 } ?: "—"),
+            "category" to locale().render(path.categoryKey(), player),
+            "rank" to locale().render(rank?.displayNameKey ?: "dialogs.purchase.rank-unlisted", player),
         )
     }
 
@@ -417,8 +396,4 @@ private fun SpecializationPath.material(): String = when (this) {
     SpecializationPath.COMMUNITY -> "CAMPFIRE"
 }
 
-private fun SpecializationPath.nameKey(): String = "paths.${name.lowercase()}.name"
-
-private fun SpecializationPath.sourcesKey(): String = "paths.${name.lowercase()}.sources"
-
-private fun MasteryLevel.localeKey(): String = "mastery.${name.lowercase()}"
+private fun SpecializationPath.categoryKey(): String = "dialogs.perk-categories.${name.lowercase()}"

@@ -18,6 +18,11 @@ class DailyQuestWordingTest : StringSpec({
             val textId = quests.string("$path.text")
             val steps = quests.keys("$path.steps")
             val concrete = if (steps.isEmpty()) listOf(textId) else steps.map { quests.string("$path.steps.$it.text") }
+            for (card in (concrete + textId).distinct()) {
+                for (locale in listOf(ru, en)) {
+                    check(locale.stringList("daily.$card.lore").none { "<bonus>" in it }) { "$card: obsolete reward placeholder" }
+                }
+            }
             for (text in concrete) {
                 val name = ru.string("daily.$text.name").replace(markup, "")
                 check(action.containsMatchIn(name)) { "$id / $text: name does not explain an action: $name" }

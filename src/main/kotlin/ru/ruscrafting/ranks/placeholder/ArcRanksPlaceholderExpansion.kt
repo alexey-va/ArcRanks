@@ -6,8 +6,6 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.OfflinePlayer
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
-import ru.ruscrafting.ranks.domain.MasteryEvaluator
-import ru.ruscrafting.ranks.domain.MasteryThresholds
 import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.SpecializationPath
@@ -19,7 +17,6 @@ class ArcRanksPlaceholderExpansion(
     private val plugin: Plugin,
     private val catalog: () -> RankCatalog,
     private val locale: () -> RankLocale,
-    private val mastery: () -> Map<SpecializationPath, MasteryThresholds>,
     private val cache: RankSnapshotCache,
     private val currentRank: (java.util.UUID) -> RankState? = { null },
     private val questPlaceholder: (java.util.UUID, String) -> String? = { _, key -> ru.ruscrafting.ranks.quest.QuestHudSnapshot.emptyPlaceholder(key) },
@@ -37,16 +34,16 @@ class ArcRanksPlaceholderExpansion(
             ?: ru.ruscrafting.ranks.quest.QuestHudSnapshot.emptyPlaceholder(params)
         if (params == "next_rank_progress_compact") {
             val snapshot = player?.uniqueId?.let(cache::get) ?: return ""
-            val evaluation = snapshot.evaluation?.takeIf { it.nextRank != null } ?: return ""
-            val audience = player as? Player
+            val evaluation = snapshot.evaluation ?: return ""
+            val next = evaluation.nextRank ?: return ""
+            val required = if (evaluation.earlyGoals.any { it.completed }) next.earlyMinutes else next.activeMinutesRequired
             return plain(locale().render(
                 "placeholders.next-rank-progress-compact",
-                audience,
+                player as? Player,
                 mapOf(
-                    "minutes-current" to locale().text(evaluation.activeMinutesCurrent.coerceAtMost(evaluation.activeMinutesRequired)),
-                    "minutes-required" to locale().text(evaluation.activeMinutesRequired),
-                    "paths-completed" to locale().text(evaluation.completedChoices.coerceAtMost(evaluation.requiredChoices)),
-                    "paths-required" to locale().text(evaluation.requiredChoices),
+                    "minutes-current" to locale().text(evaluation.activeMinutesCurrent.coerceAtMost(required)),
+                    "minutes-required" to locale().text(required),
+                    "price" to locale().text(next.priceCoins),
                 ),
             ))
         }
@@ -72,7 +69,7 @@ class ArcRanksPlaceholderExpansion(
             } ?: "…"
             params.startsWith("mastery_") -> snapshot?.let { loaded ->
                 path(params.removePrefix("mastery_"))?.let {
-                    MasteryEvaluator.level(loaded.profile, it, mastery().getValue(it)).name.lowercase()
+                    loaded.mastery.getValue(it).name.lowercase()
                 }
             } ?: "…"
             else -> null

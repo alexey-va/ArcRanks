@@ -1,7 +1,6 @@
 package ru.ruscrafting.ranks.gui
 
 import io.kotest.core.spec.style.StringSpec
-import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
@@ -31,7 +30,6 @@ import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.config.PromotionMode
 import ru.ruscrafting.ranks.config.RankCatalogLoader
 import ru.ruscrafting.ranks.domain.MasteryLevel
-import ru.ruscrafting.ranks.domain.PathAvailability
 import ru.ruscrafting.ranks.domain.PlayerProgressProfile
 import ru.ruscrafting.ranks.domain.ProgressSnapshot
 import ru.ruscrafting.ranks.domain.RankEvaluator
@@ -66,19 +64,17 @@ class RankPassportMenuMockBukkitTest : StringSpec({
                     plain(view.title()) shouldBe plain(harness.locale.render("gui.title", harness.player))
                     val profile = requireNotNull(inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "profile")))
                     profile.type shouldBe Material.PLAYER_HEAD
-                    val playtime = requireNotNull(profile.itemMeta.lore()).map(::plain).first()
-                    playtime.startsWith("Отыграно без AFK: 0 ч. / ") shouldBe true
-                    playtime.endsWith("для повышения") shouldBe true
+                    requireNotNull(profile.itemMeta.lore()).map(::plain).any { it.contains("без AFK") } shouldBe true
                     (profile.itemMeta as SkullMeta).owningPlayer?.name shouldBe harness.player.name
                     inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "contracts"))?.type shouldBe Material.WRITABLE_BOOK
-                    val paths = requireNotNull(inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "paths")))
-                    paths.type shouldBe Material.COMPASS
-                    val pathsLore = requireNotNull(paths.itemMeta.lore()).map(::plain)
-                    pathsLore shouldContain "Чтобы открыть ранг «Крестьянин», выполните цели 2 путей из 6."
-                    pathsLore shouldContain "Сейчас выполнено: 0/2."
+                    inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "paths"))?.type shouldBe Material.GRAY_STAINED_GLASS_PANE
                     inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "perks"))?.type shouldBe Material.ENCHANTED_BOOK
-                    inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "weekly-kit"))?.type shouldBe Material.GRAY_STAINED_GLASS_PANE
-                    inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion"))?.type shouldBe Material.NETHER_STAR
+                    val offer = requireNotNull(inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion")))
+                    offer.type shouldBe Material.MAP
+                    val offerLore = requireNotNull(offer.itemMeta.lore()).map(::plain)
+                    offerLore.any { "250💰" in it } shouldBe true
+                    offerLore.any { "Досрочно с" in it } shouldBe true
+                    offerLore.any { "ЛКМ" in it } shouldBe false
                     val artisanLore = requireNotNull(
                         inventory.getItem(harness.region(ArcRanksMenuLayouts.PASSPORT, "ranks")[3])?.itemMeta?.lore(),
                     ).map(::plain)
@@ -94,7 +90,7 @@ class RankPassportMenuMockBukkitTest : StringSpec({
         }
     }
 
-    "passport owns only its top inventory interactions and supports paths navigation with a real back item" {
+    "passport opens personal quests and ignores the retired paths slot" {
         failOnUnsupportedMockBukkitOperation {
             MockBukkitTestRuntime.open().use { paper ->
                 menuHarness(paper).use { harness ->
@@ -121,20 +117,7 @@ class RankPassportMenuMockBukkitTest : StringSpec({
 
                     click(paper, harness.player, harness.slot(ArcRanksMenuLayouts.PASSPORT, "contracts")).isCancelled shouldBe true
                     harness.dailyQuestOpens shouldBe 1
-                    harness.contractOpens shouldBe 0
-
                     click(paper, harness.player, harness.slot(ArcRanksMenuLayouts.PASSPORT, "paths")).isCancelled shouldBe true
-                    val pathsView = harness.player.openInventory
-                    plain(pathsView.title()) shouldBe plain(harness.locale.render("gui.paths.title", harness.player))
-                    pathsView.topInventory.getItem(harness.slot(ArcRanksMenuLayouts.PATHS, "back"))?.type shouldBe
-                        Material.valueOf(harness.settings.gui.back.material)
-                    val back = requireNotNull(pathsView.topInventory.getItem(harness.slot(ArcRanksMenuLayouts.PATHS, "back")))
-                    back.itemMeta.customModelData shouldBe harness.settings.gui.back.customModelData
-                    assertNonitalicSurface(back)
-                    click(paper, harness.player, harness.region(ArcRanksMenuLayouts.PATHS, "paths").first()).isCancelled shouldBe true
-                    verify(exactly = 0) { harness.players.selectFocus(any(), any()) }
-
-                    click(paper, harness.player, harness.slot(ArcRanksMenuLayouts.PATHS, "back")).isCancelled shouldBe true
                     plain(harness.player.openInventory.title()) shouldBe plain(harness.locale.render("gui.title", harness.player))
 
                     val unrelated = Bukkit.createInventory(null, 9, Component.text("Unrelated"))
@@ -173,82 +156,33 @@ class RankPassportMenuMockBukkitTest : StringSpec({
         }
     }
 
-    "passport promotion click cannot bypass arcranks rankup permission" {
-        failOnUnsupportedMockBukkitOperation {
-            MockBukkitTestRuntime.open().use { paper ->
-                menuHarness(paper).use { harness ->
-                    harness.player.setOp(false)
-                    harness.player.addAttachment(harness.plugin, "arcranks.use", true)
-                    harness.player.addAttachment(harness.plugin, "arcranks.rankup", false)
-                    harness.menu.open(harness.player)
-                    paper.performTicks(1)
-
-                    click(paper, harness.player, harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion")).isCancelled shouldBe true
-
-                    verify(exactly = 0) { harness.promotions.promote(any()) }
-                    plain(requireNotNull(harness.nextComponentMessage())) shouldBe
-                        plain(harness.locale.chat("commands.no-permission", harness.player))
-                }
-            }
-        }
-    }
-
-    "blocked promotion click changes only the clicked card without chat or a full refresh" {
-        failOnUnsupportedMockBukkitOperation {
-            MockBukkitTestRuntime.open().use { paper ->
-                menuHarness(paper, promotionMode = PromotionMode.ACTIVE).use { harness ->
-                    harness.player.addAttachment(harness.plugin, "arcranks.rankup", true)
-                    harness.menu.open(harness.player)
-                    paper.performTicks(1)
-
-                    click(paper, harness.player, harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion")).isCancelled shouldBe true
-
-                    verify(exactly = 0) { harness.promotions.promote(any()) }
-                    harness.nextComponentMessage() shouldBe null
-                    plain(
-                        requireNotNull(
-                            harness.player.openInventory.topInventory
-                                .getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion"))
-                                ?.itemMeta
-                                ?.displayName(),
-                        ),
-                    ) shouldBe plain(harness.locale.render("gui.promotion.feedback.blocked.name", harness.player))
-                    verify(exactly = 1) { harness.players.load(harness.player.uniqueId) }
-                }
-            }
-        }
-    }
-
-    "focus selection serializes rapid path clicks while the first request is pending" {
-        failOnUnsupportedMockBukkitOperation {
-            MockBukkitTestRuntime.open().use { paper ->
-                val selected = CompletableFuture<RankPlayerSnapshot>()
-                menuHarness(paper, focusFuture = selected).use { harness ->
-                    harness.menu.open(harness.player)
-                    paper.performTicks(1)
-                    click(paper, harness.player, harness.slot(ArcRanksMenuLayouts.PASSPORT, "paths"))
-
-                    click(paper, harness.player, harness.region(ArcRanksMenuLayouts.PATHS, "paths")[1]).isCancelled shouldBe true
-                    click(paper, harness.player, harness.region(ArcRanksMenuLayouts.PATHS, "paths")[2]).isCancelled shouldBe true
-                    verify(exactly = 1) {
-                        harness.players.selectFocus(harness.player.uniqueId, SpecializationPath.INDUSTRY)
+    "only a ready funded player can open confirmation from the chest and two clicks open it once" {
+        for (state in listOf("ready", "short", "denied", "time")) {
+            failOnUnsupportedMockBukkitOperation {
+                MockBukkitTestRuntime.open().use { paper ->
+                    menuHarness(paper, promotionMode = PromotionMode.ACTIVE).use { harness ->
+                        val player = harness.player
+                        player.addAttachment(harness.plugin, "arcranks.rankup", state != "denied")
+                        val snapshot = harness.snapshot
+                        val evaluation = checkNotNull(snapshot.evaluation)
+                        if (state != "time") every { harness.players.load(player.uniqueId) } returns
+                            CompletableFuture.completedFuture(snapshot.copy(evaluation = evaluation.copy(
+                                eligibility = ru.ruscrafting.ranks.domain.RankEligibility.READY,
+                                activeMinutesCurrent = evaluation.activeMinutesRequired,
+                            )))
+                        if (state == "short") every { harness.promotions.balance(player.uniqueId) } returns CompletableFuture.completedFuture(0.0)
+                        harness.menu.open(player)
+                        paper.performTicks(2)
+                        val slot = harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion")
+                        val lore = player.openInventory.topInventory.getItem(slot)!!.itemMeta.lore()!!.map(::plain)
+                        lore.any { "ЛКМ" in it } shouldBe (state == "ready")
+                        if (state == "short") lore.any { "Не хватает" in it && "250💰" in it } shouldBe true
+                        click(paper, player, slot)
+                        click(paper, player, slot)
+                        paper.performTicks(2)
+                        harness.purchaseOpens shouldBe if (state == "ready") 1 else 0
+                        verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
                     }
-                    verify(exactly = 0) {
-                        harness.players.selectFocus(harness.player.uniqueId, SpecializationPath.TRADE)
-                    }
-
-                    selected.complete(
-                        harness.snapshot.copy(profile = harness.snapshot.profile.selectFocus(SpecializationPath.INDUSTRY)),
-                    )
-                    paper.performTicks(1)
-
-                    plain(requireNotNull(harness.nextComponentMessage())) shouldBe plain(
-                        harness.locale.chat(
-                            "commands.focus.selected",
-                            harness.player,
-                            mapOf("path" to harness.locale.render("paths.industry.name", harness.player)),
-                        ),
-                    )
                 }
             }
         }
@@ -321,7 +255,7 @@ private class RankPassportMenuHarness(
     val layouts: ArcRanksMenuLayouts,
     val menu: RankPassportMenu,
 ) : AutoCloseable {
-    var contractOpens: Int = 0
+    var purchaseOpens: Int = 0
     var dailyQuestOpens: Int = 0
     var analyticsOpens: Int = 0
 
@@ -338,7 +272,6 @@ private class RankPassportMenuHarness(
 private fun menuHarness(
     paper: MockBukkitTestRuntime,
     snapshotFuture: CompletableFuture<RankPlayerSnapshot>? = null,
-    focusFuture: CompletableFuture<RankPlayerSnapshot>? = null,
     promotionMode: PromotionMode? = null,
 ): RankPassportMenuHarness {
     val plugin = paper.createSimplePlugin("ArcRanksMenuTest")
@@ -359,15 +292,15 @@ private fun menuHarness(
     val snapshot = RankPlayerSnapshot(
         rankState = RankState.Exact(rankId),
         profile = profile,
-        evaluation = RankEvaluator(catalog).evaluate(rankId, profile.progress, PathAvailability.allAvailable()),
+        evaluation = RankEvaluator(catalog).evaluate(rankId, profile.progress),
         mastery = SpecializationPath.entries.associateWith { MasteryLevel.NONE },
-        availability = PathAvailability.allAvailable(),
         activePerks = emptySet(),
     )
     val players = mockk<RankPlayerService>()
     every { players.load(any()) } returns (snapshotFuture ?: CompletableFuture.completedFuture(snapshot))
-    if (focusFuture != null) every { players.selectFocus(any(), any()) } returns focusFuture
-    val promotions = mockk<PromotionService>(relaxed = true)
+    val promotions = mockk<PromotionService>()
+    every { promotions.balance(any()) } returns CompletableFuture.completedFuture(10_000.0)
+    every { promotions.paymentStatus(any(), any()) } returns CompletableFuture.completedFuture(ru.ruscrafting.ranks.promotion.PromotionPaymentStatus.DUE)
     val progressApi = mockk<RankProgressApi>()
     every { progressApi.record(any(), any(), any(), any(), any()) } returns
         CompletableFuture.completedFuture(ExternalProgressResult.APPLIED)
@@ -383,7 +316,7 @@ private fun menuHarness(
         promotions = promotions,
         adminProgress = adminProgress,
         tasks = tasks,
-        openContracts = { harness.contractOpens++ },
+        beginPromotion = { harness.purchaseOpens++ },
         openDailyQuests = { harness.dailyQuestOpens++ },
         openAnalytics = { harness.analyticsOpens++ },
         layouts = layouts,

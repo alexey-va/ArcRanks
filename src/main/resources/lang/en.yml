@@ -1,22 +1,28 @@
 prefix: '<#f4bd6a>Ranks</color> <#8c8c8c>•</color>'
 placeholders:
-  next-rank-progress-compact: '<minutes-current>/<minutes-required> min · paths <paths-completed>/<paths-required>'
+  next-rank-progress-compact: '<minutes-current>/<minutes-required> min · <price><white>💰</white>'
 chat:
   heading: '<#ffd66a>RusCrafting Ranks</color>'
   quest-completed: '<#4ade80>Quest completed!</color>'
   commands:
-    focus:
-      selected: '<#ffd66a>Focus: <path>.</color><newline>Hints and quests follow this path.<newline>Your other paths keep progressing.'
     promotion:
       success: '<#ffd66a>New rank — <rank>!</color><newline>Explore your new benefits in /rank.'
     contracts:
-      accepted: '<#ffd66a>Contract accepted: <path>.</color><newline>Goal: earn <target> points.<newline>Goals and rewards: /rank → Contracts.'
+      accepted: '<#ffd66a>Contract accepted: <path>.</color><newline>Goal: earn <target> points.<newline>Goals and rewards: /rank legacy-contracts.'
   reminders:
     rank:
-      ready: '<#4ade80>Rank “<next-rank>” is available.</color><newline>Claim it in the <#ffd66a><action></color> menu.'
+      ready: '<#4ade80>You qualify for “<next-rank>”.</color><newline>Check the price and pay in <#ffd66a><action></color>.'
+rank-trials:
+  harvest_count: 'Crops harvested'
+  delivery_count: 'NPC orders'
+  enchant_count: 'Enchantments'
+  dungeon_count: 'Dungeons cleared'
+  fish_count: 'Fish caught'
+  quest_count: 'Personal quests'
+  weekly_quest_count: 'Weekly quests'
 features:
   contracts: 'Contracts'
-  perks: 'Path upgrades'
+  perks: 'Rank perks'
   weekly-kits: 'Weekly kits'
 commands:
   quest-admin:
@@ -26,7 +32,7 @@ commands:
       <#fff0d8>/rank admin quests assign \<player> — create today's board if missing</color>
       <#fff0d8>/rank admin quests replace \<player> \<slot or ID> — replace within the normal daily allowance</color>
       <#fff0d8>/rank admin quests reset \<player> \<slot, ID or all> — reset unfinished progress</color>
-      <#a8d8ff>Reset preserves completed quests, payouts, event history and permanent paths.</color>
+      <#a8d8ff>Reset preserves completed quests, payouts, event history and rank progress.</color>
     offline: '<prefix> <#ff9f0f>Use the exact name of a player on this server.</color>'
     unassigned: '<prefix> <#a8d8ff>No board for today. Use assign.</color>'
     unknown: '<prefix> <#ff9f0f>Quest not found on the current board. Use inspect for slots and IDs.</color>'
@@ -36,11 +42,10 @@ commands:
     result: '<prefix> <#f4bd6a>ADMIN · <player> · <action>:</color> <#fff0d8><result></color>'
   help: |-
     <prefix> <#fff0d8>/rank</color> <#8c8c8c>— ranks and progression</color>
-    <#22d3ee>/quests</color> <#8c8c8c>— daily quests and rank-path bonuses</color>
+    <#22d3ee>/quests</color> <#8c8c8c>— personal quests and rewards</color>
     <#f4bd6a>/rank chest</color> <#8c8c8c>— open the item-based menu</color>
     <#f4bd6a>/rank why</color> <#8c8c8c>— what remains for the next rank</color>
     <#f4bd6a>/rank benefits</color> <#8c8c8c>— current and future upgrades</color>
-    <#f4bd6a>/rank focus [path]</color> <#8c8c8c>— choose your preferred path</color>
     <#f4bd6a>/rank contracts</color> <#8c8c8c>— daily quests</color>
     <#f4bd6a>/rank legacy-contracts</color> <#8c8c8c>— reward for a previously accepted contract</color>
     <#f4bd6a>/rank perks</color> <#8c8c8c>— choose two passive upgrades</color>
@@ -66,29 +71,17 @@ commands:
       <#8c8c8c>Please contact an administrator.</color>
     unknown: '<prefix> <#c42323>Could not refresh your rank.</color> <#8c8c8c>Try again later.</color>'
   why:
-    ready: '<prefix> <#2bba43>Everything is ready.</color> <#fff0d8>You can promote to “<rank>”.</color>'
-    core: '<prefix> <#fff0d8>Until “<rank>”:</color> <#f4bd6a><remaining> of active play remaining.</color>'
-    paths: |-
-      <prefix> <#fff0d8>Until “<rank>”:</color> <#f4bd6a>complete <remaining> more paths.</color>
-      <#8c8c8c>Closest: <path>.</color>
-    unavailable: |-
-      <prefix> <#ff9f0f><available> of <required> required paths are available.</color>
-      <#8c8c8c>Progress is saved.</color>
-      <#8c8c8c>Administrators can see the issue.</color>
-    top: |-
-      <prefix> <#f4bd6a>You hold the highest permanent rank.</color>
-      <#fff0d8>Keep developing paths and unlocking their upgrades.</color>
+    ready: '<#4ade80>Get “<rank>” for <price><white>💰</white>.</color><newline>Confirm payment in /rankup.'
+    core: '<prefix> Play for <remaining> more to reach “<rank>”.<newline>Promotion costs <price><white>💰</white>.'
+    early: '<prefix> “<rank>” for <price><white>💰</white> in <remaining> of play.<newline>Or reach <early> and one goal in /rank.'
+    goal: '<prefix> “<rank>” for <price><white>💰</white> in <remaining> of play.<newline>Or finish early · <goal> — <count> more.'
+    funds: '<prefix> “<rank>” costs <price><white>💰</white>.<newline>You have <balance><white>💰</white>.'
+    paid: '<prefix> “<rank>” is already paid for.<newline>Finish your promotion in /rankup.'
+    checking: '<prefix> Checking payment for “<rank>”.<newline>Another payment is blocked.'
+    no-wallet: '<prefix> Balance unavailable.<newline>“<rank>” costs <price><white>💰</white>. Try again later.'
+    top: '<prefix> <#f4bd6a>You hold the highest permanent rank.</color>'
   benefits:
     header: '<prefix> <#fff0d8>Enhancements for “<rank>”:</color>'
-  focus:
-    selected: |-
-      <prefix> <#2bba43>Focus: <path>.</color>
-      <#8c8c8c>It only changes guidance and daily quest selection.</color>
-      <#8c8c8c>Other paths continue growing at their normal speed.</color>
-    unknown: |-
-      <prefix> <#ff9f0f>Unknown path.</color>
-      <#8c8c8c>farming, industry, trade</color>
-      <#8c8c8c>exploration, building, community</color>
   contracts:
     accepted: |-
       <prefix> <#2bba43>Contract accepted: <path>.</color>
@@ -97,16 +90,16 @@ commands:
       <#fff0d8>  <action-first></color>
       <#fff0d8>  <action-second></color>
       <#fff0d8>  <action-third></color>
-      <#f4bd6a>Reward:</color> <#2bba43>+<reward> path progress, <money> coins, <tokens> tokens.</color>
+      <#f4bd6a>Reward:</color> <#2bba43><money> coins, <tokens> tokens.</color>
       <#f4bd6a>Item:</color> <#2bba43><item-amount> × <item>.</color>
-      <#8c8c8c>When complete, open </color><#f4bd6a>/rank → “Contracts”</color><#8c8c8c>.</color>
+      <#8c8c8c>When complete, open </color><#f4bd6a>/rank legacy-contracts</color><#8c8c8c>.</color>
       <#8c8c8c>Collect the ready reward.</color>
     already-active: '<prefix> <#ff9f0f>Complete your active contract first.</color>'
     offer-unavailable: '<prefix> <#ff9f0f>This offer has changed.</color> <#8c8c8c>Refresh the screen.</color>'
     cycle-complete: '<prefix> <#2bba43>Every contract for this week is complete.</color>'
     claimed: |-
       <prefix> <#2bba43>Contract complete. Reward received:</color>
-      <#fff0d8>+<reward> path progress, <money> coins, <tokens> tokens, and <item-amount> × <item>.</color>
+      <#fff0d8><money> coins, <tokens> tokens, and <item-amount> × <item>.</color>
     delivery-pending: |-
       <prefix> <#ff9f0f>Contract complete and reward saved.</color>
       <#8c8c8c>Delivery will retry automatically.</color>
@@ -134,7 +127,7 @@ commands:
     not-selected: '<prefix> <#8c8c8c>Upgrade “<perk>” is already disabled.</color>'
     locked: |-
       <prefix> <#ff9f0f>Upgrade “<perk>” is still locked.</color>
-      <#8c8c8c>It unlocks when you raise this path’s tier.</color>
+      <#8c8c8c>See the required rank in /perks.</color>
     full: |-
       <prefix> <#ff9f0f>Both upgrade slots are occupied.</color>
       <#8c8c8c>Disable one of them first.</color>
@@ -221,14 +214,6 @@ commands:
     effects-all: '<prefix> <#2bba43>Playing all scenes: <count>.</color>'
     effects-invalid: '<prefix> <#ff9f0f>Unknown scene. List: /rank admin effects list</color>'
     effects-help: '<prefix> <#fff0d8>/rank admin effects list|play &lt;scene&gt;|all</color>'
-mastery:
-  none: 'No tier'
-  i: 'I'
-  ii: 'II'
-  iii: 'III'
-  iv: 'IV'
-  v: 'V'
-  vi: 'VI'
 duration:
   minutes: '<minutes>m'
   hours: '<hours>h'
@@ -253,70 +238,67 @@ dialogs:
     error: |-
       <#e8dfd2>Current rank data could not be loaded.</color>
       <#e8dfd2>Your progress is safe. Try again in a few seconds.</color>
-  root:
-    title: '<#c4abff><bold>Ranks and progression</bold></color>'
-    intro: |-
-      <#e8dfd2>Your rank represents permanent server progression.</color>
-      <#e8dfd2>To rank up, gain active play time and complete the required number of goals in any progression paths. Completed requirements never expire.</color>
-    status: |-
-      <#f4bd6a><bold>Current status</bold></color>
-      <#e8dfd2>Rank:</color> <#9bd48d><rank></color>
-      <#e8dfd2>Focus:</color> <#d7b486><focus></color>
-      <#e8dfd2>Focus only changes hints and daily quest selection. All six paths keep gaining progress.</color>
-    next: |-
-      <#f4bd6a><bold>Next goal — <next></bold></color>
-      <#e8dfd2><recommendation></color>
-      <#e8dfd2>Open “Progression paths” to see exact numbers and actions for each path.</color>
-    top: |-
-      <#9bd48d><bold>You already hold the highest permanent rank.</bold></color>
-      <#e8dfd2>Paths, quests and perks remain available.</color>
-    paths: '<#c4abff>Progression paths ›</color>'
-    benefits: '<#c4abff>Ranks and benefits ›</color>'
-    contracts: '<#ffb277>Personal contracts ›</color>'
-    perks: '<#c4abff>Path perks ›</color>'
-    weekly-kit: '<#c4abff>Weekly kit ›</color>'
-    promote: '<#9bd48d><bold>Rank up</bold></color>'
-    promote-tooltip: '<#e8dfd2>All requirements are complete. Click to receive the next permanent rank.</color>'
-    promoting: '<#e8dfd2>Checking requirements and granting the next permanent rank…</color>'
+  purchase:
+    title: '<#c4abff>Ranks</color>'
+    current: '<#c4abff>Your rank</color>'
+    next: '<#c4abff>Next rank</color>'
+    played: '<#e8dfd2>Active playtime</color>'
+    price: '<#e8dfd2>One-time price</color>'
+    balance: '<#e8dfd2>Your balance</color>'
+    shortfall: '<#ffb277>Still needed</color>'
+    unknown: '<#ffb277>Unavailable</color>'
+    money: '<#f4d87a><amount></color><white>💰</white>'
+    full: '<#e8dfd2>Playtime alone</color>'
+    early: '<#f4bd6a>Early at <time> · meet any one goal</color>'
+    progress: '<#e8dfd2><current> / <required></color>'
+    complete: '<#9bd48d>✔ <current> / <required></color>'
+    ready: '<#9bd48d>Requirements met. You can buy the rank.</color>'
+    incomplete: '<#e8dfd2>Promotion requirements are still in progress.</color>'
+    top: '<#9bd48d>You have reached the highest rank.</color>'
+    denied: '<#e8dfd2>You do not have permission to buy ranks.</color>'
+    shadow: '<#e8dfd2>Rank purchases are disabled on this server.</color>'
+    unavailable: '<#ffb277>Your balance is unavailable. Try again later.</color>'
+    insufficient: '<#ffb277>You need more coins to buy this rank.</color>'
+    open: '<#c4abff>Buy rank ›</color>'
+    review: '<#e8dfd2>Review the rank and price before paying.</color>'
+    confirm-title: '<#c4abff>Rank purchase</color>'
+    confirm-note: '<#e8dfd2>This rank is permanent. You pay once.</color>'
+    confirm: '<#9bd48d>Pay <price></color>'
+    cancel: '<#ffffff>Cancel</color>'
+    working: '<#e8dfd2>Processing your purchase…</color>'
+    stale: '<#ffb277>The rank or price changed. Review the new offer.</color>'
+    uncertain: '<#ffb277>Your payment needs review. Please contact an administrator.</color>'
+    paid: '<#9bd48d>You earned the rank <rank>. You paid <price>.</color>'
+    returned: '<#ffffff>View ranks ›</color>'
+    lore-row: '<label><#b8b8b8> · </color><value>'
+    chest-review: '<#9bd48d>[▶] Left click</color> <#b8b8b8>— review purchase</color>'
+    chest-details: '<#f4bd6a>Promotion requirements</color>'
+    required-rank: '<#e8dfd2>Unlocks at rank</color>'
+    rank-unlisted: '<#e8dfd2>Outside this rank catalog</color>'
+    slot-label: '<#e8dfd2>Slot <slot></color>'
+    payment: '<#e8dfd2>Payment</color>'
+    recorded: '<#9bd48d>Already confirmed</color>'
+    checking: '<#e8dfd2>Under review</color>'
+    finish-open: '<#e8dfd2>Complete promotion ›</color>'
+    finish: '<#9bd48d>Receive rank</color>'
+    finish-note: '<#e8dfd2>Your payment is confirmed. You can receive the rank.</color>'
+    chest-buy: '<italic:false><#9bd48d>Buy rank <rank></color>'
+    chest-next: '<italic:false><#f4bd6a>Next rank · <rank></color>'
+    chest-finish: '<italic:false><#9bd48d>[▶] Left click — complete promotion</color>'
+  perk-categories:
+    farming: '<#9bd48d>Farming</color>'
+    industry: '<#85dfc4>Mining and smithing</color>'
+    trade: '<#f4d87a>Trading</color>'
+    exploration: '<#86dcf1>Travel</color>'
+    building: '<#ffb277>Building</color>'
+    community: '<#f3a2c9>Playing together</color>'
   overview:
-    top-summary: '<#9bd48d>Highest rank reached. Your paths keep developing.</color>'
-    paths-unavailable: '<#ffb277>Available paths: <available> of <required> needed. Waiting for recovery.</color>'
-    remaining-time: '<#e8dfd2><remaining> more without AFK.</color>'
-    ready-heading: '<#9bd48d><bold>Promotion ready: <next></bold></color>'
-    current-heading: '<#c4abff><bold>Current rank</bold></color>'
-    progression-heading: '<#9bd48d><bold>Rank promotion</bold></color>'
-    requirements-heading: '<#f4bd6a><bold>Requirements for <next></bold></color>'
-    required-paths: '<#92bed8>Goals in any paths</color>'
-    time-progress: '<current> <#e8dfd2>/</color> <required>'
-    ready-no-permission: '<#e8dfd2>Requirements met. Promotion is currently unavailable.</color>'
-    daily-heading: '<#ffb277><bold>Personal quests</bold></color>'
-    quests-optional: '<#e8dfd2>Optional for promotion. Each goal shows its reward.</color>'
-    quests-label: '<#92bed8>Personal quests</color>'
     quests-progress: '<#4ade80><done> / <total> completed</color>'
     quests-unloaded: '<#e8dfd2>Open the quest list</color>'
-    quests-purpose: '<#e8dfd2>Daily and weekly goals with rewards and path progress.</color>'
-    title: <#c4abff><bold>Ranks and progression</bold></color>
-    intro: <#e8dfd2>Progress through your favourite activities and unlock rank benefits.</color>
-    status: '<#c4abff><bold><rank></bold></color> <#e8dfd2>·</color> <#86dcf1><focus></color>
-
-      <#e8dfd2>Path goals: <#9bd48d><completed>/<required></color>'
-    next: '<#c4abff>Next rank: <next></color>
-
-      <#e8dfd2><recommendation></color>'
-    top: '<#9bd48d>Highest rank reached.</color>
-
-      <#e8dfd2>Continue your paths and daily quests.</color>'
-    paths: <#c4abff>Progression paths ›</color>
+    quests-purpose: '<#e8dfd2>Personal quests grant their own rewards.</color>'
     benefits: <#c4abff>Ranks and benefits ›</color>
-    contracts: <#ffb277>Personal contracts ›</color>
-    perks: <#c4abff>Path perks ›</color>
-    weekly-kit: <#c4abff>Weekly kit ›</color>
-    promote: <#9bd48d><bold>Rank up</bold></color>
-    promote-tooltip: <#e8dfd2>All requirements are complete. Click to receive the next permanent rank.</color>
-    promoting: <#e8dfd2>Checking requirements and granting the next permanent rank…</color>
+    perks: '<#c4abff>Perks ›</color>'
     quests: <#ffb277>Personal quests ›</color>
-    chest: <#ffffff>Chest menu ›</color>
-    chest-tooltip: <#e8dfd2>Open the item-based rank menu.</color>
   benefits:
     title: '<#c4abff><bold>Ranks and benefits</bold></color>'
     intro: |-
@@ -335,90 +317,6 @@ dialogs:
       <#f4bd6a><bold><rank></bold></color> <#e8dfd2>— <state></color>
       <#e8dfd2>What this rank grants:</color>
     all: '<#ffffff>‹ Back</color>'
-  paths:
-    progress-heading: '<#92bed8>Path progress</color>'
-    rank-goal-heading: '<#f4bd6a>Next rank goal</color>'
-    mastery-heading: '<#c4abff>Path mastery</color>'
-    state-top: '<#4ade80>All ranks unlocked; the path keeps growing</color>'
-    next-mastery: '<#92bed8>Next mastery</color>'
-    mastery-complete: '<#4ade80>All mastery tiers unlocked</color>'
-    mastery-next: '<#c4abff>Tier <mastery></color><#e8dfd2>: <remaining> points left · target <target><newline>Active play: up to <hours> h left · <required-hours> h total required.</color>'
-    mastery-next-trade: '<#c4abff>Tier <mastery></color><#e8dfd2>: <remaining> trade turnover points left · target <target><newline>Active play: up to <hours> h left · <required-hours> h total required.</color>'
-    progress-short: '<#f4bd6a>○ <current> / <target></color>'
-    progress-complete: '<#9bd48d>✔ Done · <current> / <target></color>'
-    progress-top: '<#22d3ee><current></color> <#e8dfd2>points</color>'
-    progress-unavailable: '<#e8dfd2>Tracking unavailable</color>'
-    perk-description: '<#e8dfd2><description></color><newline><#c4abff>Mastery <mastery></color> <#e8dfd2>·</color> <state>'
-    perks-disabled: '<#e8dfd2>perks disabled</color>'
-    title: '<#c4abff><bold>Progression paths</bold></color>'
-    intro: |-
-      <#e8dfd2>You do not need to complete all six paths for the next rank.</color>
-      <#e8dfd2>✔ — goal completed, ○ — not yet. Numbers: points / rank goal.</color>
-    status: |-
-      <#f4bd6a><bold>Next-rank progress</bold></color>
-      <#e8dfd2>Completed paths:</color> <#9bd48d><completed></color><#e8dfd2>/</color><#e8dfd2><required></color>
-      <#e8dfd2>Current focus:</color> <#d7b486><focus></color>
-    marker-focus: '<#f4bd6a>★</color>'
-    marker-progress: '<#f4bd6a>○</color>'
-    marker-complete: '<#9bd48d>✔</color>'
-    marker-unavailable: '<#ffffff>[Unavailable]</color>'
-    detail: |-
-      <#f4bd6a><bold>About this path</bold></color>
-      <#f4bd6a><bold><path></bold></color> <#e8dfd2>— <summary></color>
-      <#e8dfd2><details></color>
-    actions: '<#f4bd6a><bold>What to do</bold></color>'
-    progress: |-
-      <#f4bd6a><bold>Your progress</bold></color>
-      <#9bd48d><bar></color>
-      <#e8dfd2>Current:</color> <#d7b486><current></color> <#e8dfd2>/</color> <#e8dfd2><target></color> <#e8dfd2>target (<percent>%)</color>
-      <#e8dfd2>Path tier:</color> <#d7b486><mastery></color> <#e8dfd2>·</color> <#e8dfd2>Status:</color> <state>
-    focus-explanation: |-
-      <#f4bd6a><bold>What focus means</bold></color>
-      <#e8dfd2>Focus does not speed up or stop progress. It chooses which path hints recommend first and makes quests for that path more likely.</color>
-    select-focus: '<#9bd48d>Set as focus</color>'
-    select-focus-tooltip: '<#e8dfd2>Hints and daily quest selection will prefer this path. Other paths keep progressing.</color>'
-    all: '<#ffffff>‹ Back</color>'
-    saving: '<#e8dfd2>Saving the new focus and reloading your progress…</color>'
-    state-unavailable: '<#ffad52>its progress source is currently unavailable</color>'
-    state-focus: '<#f4bd6a>selected as focus</color>'
-    state-complete: '<#9bd48d>next-rank requirement completed</color>'
-    state-progress: '<#e8dfd2>requirement still in progress</color>'
-  contracts:
-    title: '<#ffb277><bold>Personal contracts</bold></color>'
-    intro: |-
-      <#e8dfd2>A contract is a specific weekly task with a separate reward.</color>
-      <#e8dfd2>Choose one offer, perform the listed actions, return here and claim the reward. Only one contract can be active at a time.</color>
-    status: |-
-      <#f4bd6a><bold>Weekly cycle: <period></bold></color>
-      <#e8dfd2>Claimed stamps:</color> <#9bd48d><stamps></color><#e8dfd2>/3</color>
-      <#e8dfd2>Each claimed reward grants one stamp. Three stamps mean the week is complete. Remaining: <remaining>.</color>
-    offer: |-
-      <#f4bd6a><bold>Offer <number>: <path></bold></color>
-      <#e8dfd2>Your task:</color> gain <#d7b486><target> path points</color> after accepting this contract.
-      <#e8dfd2>Reward:</color> <#9bd48d>+<reward> path progress, <money> coins, <tokens> tokens and <item-amount> × <item></color>
-    active: |-
-      <#f4bd6a><bold>Active contract: <path></bold></color>
-      <#e8dfd2>Required:</color> <#d7b486><target></color> <#e8dfd2>·</color> <#e8dfd2>done:</color> <#9bd48d><current></color> <#e8dfd2>·</color> <#e8dfd2>left:</color> <#f4bd6a><remaining></color>
-      <#9bd48d><bar></color>
-      <#e8dfd2>Once complete, click “Claim reward”.</color>
-      <#e8dfd2>Reward:</color> <#9bd48d>+<reward> path progress, <money> coins, <tokens> tokens and <item-amount> × <item></color>
-    active-ready: |-
-      <#9bd48d><bold>Contract complete: <path></bold></color>
-      <#e8dfd2>The <target> point target is complete. The reward has not been granted yet.</color>
-      <#9bd48d><bar></color>
-      <#e8dfd2>Click “Claim reward” to receive +<reward> path progress, <money> coins, <tokens> tokens and <item-amount> × <item>.</color>
-    counts: '<#f4bd6a><bold>Actions that count</bold></color>'
-    accept: '<#9bd48d>Accept offer <number></color>'
-    accept-tooltip: '<#e8dfd2>Only progress made after acceptance counts toward this task.</color>'
-    claim: '<#9bd48d><bold>Claim reward</bold></color>'
-    claim-tooltip: '<#e8dfd2>Grant path progress, coins, tokens and the item, then add one weekly stamp.</color>'
-    reroll: '<#d7b486>Replace offers for free</color>'
-    reroll-tooltip: '<#e8dfd2>Available once per week before a contract is accepted.</color>'
-    complete: |-
-      <#9bd48d><bold>All three contracts for this week are complete.</bold></color>
-      <#e8dfd2>New offers will appear in the next weekly cycle.</color>
-    loading: '<#e8dfd2>Loading weekly offers, the active contract and claimed stamps…</color>'
-    saving: '<#e8dfd2>Checking the current contract state and applying the action…</color>'
   perks:
     presets:
       open: '<#c4a7e7>Perk sets ›</color>'
@@ -432,22 +330,15 @@ dialogs:
       trail: 'Exploration'
       save: '<#d7b486>Save: <preset></color>'
       apply: '<#9bd48d>Apply: <preset></color>'
-    title: '<#c4abff><bold>Path perks</bold></color>'
-    intro: |-
-      <#e8dfd2>Perks are two permanent passive effects that you choose.</color>
-      <#e8dfd2>They unlock through path tiers. Choose a slot, then a path and an effect. Selecting into an occupied slot replaces its old effect. Matching effects use the strongest selected value; they do not stack.</color>
+    title: '<#c4abff>Perks</color>'
+    intro: '<#e8dfd2>Equip two passive perks. New ranks unlock more effects. You keep every perk you unlocked before.</color>'
     slot-empty: '<#e8dfd2>Slot <slot>:</color> <#e8dfd2>empty — no effect selected.</color>'
     slot-active: '<#e8dfd2>Slot <slot>:</color> <#9bd48d><perk></color> <#e8dfd2>— <description></color>'
     choose-slot: '<#c4a7e7>Configure slot <slot> ›</color>'
     slot-title: '<#c4abff><bold>Perk slot <slot></bold></color>'
-    slot-intro: '<#e8dfd2>Choose a path. You will then see each tier’s effects, their unlock requirements and can assign one to slot <slot>.</color>'
-    path-intro: |-
-      <#f4bd6a><bold><path></bold></color>
-      <#e8dfd2>Your tier:</color> <#d7b486><mastery></color> <#e8dfd2>·</color> <#e8dfd2>editing slot:</color> <#c4abff><slot></color>
-    card: |-
-      <#f4bd6a><bold><number>. <perk></bold></color> <#e8dfd2>— <state></color>
-      <#e8dfd2><description></color>
-      <#e8dfd2>Required path tier: <required>.</color>
+    slot-intro: '<#e8dfd2>Choose a perk category for slot <slot>.</color>'
+    path-intro: '<#e8dfd2>Choose a perk for slot <slot>.</color>'
+    card: '<#e8dfd2><perk> · <state><newline><description></color>'
     state-active: '<#9bd48d>currently active</color>'
     state-locked: '<#e8dfd2>locked</color>'
     state-available: '<#d7b486>available</color>'
@@ -455,8 +346,8 @@ dialogs:
     select: '<#ffffff>○ <perk></color>'
     disable: '<#9bd48d>✔ <perk></color>'
     unavailable: '<#e8dfd2>[Unavailable] <perk></color>'
-    unavailable-tooltip: '<#e8dfd2>Requires path tier: <required>. Current tier: <current>.<newline><remaining> points left to reach <target>.<newline>Active play: up to <hours> h left; <required-hours> h total required.</color>'
-    saving: '<#e8dfd2>Checking the path tier and saving your selected perk…</color>'
+    unavailable-tooltip: '<#e8dfd2>This perk unlocks at rank <rank>.</color>'
+    saving: '<#e8dfd2>Saving your perk…</color>'
   weekly-kit:
     title: '<#c4abff><bold>Weekly kit</bold></color>'
     intro: |-
@@ -477,7 +368,7 @@ dialogs:
     saving: '<#e8dfd2>Checking delivery state and applying the administrative reset…</color>'
   admin:
     advance: '<#ffad52><bold>ADMIN: complete nearest requirement</bold></color>'
-    advance-tooltip: '<#e8dfd2>Add exactly the missing progress for the nearest requirement. This does not grant the rank automatically.</color>'
+    advance-tooltip: '<#e8dfd2>Add the active time needed for promotion. The player confirms the purchase separately.</color>'
     contract-complete: '<#ffad52><bold>ADMIN: complete contract</bold></color>'
     contract-complete-tooltip: '<#e8dfd2>Mark the active contract complete. Its reward must still be claimed normally.</color>'
     kit-reset: '<#ffad52><bold>ADMIN: reset claim</bold></color>'
@@ -499,51 +390,16 @@ dialogs:
 paths:
   farming:
     name: '<italic:false><#9bd48d>Farming</color>'
-    summary: 'Harvests and caring for your homestead'
-    details: 'Grows when you harvest fully mature crops.'
-    sources:
-      - '• Fully mature harvests'
-      - '• Breeding animals'
-      - '• Successful fishing'
   industry:
     name: '<italic:false><#85dfc4>Industry</color>'
-    summary: 'Processing and production'
-    details: 'Grows from crafting items and collecting furnace output.'
-    sources:
-      - '• Crafting and furnace output'
-      - '• Enchanting items'
-      - '• Smithing work'
   trade:
     name: '<italic:false><#f4d87a>Trade</color>'
-    summary: 'Turnover and a strong economy'
-    details: 'Tracks the highest coin balance you have reached.'
-    sources:
-      - '• Completed auction deals — the primary route'
-      - '• Villager trading'
-      - '• Peak balance — an alternative result'
   exploration:
     name: '<italic:false><#86dcf1>Exploration</color>'
-    summary: 'Roads, discoveries, and travel'
-    details: 'Grows from distance travelled during ordinary play.'
-    sources:
-      - '• Distance travelled'
-      - '• Exploration advancements'
-      - '• Completed EliteMobs dungeons'
   building:
     name: '<italic:false><#ffb277>Building</color>'
-    summary: 'Creating and growing settlements'
-    details: 'Blocks, item frames and paintings give 1 point each. Building with the construction tool gives up to 128 points per operation: use /builder fill, /builder replace or /builder paste, inspect the preview and run /builder confirm. Cancellation, removal and undo do not count. Repeats at the same place within 6 hours give no progress.'
-    sources:
-      - '• Ordinary blocks and frames — 1 point each'
-      - '• Tool construction — up to 128 points per completed operation'
   community:
     name: '<italic:false><#f3a2c9>Community</color>'
-    summary: 'Chat, time together, and shared projects'
-    details: 'Grows from active play nearby, shared advancements, and normal chat conversation.'
-    sources:
-      - '• Active play near other players'
-      - '• Advancements earned together'
-      - '• Chat with players — +1, at most once per minute'
 ranks:
   settler:
     name: 'Settler'
@@ -555,7 +411,7 @@ ranks:
       4: '<italic:false><#8c8c8c>•</color> <#fff0d8>Auction listings: </color><#f4bd6a>5</color>'
       5: '<italic:false><#8c8c8c>•</color> <#fff0d8>Lands: </color><#f4bd6a>1</color> <#8c8c8c>·</color> <#fff0d8>free </color><#f4bd6a>32 chunks</color> <#8c8c8c>·</color> <#fff0d8>maximum </color><#f4bd6a>64 chunks</color>'
       6: '<italic:false><#8c8c8c>•</color> <#fff0d8>NPC contracts: cap </color><#f4bd6a>100%</color> <#8c8c8c>·</color> <#fff0d8>payout </color><#f4bd6a>100%</color>'
-      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Every path and specialization is open without rank walls</color>'
+      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Meet one goal in /rank to qualify for early promotion</color>'
   peasant:
     name: 'Peasant'
     benefits:
@@ -565,8 +421,8 @@ ranks:
       3: '<italic:false><#8c8c8c>•</color> <#fff0d8>Auction listings: </color><#f4bd6a>7</color>'
       4: '<italic:false><#8c8c8c>•</color> <#fff0d8>Lands: </color><#f4bd6a>2</color> <#8c8c8c>·</color> <#fff0d8>free </color><#f4bd6a>48 chunks</color> <#8c8c8c>·</color> <#fff0d8>maximum </color><#f4bd6a>96 chunks</color>'
       5: '<italic:false><#8c8c8c>•</color> <#fff0d8>NPC contracts: cap </color><#f4bd6a>110%</color> <#8c8c8c>·</color> <#fff0d8>payout </color><#f4bd6a>102%</color>'
-      6: '<italic:false><#8c8c8c>•</color> <#fff0d8>Permanent progress across all six paths</color>'
-      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Freely change your focus without losing progress</color>'
+      6: '<italic:false><#8c8c8c>•</color> <#fff0d8>Unlock the first six perks in /perks</color>'
+      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Choose two perks and switch them for free</color>'
   citizen:
     name: 'Citizen'
     benefits:
@@ -701,8 +557,6 @@ weekly-kits:
     contents: {1: '<italic:false><#fff0d8>• Royal and SF master pouches</color>', 2: '<italic:false><#fff0d8>• 14 keys and 2 coin bags</color>', 3: '<italic:false><#fff0d8>• ×1.5 Jobs boost for 4 hours</color>'}
 gui:
   title: '<italic:false><#20252b><bold>Ranks and Progression</bold></color>'
-  paths:
-    title: '<italic:false><#20252b><bold>Progress Paths</bold></color>'
   common:
     back:
       name: '<italic:false><#f4bd6a><bold>Back</bold></color>'
@@ -715,15 +569,6 @@ gui:
       lore: ['<italic:false><#8c8c8c>Load the latest values</color>', '<italic:false><#8c8c8c> </color>', '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — refresh</color>']
   profile:
     name: '<italic:false><#f4bd6a><bold>Your rank: <rank></bold></color>'
-    lore:
-      - '<italic:false><#fff0d8>Your permanent status never resets.</color>'
-      - '<italic:false><#8c8c8c> </color>'
-      - '<italic:false><#f4bd6a><bold>Focus: <focus></bold></color>'
-      - '<italic:false><#fff0d8><focus-description></color>'
-      - '<italic:false><#8c8c8c>Your focus influences guidance and daily quest selection.</color>'
-      - '<italic:false><#8c8c8c>Other paths also gain progress from their matching actions.</color>'
-      - '<italic:false><#8c8c8c> </color>'
-      - '<italic:false><#f4bd6a><bold>Your rank already provides:</bold></color>'
     action:
       - '<italic:false><#8c8c8c> </color>'
       - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — refresh progress</color>'
@@ -736,52 +581,19 @@ gui:
         - '<italic:false><#8c8c8c>The other two offers disappear after your choice.</color>'
         - '<italic:false><#8c8c8c>Perform the actions listed on the task card.</color>'
         - '<italic:false><#8c8c8c>When the goal is complete, click the reward chest.</color>'
-        - '<italic:false><#8c8c8c>You immediately receive path progress, coins, tokens, and an item.</color>'
-        - '<italic:false><#8c8c8c>The next contract appears after you collect the reward.</color>'
+        - '<italic:false><#8c8c8c>You receive coins, tokens, and an item.</color>'
+        - '<italic:false><#8c8c8c>Only previously accepted contracts are available here.</color>'
         - '<italic:false><#8c8c8c>The second and third contracts give more valuable rewards.</color>'
         - '<italic:false><#8c8c8c>After the third, new tasks appear on Monday.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — open contracts</color>'
-    paths:
-      name: '<italic:false><#f4bd6a><bold>Progress paths</bold></color>'
-      lore:
-        - '<italic:false><#fff0d8>Paths are six areas of permanent progress.</color>'
-        - '<italic:false><#8c8c8c>Each grows from its own actions: farming, production, trade,</color>'
-        - '<italic:false><#8c8c8c>travel, building, or chatting with other players.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Why develop paths:</bold></color>'
-        - '<italic:false><#fff0d8>To unlock “<next-rank>”, complete goals in <required-paths> of 6 paths.</color>'
-        - '<italic:false><#8c8c8c>Completed now: <completed-paths>/<required-paths>.</color>'
-        - '<italic:false><#8c8c8c>• Raise path tiers — unlock passive upgrades.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>Each path grows when you perform actions that match it.</color>'
-        - '<italic:false><#8c8c8c>Focus only changes guidance and daily quest selection.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — open paths</color>'
-      top-lore:
-        - '<italic:false><#fff0d8>Paths are six areas of permanent progress.</color>'
-        - '<italic:false><#8c8c8c>Each grows from its own actions: farming, production, trade,</color>'
-        - '<italic:false><#8c8c8c>travel, building, or chatting with other players.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Why develop paths:</bold></color>'
-        - '<italic:false><#2bba43>The highest permanent rank is already unlocked.</color>'
-        - '<italic:false><#8c8c8c>Raise path tiers to unlock passive upgrades.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>Each path grows when you perform actions that match it.</color>'
-        - '<italic:false><#8c8c8c>Focus only changes guidance and daily quest selection.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — open paths</color>'
     perks:
-      name: '<italic:false><#f4bd6a><bold>Path upgrades</bold></color>'
+      name: '<italic:false><#c4abff>Perks</color>'
       lore:
-        - '<italic:false><#fff0d8>An upgrade is a passive bonus that stays active.</color>'
-        - '<italic:false><#8c8c8c>Perks can improve harvests, tool durability, XP, movement, protection or path progress.</color>'
-        - '<italic:false><#8c8c8c>Matching effects use the strongest selected value; they do not stack.</color>'
-        - '<italic:false><#8c8c8c>New upgrades unlock at path tiers I, II, and III.</color>'
-        - '<italic:false><#8c8c8c>No more than two upgrades can be active at once.</color>'
-        - '<italic:false><#8c8c8c>You may switch or disable them for free at any time.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — choose upgrades</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Two slots for passive effects.</color>'
+        - '<italic:false> '
+        - '<italic:false><#9bd48d>[▶] Left click</color><italic:false><#b8b8b8> — view perks</color>'
     weekly-kit:
       name: '<italic:false><#f4bd6a><bold>Weekly kit</bold></color>'
       lore:
@@ -792,28 +604,16 @@ gui:
         - '<italic:false><#8c8c8c>Your next kit becomes available on Monday.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — preview kit</color>'
-    guide:
-      name: '<italic:false><#f4bd6a><bold>How progression works</bold></color>'
-      lore:
-        - '<italic:false><#fff0d8>Regular actions develop six different paths.</color>'
-        - '<italic:false><#8c8c8c>Crops develop farming, crafting develops production,</color>'
-        - '<italic:false><#8c8c8c>and chat messages develop the community path.</color>'
-        - '<italic:false><#8c8c8c>To unlock the next rank, complete the required number of path goals.</color>'
-        - '<italic:false><#8c8c8c>You do not need all six paths for a single rank.</color>'
-        - '<italic:false><#8c8c8c>The star marks your focus: it only changes guidance</color>'
-        - '<italic:false><#8c8c8c>and daily quest selection; it does not speed up progress.</color>'
-        - '<italic:false><#8c8c8c>Daily quests award coins and additional path progress.</color>'
-        - '<italic:false><#8c8c8c>Path tiers unlock passive upgrades.</color>'
     admin:
       advance:
         name: '<italic:false><#c42323><bold>Admin: complete next step</bold></color>'
         lore:
-          - '<italic:false><#fff0d8>Current step: <step>.</color>'
-          - '<italic:false><#8c8c8c>Adds exactly the missing progress.</color>'
-          - '<italic:false><#c42323>Progress is permanent and cannot be rolled back.</color>'
-          - '<italic:false><#8c8c8c>The rank is not granted automatically.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#c42323>▶</color><#8c8c8c>]</color> <#c42323>Left click</color><#fff0d8> — complete step</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>Active playtime · <step></color>'
+          - '<italic:false><#b8b8b8>Adds the active time needed for promotion.</color>'
+          - '<italic:false><#b8b8b8>The player still pays for the rank.</color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] Left click</color><italic:false><#b8b8b8> — add playtime</color>'
       analytics:
         name: '<italic:false><#c42323><bold>Admin: rank analytics</bold></color>'
         lore:
@@ -914,120 +714,9 @@ gui:
           - '<italic:false><#8c8c8c>The action is written to the admin audit log.</color>'
           - '<italic:false><#8c8c8c> </color>'
           - '<italic:false><#8c8c8c>[</color><#c42323>▶</color><#8c8c8c>]</color> <#c42323>Left click</color><#fff0d8> — reset claim</color>'
-  path:
-    available:
-      name: '<italic:false><#fff0d8><path></color> <#8c8c8c>• <value>/<goal></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>How it grows:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Your progress:</bold></color>'
-        - '<italic:false><#fff0d8>• <value>/<goal> toward the rank goal</color>'
-        - '<italic:false><#fff0d8>• Path tier: <mastery></color>'
-        - '<italic:false><#8c8c8c>When the bar reaches the goal, this path counts toward the new rank.</color>'
-        - '<italic:false><#8c8c8c>Total path progress also unlocks passive upgrades I, II, and III.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — choose focus</color>'
-    complete:
-      name: '<italic:false><#2bba43>◆ <path></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>How it grows:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Your progress:</bold></color>'
-        - '<italic:false><#2bba43>• Next-rank goal complete</color>'
-        - '<italic:false><#fff0d8>• Path tier: <mastery></color>'
-        - '<italic:false><#8c8c8c>This path already counts as one completed goal for the new rank.</color>'
-        - '<italic:false><#8c8c8c>It keeps growing after the rank goal.</color>'
-        - '<italic:false><#8c8c8c>The next tier unlocks another passive upgrade.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — choose focus</color>'
-    unavailable:
-      name: '<italic:false><#ff9f0f>! <path></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>How it normally grows:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#ff9f0f>This progress source is currently unavailable.</color>'
-        - '<italic:false><#8c8c8c>It will not block promotion: available paths are counted.</color>'
-        - '<italic:false><#8c8c8c>Other paths continue to grow.</color>'
-    selected:
-      name: '<italic:false><#f4bd6a><bold>★ <path></bold></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>How it grows:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Your progress:</bold></color>'
-        - '<italic:false><#fff0d8>• <value>/<goal> toward the rank goal</color>'
-        - '<italic:false><#fff0d8>• Path tier: <mastery></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a>★ The star means this path is your focus.</color>'
-        - '<italic:false><#8c8c8c>Focus only changes guidance and daily quest selection.</color>'
-        - '<italic:false><#8c8c8c>It gives no speed bonus and does not stop other paths.</color>'
-  recommendation:
-    active: '<italic:false><#b8b8b8>Play actively for <remaining> more to progress toward <rank></color>'
-    path: '<italic:false><#fff0d8><path>: <remaining> more</color>'
-    ready: '<italic:false><#2bba43>Every requirement is complete</color>'
-    top: '<italic:false><#f4bd6a>Every permanent rank is complete</color>'
-    unavailable: '<italic:false><#ffb277>Some paths are temporarily unavailable. Check the rank requirements.</color>'
   promotion:
-    ready:
-      name: '<italic:false><#f4bd6a><bold>Promote to “<rank>”</bold></color>'
-      lore:
-        - '<italic:false><#2bba43>Every requirement is complete.</color>'
-        - '<italic:false><#8c8c8c>All earlier benefits remain after promotion.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>New benefits:</bold></color>'
-      action:
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — promote</color>'
-    blocked:
-      name: '<italic:false><#ff9f0f><bold>Next rank: <rank></bold></color>'
-      lore:
-        - '<italic:false><#8c8c8c>Promotion unlocks after you meet the requirements.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Remaining:</bold></color>'
-        - '<italic:false><#fff0d8>• <reason></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>The next rank adds:</bold></color>'
-      action:
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — show the nearest step</color>'
-    feedback:
-      blocked:
-        name: '<italic:false><#c42323><bold>Promotion is not available yet</bold></color>'
-        lore:
-          - '<italic:false><#8c8c8c>Some requirements for “<rank>” are still incomplete.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#c42323><bold>Nearest step:</bold></color>'
-          - '<italic:false><#fff0d8>• <reason></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>This card will return in a few seconds.</color>'
-    running:
-      name: '<italic:false><#f4bd6a>Finishing promotion…</color>'
-      lore: ['<italic:false><#8c8c8c>Keep the menu open for a moment</color>']
     top:
       name: '<italic:false><#f4bd6a><bold>Highest permanent rank</bold></color>'
-      lore:
-        - '<italic:false><#2bba43>You already hold the highest permanent rank.</color>'
-        - '<italic:false><#8c8c8c>Paths can still grow and unlock their upgrades.</color>'
-        - '<italic:false><#8c8c8c>Daily and weekly quests remain available.</color>'
   state:
     loading:
       name: '<italic:false><#f4bd6a>Loading progress…</color>'
@@ -1126,7 +815,7 @@ gui:
         - '<italic:false><#8c8c8c>Required progress: <target></color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>Reward:</bold></color>'
-        - '<italic:false><#2bba43>+<reward> path progress • <money> coins</color>'
+        - '<italic:false><#2bba43>+<money> coins</color>'
         - '<italic:false><#2bba43>+<tokens> tokens • <item-amount> × <item></color>'
         - '<italic:false><#8c8c8c>After claiming, this counts as one of the three weekly contracts.</color>'
         - '<italic:false><#8c8c8c>The next contract then appears with a more valuable reward.</color>'
@@ -1147,7 +836,7 @@ gui:
         - '<italic:false><#fff0d8><value> of <target>; <remaining> remaining.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>After completion you receive:</bold></color>'
-        - '<italic:false><#2bba43>+<reward> “<path>” path progress • <money> coins</color>'
+        - '<italic:false><#2bba43>+<money> coins</color>'
         - '<italic:false><#2bba43>+<tokens> tokens • <item-amount> × <item></color>'
         - '<italic:false><#8c8c8c>The contract only counts after you collect the reward on the right.</color>'
     ready:
@@ -1159,7 +848,7 @@ gui:
         - '<italic:false><#8c8c8c>To finish it, click the “Collect reward” chest on the right.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>You receive:</bold></color>'
-        - '<italic:false><#2bba43>+<reward> “<path>” path progress • <money> coins</color>'
+        - '<italic:false><#2bba43>+<money> coins</color>'
         - '<italic:false><#2bba43>+<tokens> tokens • <item-amount> × <item></color>'
         - '<italic:false><#8c8c8c>The next weekly contract appears after delivery.</color>'
     progress:
@@ -1179,7 +868,6 @@ gui:
       active:
         name: '<italic:false><#8c8c8c>Contract reward</color>'
         lore:
-          - '<italic:false><#2bba43>+<reward> “<path>” path progress</color>'
           - '<italic:false><#2bba43>+<money> coins • +<tokens> tokens</color>'
           - '<italic:false><#2bba43><item-amount> × <item></color>'
           - '<italic:false><#8c8c8c>After delivery, this counts as one of the three contracts.</color>'
@@ -1187,7 +875,6 @@ gui:
       ready:
         name: '<italic:false><#2bba43><bold>Collect reward</bold></color>'
         lore:
-          - '<italic:false><#2bba43>+<reward> “<path>” path progress</color>'
           - '<italic:false><#2bba43>+<money> coins • +<tokens> tokens</color>'
           - '<italic:false><#2bba43><item-amount> × <item></color>'
           - '<italic:false><#fff0d8>After delivery, this counts as one of the three contracts.</color>'
@@ -1205,7 +892,7 @@ gui:
         name: '<italic:false><#c42323><bold>Admin: complete contract</bold></color>'
         lore:
           - '<italic:false><#ff9f0f>Marks the goal as complete.</color>'
-          - '<italic:false><#8c8c8c>No path progress or reward is granted.</color>'
+          - '<italic:false><#8c8c8c>The reward must be claimed separately.</color>'
           - '<italic:false><#8c8c8c>Then claim the reward with the regular chest.</color>'
           - '<italic:false><#8c8c8c> </color>'
           - '<italic:false><#8c8c8c>[</color><#c42323>▶</color><#8c8c8c>]</color> <#c42323>Left click</color><#fff0d8> — complete as admin</color>'
@@ -1220,7 +907,7 @@ gui:
         - '<italic:false><#2bba43>You completed all three available contracts this week.</color>'
         - '<italic:false><#8c8c8c>Each contract’s reward has already been delivered separately.</color>'
         - '<italic:false><#8c8c8c>There is no additional fourth reward for the whole list.</color>'
-        - '<italic:false><#8c8c8c>Your path progress, coins, tokens, and items remain yours.</color>'
+        - '<italic:false><#8c8c8c>Your coins, tokens, and items remain yours.</color>'
         - '<italic:false><#8c8c8c>A new sequence of three tasks appears on Monday.</color>'
     reroll:
       name: '<italic:false><#f4bd6a>Refresh offers for free</color>'
@@ -1250,82 +937,71 @@ gui:
     overview:
       name: '<italic:false><#f4bd6a><bold>How upgrades work</bold></color>'
       lore:
-        - '<italic:false><#fff0d8>An upgrade is a passive bonus that stays active.</color>'
-        - '<italic:false><#8c8c8c>No more than two upgrades can be active at once.</color>'
-        - '<italic:false><#8c8c8c>Each of the six paths offers its own useful upgrades.</color>'
-        - '<italic:false><#8c8c8c>New upgrades unlock as you reach path tiers.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#fff0d8>You may switch or disable them for free at any time.</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Equip two passive perks.</color>'
+        - '<italic:false><#b8b8b8>New ranks unlock new effects.</color>'
+        - '<italic:false><#b8b8b8>You keep previously unlocked perks.</color>'
     selection:
       title: '<italic:false><#20252b><bold>Upgrade for slot <slot></bold></color>'
       name: '<italic:false><#f4bd6a><bold>Choose for slot <slot></bold></color>'
       page-status: '<italic:false><#f4bd6a>Page <page>/<pages> · go to <next-page> ›</color>'
       lore:
-        - '<italic:false><#8c8c8c>Every path tier has its own upgrade.</color>'
-        - '<italic:false><#fff0d8>Click here to turn the list page.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#fff0d8>Your choice immediately replaces the upgrade in this slot only.</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Choosing a perk replaces the effect in slot <slot>.</color>'
+        - '<italic:false> '
+        - '<italic:false><#9bd48d>[▶] Left click</color><italic:false><#b8b8b8> — change page</color>'
     path:
       name: '<italic:false><#f4bd6a><bold><path></bold></color>'
       lore:
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#fff0d8>Your path tier: <mastery>.</color>'
-        - '<italic:false><#8c8c8c>Develop the path with the actions above to unlock upgrades.</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Perk category</color>'
     slot:
       empty:
         name: '<italic:false><#fff0d8><bold>Slot <slot>: empty</bold></color>'
         lore:
-          - '<italic:false><#8c8c8c>This slot can hold one enhancement.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — choose upgrade</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>One passive effect fits this slot.</color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] Left click</color><italic:false><#b8b8b8> — choose a perk</color>'
       active:
         name: '<italic:false><#2bba43><bold>Slot <slot>: <perk></bold></color>'
         lore:
-          - '<italic:false><#fff0d8><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#f4bd6a><bold>Path:</bold></color>'
-          - '<italic:false><#8c8c8c>• <path></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — change or remove</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] Left click</color><italic:false><#b8b8b8> — change or remove</color>'
     card:
       available:
-        name: '<italic:false><#fff0d8><perk></color>'
+        name: '<italic:false><#c4abff><perk></color>'
         lore:
-          - '<italic:false><#8c8c8c><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#fff0d8>Requires tier <mastery>.</color>'
-          - '<italic:false><#8c8c8c>The tier rises as you develop this path.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — place in slot</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] Left click</color><italic:false><#b8b8b8> — equip perk</color>'
       selected:
-        name: '<italic:false><#2bba43><bold>✓ <perk></bold></color>'
+        name: '<italic:false><#9bd48d><perk></color>'
         lore:
-          - '<italic:false><#fff0d8><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#2bba43>Active in the selected slot.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>Left click</color><#fff0d8> — disable upgrade</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] Left click</color><italic:false><#b8b8b8> — remove perk</color>'
       other:
-        name: '<italic:false><#2bba43>★ <perk></color>'
+        name: '<italic:false><#9bd48d><perk></color>'
         lore:
-          - '<italic:false><#fff0d8><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>This upgrade is already active in the other slot.</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>Already active in the other slot.</color>'
       locked:
-        name: '<italic:false><#8c8c8c>◇ <perk></color>'
+        name: '<italic:false><#c4abff><perk></color>'
         lore:
-          - '<italic:false><#8c8c8c><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#ff9f0f>Requires “<path>” tier <mastery>.</color>'
-          - '<italic:false><#8c8c8c><remaining> points left to reach <target>.</color>'
-          - '<italic:false><#8c8c8c>Active play: up to <hours> h left; <required-hours> h total required.</color>'
-          - '<italic:false><#8c8c8c>The regular gameplay mechanic works without the upgrade.</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>Unlocks at rank <rank>.</color>'
     loading:
       name: '<italic:false><#f4bd6a>Loading upgrades…</color>'
-      lore: ['<italic:false><#8c8c8c>Checking every path tier</color>']
+      lore: ['<italic:false><#8c8c8c>Loading available perks</color>']
     running:
       name: '<italic:false><#f4bd6a>Saving upgrades…</color>'
       lore: ['<italic:false><#8c8c8c>The change applies immediately</color>']
@@ -1401,22 +1077,22 @@ celebration:
 perks:
   farming_momentum:
     name: '<italic:false><bold><#9bd48d>Careful Harvest</color></bold>'
-    description: '<italic:false><#fff0d8><bold>5%</bold></color> chance: exactly one extra vanilla item from mature wheat, carrots, potatoes or beetroots; <bold>+10%</bold> farming progress'
+    description: '<italic:false><#fff0d8><bold>5%</bold></color> chance: exactly one extra vanilla item from mature wheat, carrots, potatoes or beetroots'
   farming_contract:
     name: '<italic:false><bold><#86dcf1>Durable Hoe</color></bold>'
     description: '<italic:false><#fff0d8><bold>20%</bold></color> less hoe wear'
   farming_mastery:
     name: '<italic:false><bold><#c4abff>Golden Harvest</color></bold>'
-    description: '<italic:false><#fff0d8><bold>10%</bold></color> chance: exactly one extra vanilla item from mature wheat, carrots, potatoes or beetroots; <bold>+15%</bold> farming progress'
+    description: '<italic:false><#fff0d8><bold>10%</bold></color> chance: exactly one extra vanilla item from mature wheat, carrots, potatoes or beetroots'
   industry_momentum:
     name: '<italic:false><bold><#9bd48d>Tuned Pickaxe</color></bold>'
-    description: '<italic:false><#fff0d8><bold>10%</bold></color> less pickaxe wear; <bold>+10%</bold> industry progress'
+    description: '<italic:false><#fff0d8><bold>10%</bold></color> less pickaxe wear'
   industry_contract:
     name: '<italic:false><bold><#86dcf1>Hot Furnace</color></bold>'
     description: '<italic:false><#fff0d8><bold>+15%</bold></color> XP from smelting'
   industry_mastery:
     name: '<italic:false><bold><#c4abff>Unbroken Workshop</color></bold>'
-    description: '<italic:false><#fff0d8><bold>20%</bold></color> less pickaxe wear; <bold>+15%</bold> industry progress'
+    description: '<italic:false><#fff0d8><bold>20%</bold></color> less pickaxe wear'
   trade_terms:
     name: '<italic:false><bold><#9bd48d>Skilled Trader</color></bold>'
     description: '<italic:false><#fff0d8><bold>+15%</bold></color> XP from villager trades'
@@ -1428,31 +1104,31 @@ perks:
     description: '<italic:false><#fff0d8><bold>+30%</bold></color> XP from villager trades'
   exploration_momentum:
     name: '<italic:false><bold><#9bd48d>Tailwind</color></bold>'
-    description: '<italic:false><#fff0d8><bold>10%</bold></color> less hunger drain from sprinting, swimming and jumping; <bold>+10%</bold> exploration progress'
+    description: '<italic:false><#fff0d8><bold>10%</bold></color> less hunger drain from sprinting, swimming and jumping'
   exploration_contract:
     name: '<italic:false><bold><#86dcf1>Sure Footing</color></bold>'
     description: '<italic:false><#fff0d8><bold>20%</bold></color> less fall damage'
   exploration_mastery:
     name: '<italic:false><bold><#c4abff>Call of the Horizon</color></bold>'
-    description: '<italic:false><#fff0d8><bold>20%</bold></color> less hunger drain from sprinting, swimming and jumping; <bold>+15%</bold> exploration progress'
+    description: '<italic:false><#fff0d8><bold>20%</bold></color> less hunger drain from sprinting, swimming and jumping'
   building_momentum:
     name: '<italic:false><bold><#9bd48d>Steady Hand</color></bold>'
-    description: '<italic:false><#fff0d8><bold>10%</bold></color> less axe and shovel wear; <bold>+10%</bold> building progress'
+    description: '<italic:false><#fff0d8><bold>10%</bold></color> less axe and shovel wear'
   building_contract:
     name: '<italic:false><bold><#86dcf1>Safe Landing</color></bold>'
     description: '<italic:false><#fff0d8><bold>30%</bold></color> less fall damage'
   building_mastery:
     name: '<italic:false><bold><#c4abff>Grand Design</color></bold>'
-    description: '<italic:false><#fff0d8><bold>20%</bold></color> less axe and shovel wear; <bold>+15%</bold> building progress'
+    description: '<italic:false><#fff0d8><bold>20%</bold></color> less axe and shovel wear'
   community_momentum:
     name: '<italic:false><bold><#9bd48d>Shared Purpose</color></bold>'
-    description: '<italic:false><#fff0d8><bold>+5%</bold></color> XP within 16 blocks of another player for mining, mobs, fishing, breeding, smelting or trading; no bottles, grindstone or player-death XP; <bold>+10%</bold> community progress'
+    description: '<italic:false><#fff0d8><bold>+5%</bold></color> XP within 16 blocks of another player for mining, mobs, fishing, breeding, smelting or trading; no bottles, grindstone or player-death XP'
   community_contract:
     name: '<italic:false><bold><#86dcf1>Guardianship</color></bold>'
     description: '<italic:false><#fff0d8><bold>10%</bold></color> less hostile mob damage near another player'
   community_mastery:
     name: '<italic:false><bold><#c4abff>Heart of the Community</color></bold>'
-    description: '<italic:false><#fff0d8><bold>+10%</bold></color> XP within 16 blocks of another player for mining, mobs, fishing, breeding, smelting or trading; no bottles, grindstone or player-death XP; <bold>+15%</bold> community progress'
+    description: '<italic:false><#fff0d8><bold>+10%</bold></color> XP within 16 blocks of another player for mining, mobs, fishing, breeding, smelting or trading; no bottles, grindstone or player-death XP'
 
   farming_angler:
     name: "<italic:false><bold><#c4abff>Careful Farmer</color></bold>"
@@ -1515,17 +1191,10 @@ daily:
     legacy-title: '<italic:false><bold><#4ade80>✔ Quest reward received!</color></bold>'
     reward: '<italic:false><#e8dfd2>Reward:</color> <#4ade80>+<money></color><white>💰</white>'
     reward-rare: '<italic:false><#e8dfd2>Reward:</color> <#4ade80>+<money></color><white>💰</white> <#92bed8>·</color> <#c4abff>+<tokens> tokens</color>'
+    reward-tokens: '<italic:false><#e8dfd2>Reward:</color> <#c4abff>+<tokens></color><white></white>'
     item: '<italic:false><#4ade80><item-amount> × <item></color>'
     reward-label: '<italic:false><#e8dfd2>Reward:</color> '
     key: '<italic:false><#c4abff><key-amount> × <key-name> key</color>'
-    path: ' <#92bed8>·</color> <#22d3ee>+<bonus> to <path></color>'
-    paths:
-      farming: 'Farming'
-      industry: 'Industry'
-      trade: 'Trade'
-      exploration: 'Exploration'
-      building: 'Building'
-      community: 'Community'
   paid: '<italic:false><prefix> <#6fce72>Quest completed: +<money><white>💰</white></color>'
   paid-rare: '<italic:false><prefix> <#f4bd6a>Rare quest completed: +<money><white>💰</white> and <tokens> token(s).</color>'
   title: '<italic:false><#20252b>Personal quests'
@@ -1567,7 +1236,7 @@ daily:
       - '<italic:false><#b8b8b8>Daily quest count follows your rank when the day starts.'
   active:
     - '<italic:false>'
-    - '<italic:false><#b8b8b8>Path progress and rewards are granted automatically.'
+    - '<italic:false><#b8b8b8>You receive the reward when you complete the quest.'
     - '<italic:false><#b8b8b8>Check the quest description for its completion conditions.'
     - '<italic:false><#b8b8b8>Admin grants and rewards do not count.'
   completed:
@@ -1735,6 +1404,7 @@ daily:
     compact-rare: '<italic:false><#c4abff>★ <step-name> <#4ade80><value>/<target>'
     reward: '<italic:false><#fbbf24><money><white>💰</white>'
     reward-rare: '<italic:false><#fbbf24><money><white>💰</white> <#c4abff>+<tokens> tokens'
+    reward-tokens: '<italic:false><#c4abff>+<tokens></color><white></white>'
     reward-item: '<italic:false> <#c4abff>· <item-amount> × <item>'
     reward-key: '<italic:false><#c4abff><key-amount> × <key-name> key</color>'
     reward-summary: '<italic:false><#fbbf24><total-money><white>💰</white> <#c4abff>· <total-tokens><white></white>'
@@ -1758,7 +1428,6 @@ daily:
       - '<italic:false><#b8b8b8>Tracker: <mode>'
       - '<italic:false><#22d3ee>Left click — change display'
   guidance:
-    path: '<italic:false><#b8b8b8>Your path: <#22d3ee><path>'
     near: '<italic:false><#4ade80>Nearly done · <remaining> left in step'
     details-hint:
       - '<italic:false><#22d3ee>Shift+left click — conditions and help'
@@ -1800,7 +1469,6 @@ daily:
       - '<italic:false><#b8b8b8>Progress counts broken plants, not the number of dropped items.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   fish:
     name: '<italic:false><#22d3ee>Catch fish'
     short-name: '<italic:false>Catch fish'
@@ -1813,7 +1481,6 @@ daily:
       - '<italic:false><#b8b8b8>Any fish counts; treasure and junk also count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed:
     name: '<italic:false><#22d3ee>Breed animals'
     short-name: '<italic:false>Breed animals'
@@ -1826,7 +1493,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   craft:
     name: '<italic:false><#22d3ee>Craft any items'
     short-name: '<italic:false>Craft items'
@@ -1839,7 +1505,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt:
     name: '<italic:false><#22d3ee>Prepare items in a furnace'
     short-name: '<italic:false>Use a furnace'
@@ -1852,7 +1517,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out of the furnace by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   enchant:
     name: '<italic:false><#22d3ee>Enchant any item'
     short-name: '<italic:false>Enchant an item'
@@ -1865,7 +1529,6 @@ daily:
       - '<italic:false><#b8b8b8>Combining enchantments on an anvil does not count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smith:
     name: '<italic:false><#22d3ee>Use a smithing table'
     short-name: '<italic:false>Use a smithing table'
@@ -1878,7 +1541,6 @@ daily:
       - '<italic:false><#b8b8b8>Both upgrades and trims on any suitable equipment count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   travel:
     name: '<italic:false><#22d3ee>Travel through the world'
     short-name: '<italic:false>Travel blocks'
@@ -1891,7 +1553,6 @@ daily:
       - '<italic:false><#b8b8b8>Teleportation does not add distance to this quest.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> exploration'
     farm:
       name: '<italic:false><#92bed8>To the farm ›</color>'
       tooltip: '<italic:false><#e8dfd2>Teleport to the farm on Spawn. Choose and start the work when you arrive.</color>'
@@ -1937,7 +1598,6 @@ daily:
       - '<italic:false><#b8b8b8>Recipes and the initial advancements that open these tabs do not count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> exploration'
   dungeon:
     name: '<italic:false><#22d3ee>Complete any dungeon'
     short-name: '<italic:false>Complete a dungeon'
@@ -1950,7 +1610,6 @@ daily:
       - '<italic:false><#b8b8b8>Dungeon entrances are in the Adventurers Guild on Spawn.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> exploration'
   dungeon_mines:
     name: '<italic:false><#22d3ee>Complete The Mines'
     short-name: '<italic:false>Complete The Mines'
@@ -1963,7 +1622,6 @@ daily:
       - '<italic:false><#b8b8b8>The entrance is in the Adventurers Guild on Spawn.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> exploration'
   build:
     name: '<italic:false><#22d3ee>Place blocks by hand'
     short-name: '<italic:false>Place blocks'
@@ -1976,7 +1634,6 @@ daily:
       - '<italic:false><#b8b8b8>Placing a block at the same position again only counts after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   decorate:
     name: '<italic:false><#22d3ee>Place item frames or paintings'
     short-name: '<italic:false>Place decorations'
@@ -1989,7 +1646,6 @@ daily:
       - '<italic:false><#b8b8b8>Using the same position again only counts after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   builder_use:
     name: '<italic:false><#22d3ee>Build with the construction tool'
     short-name: '<italic:false>Confirm a build'
@@ -2004,7 +1660,6 @@ daily:
       - '<italic:false><#b8b8b8>The build must place new blocks. Empty actions, removal and cancellation do not count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   builder_blocks:
     name: '<italic:false><#22d3ee>Place blocks with the tool'
     short-name: '<italic:false>Build with the tool'
@@ -2019,7 +1674,6 @@ daily:
       - '<italic:false><#b8b8b8>Up to 128 blocks count per confirmation. The same position can count again after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   trade:
     name: '<italic:false><#22d3ee>Trade with villagers'
     short-name: '<italic:false>Trade with villagers'
@@ -2032,7 +1686,6 @@ daily:
       - '<italic:false><#b8b8b8>Trade with ordinary villagers; player purchases and Spawn resource orders do not count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> trade'
   contract_items:
     name: '<italic:false><#22d3ee>Supply resources for orders'
     short-name: '<italic:false>Deliver resources'
@@ -2047,7 +1700,6 @@ daily:
       - '<italic:false><#b8b8b8>Right-click a customer, choose an open order and submit the items it requests.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> trade'
   contract_deliveries:
     name: '<italic:false><#22d3ee>Make deliveries for orders'
     short-name: '<italic:false>Make a delivery'
@@ -2062,7 +1714,6 @@ daily:
       - '<italic:false><#b8b8b8>Find a customer at the forge, bank, guild or restaurant on Spawn. Right-click, choose an order and submit the resources it requests.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> trade'
   community:
     name: '<italic:false><#22d3ee>Play together'
     short-name: '<italic:false>Play together'
@@ -2075,7 +1726,6 @@ daily:
       - '<italic:false><#b8b8b8>Stay in the same world and within 64 blocks of each other. Both players must be active; chat messages do not replace playing together.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> community'
   play_active:
     name: '<italic:false><#22d3ee>Play without going AFK'
     short-name: '<italic:false>Stay active'
@@ -2088,7 +1738,6 @@ daily:
       - '<italic:false><#b8b8b8>Survival, adventure and creative modes count. AFK time does not.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> community'
   farm_job:
     name: '<italic:false><#22d3ee>Complete a farm shift'
     short-name: '<italic:false>Finish a farm shift'
@@ -2101,7 +1750,6 @@ daily:
       - '<italic:false><#b8b8b8>Successfully complete <target> shifts. You must contribute to each shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   lumber_job:
     name: '<italic:false><#22d3ee>Complete a lumbermill shift'
     short-name: '<italic:false>Finish a mill shift'
@@ -2114,7 +1762,6 @@ daily:
       - '<italic:false><#b8b8b8>Successfully complete <target> shifts. You must contribute to each shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   mine_job:
     name: '<italic:false><#22d3ee>Complete a mine shift'
     short-name: '<italic:false>Finish a mine shift'
@@ -2127,7 +1774,6 @@ daily:
       - '<italic:false><#b8b8b8>Successfully complete <target> shifts. You must contribute to each shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   long_walk:
     name: '<italic:false><#22d3ee>Travel a long distance'
     short-name: '<italic:false>Travel blocks'
@@ -2140,7 +1786,6 @@ daily:
       - '<italic:false><#b8b8b8>Teleportation does not add distance to this quest.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> exploration'
   weekly_harvest:
     name: '<italic:false><#c4abff>Harvest week'
     short-name: '<italic:false>Harvest crops'
@@ -2151,7 +1796,6 @@ daily:
       - '<italic:false><#b8b8b8>Harvest mature wheat, carrots, potatoes and beetroot. All four crop types are required.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   weekly_angler:
     name: '<italic:false><#c4abff>Angling week'
     short-name: '<italic:false>Catch fish'
@@ -2162,7 +1806,6 @@ daily:
       - '<italic:false><#b8b8b8>Catch cod and salmon with a fishing rod. Both fish types are required.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   weekly_workshop:
     name: '<italic:false><#c4abff>Workshop week'
     short-name: '<italic:false>Work at the workshop'
@@ -2173,7 +1816,6 @@ daily:
       - '<italic:false><#b8b8b8>Collect smelted iron from a furnace, craft stone bricks and enchant items at an enchanting table.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   weekly_builder:
     name: '<italic:false><#c4abff>The big build'
     short-name: '<italic:false>Build and decorate'
@@ -2184,7 +1826,6 @@ daily:
       - '<italic:false><#b8b8b8>Place blocks by hand, put item frames or paintings in new positions and spend time actively playing.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   weekly_expedition:
     name: '<italic:false><#c4abff>Weekly expedition'
     short-name: '<italic:false>Go on an expedition'
@@ -2195,7 +1836,6 @@ daily:
       - '<italic:false><#b8b8b8>Travel across the world, complete dungeons and play actively. Teleports do not add travel distance.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   weekly_town:
     name: '<italic:false><#c4abff>Helping the town'
     short-name: '<italic:false>Help the town'
@@ -2206,7 +1846,6 @@ daily:
       - '<italic:false><#b8b8b8>Complete side-job orders, successfully finish farm shifts and craft bread in the crafting grid.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   weekly_ranch:
     name: '<italic:false><#c4abff>Ranch work'
     short-name: '<italic:false>Tend the ranch'
@@ -2217,7 +1856,6 @@ daily:
       - '<italic:false><#b8b8b8>Breed animals, harvest mature crops and collect baked potatoes from a furnace.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   weekly_trail:
     name: '<italic:false><#c4abff>Distant trails'
     short-name: '<italic:false>Explore the world'
@@ -2228,7 +1866,6 @@ daily:
       - '<italic:false><#b8b8b8>Travel across the world, catch loot with a fishing rod and play actively. Teleports do not add travel distance.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   rare-name: '<italic:false><#c084fc>★ <quest-name>'
   money-reward:
     - '<italic:false><#b8b8b8>Reward: <#fbbf24><money><white>💰</white>'
@@ -2240,11 +1877,10 @@ daily:
   pending:
     - '<italic:false>'
     - '<italic:false><#fbbf24>Completed — reward is being delivered.'
-    - '<italic:false><#b8b8b8>The path bonus is already saved.'
   recovery:
     - '<italic:false>'
     - '<italic:false><#fb7185>Completed — reward needs review.'
-    - '<italic:false><#b8b8b8>Path bonus is saved. Contact an administrator.'
+    - '<italic:false><#b8b8b8>Contact an administrator.'
   harvest_wheat:
     name: '<italic:false><#22d3ee>Harvest wheat'
     short-name: '<italic:false>Harvest wheat'
@@ -2257,7 +1893,6 @@ daily:
       - '<italic:false><#b8b8b8>Broken crop blocks count, not the number of items they drop.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   harvest_carrots:
     name: '<italic:false><#22d3ee>Harvest carrots'
     short-name: '<italic:false>Harvest carrots'
@@ -2270,7 +1905,6 @@ daily:
       - '<italic:false><#b8b8b8>Broken crop blocks count, not the number of items they drop.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   harvest_potatoes:
     name: '<italic:false><#22d3ee>Harvest potatoes'
     short-name: '<italic:false>Harvest potatoes'
@@ -2283,7 +1917,6 @@ daily:
       - '<italic:false><#b8b8b8>Broken crop blocks count, not the number of items they drop.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   harvest_beetroots:
     name: '<italic:false><#22d3ee>Harvest beetroots'
     short-name: '<italic:false>Harvest beetroots'
@@ -2296,7 +1929,6 @@ daily:
       - '<italic:false><#b8b8b8>Broken crop blocks count, not the number of items they drop.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_cow:
     name: '<italic:false><#22d3ee>Breed cows'
     short-name: '<italic:false>Breed cows'
@@ -2309,7 +1941,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_sheep:
     name: '<italic:false><#22d3ee>Breed sheep'
     short-name: '<italic:false>Breed sheep'
@@ -2322,7 +1953,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_pig:
     name: '<italic:false><#22d3ee>Breed pigs'
     short-name: '<italic:false>Breed pigs'
@@ -2335,7 +1965,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_chicken:
     name: '<italic:false><#22d3ee>Breed chickens'
     short-name: '<italic:false>Breed chickens'
@@ -2348,7 +1977,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_rabbit:
     name: '<italic:false><#22d3ee>Breed rabbits'
     short-name: '<italic:false>Breed rabbits'
@@ -2361,7 +1989,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_horse:
     name: '<italic:false><#22d3ee>Breed horses'
     short-name: '<italic:false>Breed horses'
@@ -2374,7 +2001,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_wolf:
     name: '<italic:false><#22d3ee>Breed wolves'
     short-name: '<italic:false>Breed wolves'
@@ -2387,7 +2013,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   breed_cat:
     name: '<italic:false><#22d3ee>Breed cats'
     short-name: '<italic:false>Breed cats'
@@ -2400,7 +2025,6 @@ daily:
       - '<italic:false><#b8b8b8>New offspring required: <target>. A baby born after your feeding counts.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   fish_cod:
     name: '<italic:false><#22d3ee>Catch cod'
     short-name: '<italic:false>Catch cod'
@@ -2413,7 +2037,6 @@ daily:
       - '<italic:false><#b8b8b8>Only successful catches of this fish type count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   fish_salmon:
     name: '<italic:false><#22d3ee>Catch salmon'
     short-name: '<italic:false>Catch salmon'
@@ -2426,7 +2049,6 @@ daily:
       - '<italic:false><#b8b8b8>Only successful catches of this fish type count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   fish_pufferfish:
     name: '<italic:false><#22d3ee>Catch pufferfish'
     short-name: '<italic:false>Catch pufferfish'
@@ -2439,7 +2061,6 @@ daily:
       - '<italic:false><#b8b8b8>Only successful catches of this fish type count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   fish_tropical_fish:
     name: '<italic:false><#22d3ee>Catch tropical fish'
     short-name: '<italic:false>Catch tropical fish'
@@ -2452,7 +2073,6 @@ daily:
       - '<italic:false><#b8b8b8>Only successful catches of this fish type count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> farming'
   smelt_iron_ingot:
     name: '<italic:false><#22d3ee>Smelt iron'
     short-name: '<italic:false>Smelt iron'
@@ -2465,7 +2085,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt_gold_ingot:
     name: '<italic:false><#22d3ee>Smelt gold'
     short-name: '<italic:false>Smelt gold'
@@ -2478,7 +2097,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt_copper_ingot:
     name: '<italic:false><#22d3ee>Smelt copper'
     short-name: '<italic:false>Smelt copper'
@@ -2491,7 +2109,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt_glass:
     name: '<italic:false><#22d3ee>Smelt glass'
     short-name: '<italic:false>Smelt glass'
@@ -2504,7 +2121,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt_stone:
     name: '<italic:false><#22d3ee>Smelt stone'
     short-name: '<italic:false>Smelt stone'
@@ -2517,7 +2133,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt_charcoal:
     name: '<italic:false><#22d3ee>Make charcoal in a furnace'
     short-name: '<italic:false>Make charcoal'
@@ -2530,7 +2145,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt_baked_potato:
     name: '<italic:false><#22d3ee>Bake potatoes'
     short-name: '<italic:false>Bake potatoes'
@@ -2543,7 +2157,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   smelt_cooked_beef:
     name: '<italic:false><#22d3ee>Cook steak'
     short-name: '<italic:false>Cook steak'
@@ -2556,7 +2169,6 @@ daily:
       - '<italic:false><#b8b8b8>Take the finished items out by hand for them to count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_bread:
     name: '<italic:false><#22d3ee>Craft bread'
     short-name: '<italic:false>Craft bread'
@@ -2569,7 +2181,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_torch:
     name: '<italic:false><#22d3ee>Craft torches'
     short-name: '<italic:false>Craft torches'
@@ -2582,7 +2193,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_chest:
     name: '<italic:false><#22d3ee>Craft chests'
     short-name: '<italic:false>Craft chests'
@@ -2595,7 +2205,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_barrel:
     name: '<italic:false><#22d3ee>Craft barrels'
     short-name: '<italic:false>Craft barrels'
@@ -2608,7 +2217,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_ladder:
     name: '<italic:false><#22d3ee>Craft ladders'
     short-name: '<italic:false>Craft ladders'
@@ -2621,7 +2229,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_oak_fence:
     name: '<italic:false><#22d3ee>Craft oak fences'
     short-name: '<italic:false>Craft oak fences'
@@ -2634,7 +2241,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_stone_bricks:
     name: '<italic:false><#22d3ee>Craft stone bricks'
     short-name: '<italic:false>Craft stone bricks'
@@ -2647,7 +2253,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   craft_paper:
     name: '<italic:false><#22d3ee>Craft paper'
     short-name: '<italic:false>Craft paper'
@@ -2660,7 +2265,6 @@ daily:
       - '<italic:false><#b8b8b8>Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> industry'
   build_glass:
     name: '<italic:false><#22d3ee>Place glass blocks'
     short-name: '<italic:false>Place glass'
@@ -2673,7 +2277,6 @@ daily:
       - '<italic:false><#b8b8b8>Build at new positions. Placing at the same position again only counts after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   build_stone_bricks:
     name: '<italic:false><#22d3ee>Place stone bricks'
     short-name: '<italic:false>Place stone bricks'
@@ -2686,7 +2289,6 @@ daily:
       - '<italic:false><#b8b8b8>Build at new positions. Placing at the same position again only counts after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   build_bricks:
     name: '<italic:false><#22d3ee>Place bricks'
     short-name: '<italic:false>Place bricks'
@@ -2699,7 +2301,6 @@ daily:
       - '<italic:false><#b8b8b8>Build at new positions. Placing at the same position again only counts after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   build_oak_planks:
     name: '<italic:false><#22d3ee>Place oak planks'
     short-name: '<italic:false>Place oak planks'
@@ -2712,7 +2313,6 @@ daily:
       - '<italic:false><#b8b8b8>Build at new positions. Placing at the same position again only counts after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path: <#4ade80>+<bonus> building'
   bakery_order:
     name: '<italic:false><#f4bd6a>Wheat first, then bread'
     short-name: '<italic:false>Make bread'
@@ -2725,7 +2325,6 @@ daily:
       - '<italic:false><#b8b8b8>Broken wheat plants and bread items produced count. Shift-crafting counts the full result.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   forge_route:
     name: '<italic:false><#f4bd6a>Mine, smelt and supply the forge'
     short-name: '<italic:false>Supply the forge'
@@ -2738,7 +2337,6 @@ daily:
       - '<italic:false><#b8b8b8>Then deliver iron ingots to the customer at the forge on Spawn for an open iron order. The required amounts are shown in the steps.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   expedition_supply:
     name: '<italic:false><#f4bd6a>Torches first, then a dungeon'
     short-name: '<italic:false>Prepare for a dungeon'
@@ -2751,7 +2349,6 @@ daily:
       - '<italic:false><#b8b8b8>Each torch produced counts. Dungeon entrances are in the Adventurers Guild on Spawn.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   work_choice:
     name: '<italic:false><#f4bd6a>Choose and complete a shift'
     short-name: '<italic:false>Finish a shift'
@@ -2764,7 +2361,6 @@ daily:
       - '<italic:false><#b8b8b8>Contribute to the work and successfully finish the required number of shifts of one kind. Any one listed option is enough.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   builder_choice:
     name: '<italic:false><#f4bd6a>Build by hand or with the tool'
     short-name: '<italic:false>Place blocks'
@@ -2777,7 +2373,6 @@ daily:
       - '<italic:false><#b8b8b8>For the tool, inspect the preview and confirm with /builder confirm. Only new placed blocks count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   harvest_basket:
     name: '<italic:false><#f4bd6a>Three crop types out of four'
     short-name: '<italic:false>Harvest three crops'
@@ -2790,7 +2385,6 @@ daily:
       - '<italic:false><#b8b8b8>The amounts are shown in the steps. Broken crop blocks count, not dropped items.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   artisan_collection:
     name: '<italic:false><#f4bd6a>Three crafted types out of four'
     short-name: '<italic:false>Craft three types'
@@ -2803,7 +2397,6 @@ daily:
       - '<italic:false><#b8b8b8>The amounts are shown in the steps. Each item produced counts, including the full result of Shift-crafting.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   angler_collection:
     name: '<italic:false><#f4bd6a>Two fish types out of four'
     short-name: '<italic:false>Catch two fish types'
@@ -2816,7 +2409,6 @@ daily:
       - '<italic:false><#b8b8b8>The required number of catches for each type is shown in the steps.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   homestead:
     name: '<italic:false><#f4bd6a>Animals, crops and building'
     short-name: '<italic:false>Develop a homestead'
@@ -2829,7 +2421,6 @@ daily:
       - '<italic:false><#b8b8b8>Harvesting counts broken crop blocks. Build at new positions; repeats only count after 6 hours.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   dungeon_challenge:
     name: '<italic:false><#f4bd6a>Complete a dungeon challenge'
     short-name: '<italic:false>Complete a dungeon'
@@ -2844,7 +2435,6 @@ daily:
       - '<italic:false><#b8b8b8>Another run after the quest is complete cannot add this bonus.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   town_iron:
     name: '<italic:false><#f4bd6a>Deliver iron to the forge'
     short-name: '<italic:false>Deliver iron'
@@ -2857,7 +2447,6 @@ daily:
       - '<italic:false><#b8b8b8>Right-click the customer, choose an open iron order and submit the ingots.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   town_coal:
     name: '<italic:false><#f4bd6a>Deliver coal to the forge'
     short-name: '<italic:false>Deliver coal'
@@ -2870,7 +2459,6 @@ daily:
       - '<italic:false><#b8b8b8>Right-click the customer, choose an open coal order and submit it.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   team_shift:
     name: '<italic:false><#f4bd6a>Complete a shift as a team'
     short-name: '<italic:false>Work as a team'
@@ -2883,7 +2471,6 @@ daily:
       - '<italic:false><#b8b8b8>At least two players must contribute to the work. One of the listed options is enough.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   vote:
     name: '<italic:false><#f4bd6a>Vote for the server'
     short-name: '<italic:false>Vote for the server'
@@ -2896,7 +2483,6 @@ daily:
       - '<italic:false><#b8b8b8>The quest counts after the vote is confirmed. Opening the site alone is not enough.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   discord_link:
     name: '<italic:false><#f4bd6a>Link Discord'
     short-name: '<italic:false>Link Discord'
@@ -2909,7 +2495,6 @@ daily:
       - '<italic:false><#b8b8b8>The quest completes after the link is confirmed.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   telegram_link:
     name: '<italic:false><#f4bd6a>Link Telegram'
     short-name: '<italic:false>Link Telegram'
@@ -2922,7 +2507,6 @@ daily:
       - '<italic:false><#b8b8b8>The quest completes after the link is confirmed.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   mode:
     chain: '<italic:false><#f4bd6a>Complete these steps in order:'
     all: '<italic:false><#f4bd6a>Complete every task:'
@@ -2961,7 +2545,6 @@ daily:
       - '<italic:false><#b8b8b8>A finished order counts; you do not need to complete an entire shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   furniture_craft:
     name: '<italic:false><#22d3ee>Make furniture in the workshop'
     short-name: '<italic:false>Make furniture'
@@ -2974,7 +2557,6 @@ daily:
       - '<italic:false><#b8b8b8>Collect the finished furniture. Items required: <target>. Buying or placing furniture does not count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   casino_play:
     name: '<italic:false><#22d3ee>Finish a casino game'
     short-name: '<italic:false>Play a casino game'
@@ -2989,7 +2571,6 @@ daily:
       - '<italic:false><#b8b8b8>Cancelled games and refunded bets do not count.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
   mount_ride:
     name: '<italic:false><#22d3ee>Ride your own mount'
     short-name: '<italic:false>Ride your mount'
@@ -3002,7 +2583,6 @@ daily:
       - '<italic:false><#b8b8b8>Any mount you own counts. Teleportation does not add distance to this quest.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Path bonus: <#4ade80>+<bonus>'
 
   clan_elite_kill:
     name: '<italic:false><#ffffff>Elite enemies</color>'
@@ -3133,15 +2713,13 @@ daily-dialog:
   period-weekly: '<italic:false><#c4abff><bold>For the week</bold></color>'
   period-daily: '<italic:false><#22d3ee><bold>For today</bold></color>'
   goals-heading: '<italic:false><#f4bd6a><bold>Your goals and deadlines</bold></color>'
-  no-focus: '<#e8dfd2>Not selected</color>'
   reward-heading: '<#f4bd6a><bold>Quest reward</bold></color>'
   title: '<italic:false><#c4abff><bold>Personal quests</bold></color>'
   intro: '<italic:false><#92bed8>Hover over a quest for conditions, time remaining and reward.</color>'
   summary: |-
     <italic:false><#ffb277><bold>Personal quests</bold></color> <#e8dfd2><completed>/<total> complete</color>
     <italic:false><#e8dfd2>Date: <#d7b486><date></color> UTC  •  Page: <page>/<pages></color>
-  auto-rewards: '<italic:false><#92bed8>Coins and progress are automatic. Tokens come from rare quests.</color>'
-  selected-path: '<italic:false><#e8dfd2>Path used for hints: <#c4abff><path></color>'
+  auto-rewards: '<italic:false><#92bed8>Each quest lists its reward.</color>'
   goal: '<italic:false><#ffb277><quest-name></color> <#e8dfd2><value>/<target></color> <#c4abff>›</color>'
   goal-selected: '<italic:false><#9bd48d>✔ <quest-name></color> <#e8dfd2><value>/<target></color> <#c4abff>›</color>'
   goal-completed: '<italic:false><#9bd48d>✓ <quest-name></color> <#e8dfd2><value>/<target></color> <#c4abff>›</color>'
@@ -3165,11 +2743,9 @@ daily-dialog:
   current-step: '<italic:false><#ffb277>Current step:</color> <#e8dfd2><step-name></color> — <#9bd48d><step-value>/<step-target></color>'
   rewards: |-
     <italic:false><#ffb277><bold>Rewards</bold></color>
-    <italic:false><#e8dfd2>Path:</color> <#c4abff><path></color>  <#e8dfd2>Bonus:</color> <#9bd48d>+<bonus></color>
     <italic:false><#e8dfd2>Coins:</color> <#9bd48d>+<money><white>💰</white></color>
   rewards-rare: |-
     <italic:false><#ffb277><bold>Rare reward</bold></color>
-    <italic:false><#e8dfd2>Path:</color> <#c4abff><path></color>  <#e8dfd2>Bonus:</color> <#9bd48d>+<bonus></color>
     <italic:false><#e8dfd2>Coins:</color> <#9bd48d>+<money><white>💰</white></color>
     <italic:false><#e8dfd2>Tokens:</color> <#9bd48d>+<tokens></color>
   conditions-title: '<italic:false><#ffb277><bold>Conditions and hints</bold></color>'
@@ -3206,8 +2782,6 @@ daily-dialog:
 
 dialog-table:
   rank: '<#92bed8>Your rank</color>'
-  focus: '<#92bed8>Selected path</color>'
-  paths: '<#92bed8>Path goals</color>'
   next: '<#92bed8>Next rank</color>'
   today: '<#92bed8>Today</color>'
   daily-quests: '<#92bed8>Daily</color>'
@@ -3218,23 +2792,18 @@ dialog-table:
   crate-key-value: '<#c4abff><key-amount> × <key-name></color>'
   page: '<#92bed8>Page</color>'
   progress: '<#92bed8>Progress</color>'
-  path: '<#92bed8>Path progress</color>'
   coins: '<#92bed8>Coins</color>'
   tokens: '<#92bed8>Tokens</color>'
   item: '<#92bed8>Item</color>'
-  path-progress: '<#4ade80><completed> / <required></color>'
   recommendation: '<#e8dfd2><recommendation></color>'
   daily-progress: '<#4ade80><completed> / <total></color>'
   page-value: '<page> / <pages>'
   progress-value: '<#4ade80><value> / <target></color>  <bar>'
-  path-bonus: '<#c4abff><path></color> <#4ade80>+<bonus></color>'
   coin-value: '<#4ade80>+<money></color><white>💰</white>'
   token-value: '<#4ade80>+<tokens></color>'
   item-value: '<#4ade80><item-amount> × <item></color>'
-  mastery: '<#92bed8>Path mastery</color>'
   state: '<#92bed8>Status</color>'
   free-slots: '<#92bed8>Free inventory slots</color>'
-  path-value: '<#4ade80><current> / <target></color>  <bar>'
   perk-slot: '<#92bed8>Slot <slot></color>'
   analytics-days: '<#92bed8>Period, days</color>'
   analytics-players: '<#92bed8>Players</color>'
@@ -3253,22 +2822,8 @@ reminders:
     action: 'Choose a perk'
   rank:
     ready: |-
-      <newline>  <#4ade80>The <next-rank> rank is ready.</color>
-        <#fff0d8>All requirements are complete. Claim it in <#fbbf24><action></color>.</color><newline>
-    progress: |-
-      <#fbbf24>Ranks</color> <#e8dfd2>· Next: <next-rank>.</color>
-        <recommendation>
-        <#fbbf24><action></color> <#e8dfd2>— rank requirements and benefits.</color>
-        <#fbbf24><quests-action></color> <#e8dfd2>— daily goals; rewards arrive automatically.</color>
-    progress-no-quests: |-
-      <#fbbf24>Ranks</color> <#e8dfd2>· Next: <next-rank>.</color>
-        <recommendation>
-        <#fbbf24><action></color> <#e8dfd2>— rank requirements and benefits.</color>
-  recommendation:
-    active: '<#e8dfd2><remaining> of active play remaining.</color>'
-    path: '<#e8dfd2>Nearest goal: <path>, <remaining> remaining.</color>'
-    open: '<#e8dfd2>Check available paths in <action>.</color>'
-
+      <newline>  <#4ade80>You qualify for “<next-rank>”.</color>
+        <#fff0d8>Check the price and pay in <#fbbf24><action></color>.</color><newline>
 playtime:
   label: '<italic:false><#92bed8>Played without AFK</color>'
   total: '<italic:false><#f4bd6a><current></color>'

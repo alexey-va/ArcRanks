@@ -24,7 +24,6 @@ import ru.arc.core.LifecycleTaskScope
 import ru.arc.observability.StructuredDebugLine
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.perk.PerkProgressModifier
 import ru.ruscrafting.ranks.quest.QuestProgressDiagnostics
 import ru.ruscrafting.ranks.quest.QuestProgressRejectReason
 import java.time.Instant
@@ -32,7 +31,6 @@ import java.time.Instant
 class RankProgressListener(
     private val buffer: ProgressBuffer,
     private val movement: MovementAccumulator,
-    private val modifier: PerkProgressModifier,
     private val settings: () -> ArcRanksSettings,
     private val tasks: LifecycleTaskScope,
     private val communityChat: CommunityChatProgressGate = CommunityChatProgressGate(),
@@ -237,7 +235,7 @@ class RankProgressListener(
             ProgressEventRules.isMeaningfulAdvancement(key.namespace, key.key) &&
             nearbyEligiblePlayers(player, collection.communityMinimumNearbyPlayers)
         ) {
-            modifier.recordCounter(
+            buffer.recordCounter(
                 player.uniqueId,
                 ProgressMetric.COMMUNITY_MINUTES,
                 collection.sharedAdvancement.amount,
@@ -277,14 +275,13 @@ class RankProgressListener(
             val collection = settings().collection
             if (!collection.communityEnabled || !collection.allows(player.gameMode.name, player.world.name)) return@runSync
             val amount = communityChat.credit(playerId, message, Instant.now(), collection.communityChat)
-            if (amount > 0) modifier.recordCounter(playerId, ProgressMetric.COMMUNITY_MINUTES, amount)
+            if (amount > 0) buffer.recordCounter(playerId, ProgressMetric.COMMUNITY_MINUTES, amount)
         }
     }
 
     @EventHandler
     fun onQuit(event: PlayerQuitEvent) {
         movement.clear(event.player.uniqueId)
-        modifier.clear(event.player.uniqueId)
         diagnostics?.clear(event.player.uniqueId)
         buffer.flush(event.player.uniqueId)
     }
@@ -296,7 +293,7 @@ class RankProgressListener(
         objective: String,
         questDeltas: Map<String, Long>,
     ): Boolean {
-        val accepted = modifier.recordCounter(playerId, metric, delta, questDeltas)
+        val accepted = buffer.recordCounter(playerId, metric, delta, questDeltas)
         if (accepted) {
             diagnostics?.accepted(playerId, objective)
         } else {

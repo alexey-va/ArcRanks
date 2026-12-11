@@ -2,8 +2,9 @@ package ru.ruscrafting.ranks.config
 
 import ru.arc.config.Config
 import ru.ruscrafting.ranks.domain.MasteryThresholds
-import ru.ruscrafting.ranks.domain.RankCatalog
+import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.RankBenefitSection
+import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.RankDefinition
 import ru.ruscrafting.ranks.domain.RankId
 import ru.ruscrafting.ranks.domain.SpecializationPath
@@ -24,11 +25,10 @@ class RankCatalogLoader(private val config: Config) {
                 luckPermsGroup = config.string("$root.group"),
                 order = config.int("$root.order"),
                 displayNameKey = config.string("$root.name-key"),
-                activeMinutesRequired = config.long("$root.active-minutes"),
-                requiredChoices = config.int("$root.required-paths"),
-                pathGoals = SpecializationPath.entries.associateWith { path ->
-                    config.long("$root.goals.${path.key()}")
-                },
+                activeMinutesRequired = wholeNumber("$root.active-minutes"),
+                priceCoins = wholeNumber("$root.price-coins"),
+                earlyMinutes = wholeNumber("$root.early-minutes"),
+                earlyGoals = loadEarlyGoals(root),
                 benefitKeys = config.stringList("$root.benefits"),
                 benefitSections = config.keys("$root.benefit-sections")
                     .map { start ->
@@ -66,6 +66,21 @@ class RankCatalogLoader(private val config: Config) {
         }
         return LoadedRankCatalog(RankCatalog(ranks), mastery)
     }
+
+    private fun loadEarlyGoals(root: String): Map<ProgressMetric, Long> {
+        val path = "$root.early-goals"
+        val configured = config.map<Any?>(root, emptyMap())["early-goals"] ?: return emptyMap()
+        require(configured is Map<*, *>) { "$path must map promotion activity counters to thresholds" }
+        return configured.entries.associate { (key, value) ->
+            val metric = requireNotNull(ProgressMetric.EARLY_PROMOTION_ACTIVITY_METRICS.firstOrNull {
+                it.name.lowercase() == key
+            }) { "$path has an unsupported promotion activity counter: $key" }
+            metric to wholeNumber("$path.$key", value)
+        }
+    }
+
+    private fun wholeNumber(path: String, value: Any? = config.stringOrNull(path)): Long =
+        requireNotNull(value?.toString()?.toLongOrNull()) { "$path must be a configured whole number" }
 }
 
 private fun SpecializationPath.key(): String = name.lowercase()

@@ -3,8 +3,6 @@ package ru.ruscrafting.ranks.service
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import ru.ruscrafting.ranks.domain.MasteryLevel
-import ru.ruscrafting.ranks.domain.MasteryThresholds
-import ru.ruscrafting.ranks.domain.PathAvailability
 import ru.ruscrafting.ranks.domain.PlayerProgressProfile
 import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.ProgressSnapshot
@@ -64,9 +62,7 @@ class RankPlayerServiceTest : StringSpec({
                 override fun recordExternalEvent(event: ExternalProgressEvent): CompletableFuture<ExternalProgressResult> =
                     error("External progress events are not used by this fixture")
             },
-            evaluator = RankEvaluator(testRankCatalog()),
-            masteryThresholds = SpecializationPath.entries.associateWith { MasteryThresholds(1, 2, 3) },
-            availability = PathAvailability::allAvailable,
+            evaluator = { RankEvaluator(testRankCatalog()) },
             cache = cache,
             perks = { CompletableFuture.completedFuture(PerkSelection.EMPTY) },
         )
@@ -78,7 +74,7 @@ class RankPlayerServiceTest : StringSpec({
         staleProgressLoad.complete(activeProfile)
         staleLoad.join()
         cache.get(playerId)?.profile?.progress?.value(ProgressMetric.ACTIVE_MINUTES) shouldBe 42L
-        cache.perkProgress(playerId)?.profile?.progress?.value(ProgressMetric.ACTIVE_MINUTES) shouldBe 42L
+        cache.perkProgress(playerId)?.mastery shouldBe committedProfile.availablePerkLevels(0)
     }
 
     "late load cannot repopulate the cache after player invalidation" {
@@ -121,56 +117,37 @@ class RankPlayerServiceTest : StringSpec({
 
         pendingLoad.join() shouldBe testSnapshot()
         fixture.cache.get(fixture.playerId) shouldBe null
-        fixture.cache.perkProgress(fixture.playerId) shouldBe PerkProgressContext(testProfile(), setOf(newPerk))
+        fixture.cache.perkProgress(fixture.playerId) shouldBe PerkProgressContext(testSnapshot().mastery, setOf(newPerk))
     }
 
-    "select focus captures cache validity before its first async operation" {
-        val fixture = playerServiceFixture()
-
-        val pendingSelection = fixture.service.selectFocus(fixture.playerId, SpecializationPath.BUILDING)
-        fixture.cache.remove(fixture.playerId)
-        fixture.focusSelection.complete(Unit)
-        fixture.completeLoad()
-
-        pendingSelection.join() shouldBe testSnapshot()
-        fixture.cache.get(fixture.playerId) shouldBe null
-        fixture.cache.size() shouldBe 0
-    }
-
-    "load keeps evaluator and mastery thresholds from one configuration revision" {
+    "load pins the evaluator and combines rank with frozen legacy access instead of live progress" {
         val playerId = UUID.randomUUID()
         val rankLoad = CompletableFuture<RankState>()
         val progressLoad = CompletableFuture<PlayerProgressProfile>()
         val perkLoad = CompletableFuture<PerkSelection>()
         val initialCatalog = testRankCatalog("ranks.initial.name")
         val reloadedCatalog = testRankCatalog("ranks.reloaded.name")
-        var currentConfiguration = RankPlayerEvaluationConfiguration(
-            evaluator = RankEvaluator(initialCatalog),
-            masteryThresholds = SpecializationPath.entries.associateWith { MasteryThresholds(1, 2, 3) },
-        )
+        var currentEvaluator = RankEvaluator(initialCatalog)
         var configurationReads = 0
         val service = RankPlayerService(
             rankState = PendingRankStateGateway(rankLoad),
-            progress = PendingProgressRepository(progressLoad, CompletableFuture.completedFuture(Unit)),
-            evaluationConfiguration = {
+            progress = PendingProgressRepository(progressLoad),
+            evaluator = {
                 configurationReads++
-                currentConfiguration
+                currentEvaluator
             },
-            availability = PathAvailability::allAvailable,
             cache = RankSnapshotCache(),
             perks = { perkLoad },
         )
 
         val load = service.load(playerId)
-        currentConfiguration = RankPlayerEvaluationConfiguration(
-            evaluator = RankEvaluator(reloadedCatalog),
-            masteryThresholds = SpecializationPath.entries.associateWith { MasteryThresholds(100, 200, 300) },
-        )
-        rankLoad.complete(RankState.Exact(RankId("settler")))
+        currentEvaluator = RankEvaluator(reloadedCatalog)
+        rankLoad.complete(RankState.Exact(RankId("pioneer")))
         progressLoad.complete(
             PlayerProgressProfile(
-                ProgressSnapshot(mapOf(ProgressMetric.BLOCKS_PLACED to 10)),
+                ProgressSnapshot(mapOf(ProgressMetric.CROPS_HARVESTED to Long.MAX_VALUE)),
                 SpecializationPath.FARMING,
+                mapOf(SpecializationPath.BUILDING to MasteryLevel.III),
             ),
         )
         perkLoad.complete(PerkSelection.EMPTY)
@@ -178,11 +155,25 @@ class RankPlayerServiceTest : StringSpec({
         val snapshot = load.join()
         snapshot.evaluation?.currentRank?.displayNameKey shouldBe "ranks.initial.name"
         snapshot.mastery[SpecializationPath.BUILDING] shouldBe MasteryLevel.III
+        snapshot.mastery[SpecializationPath.FARMING] shouldBe MasteryLevel.I
         configurationReads shouldBe 1
     }
 })
 
 class RankSnapshotCacheTest : StringSpec({
+    "an earlier load cannot restore a higher perk tier after a newer rank was observed" {
+        val cache = RankSnapshotCache()
+        val playerId = UUID.randomUUID()
+        val old = cache.captureToken(playerId)
+        val current = cache.captureToken(playerId)
+        val demoted = testSnapshot()
+        val before = demoted.copy(mastery = testProfile().availablePerkLevels(9))
+
+        cache.putIfCurrent(playerId, current, demoted) shouldBe true
+        cache.putIfCurrent(playerId, old, before) shouldBe false
+        cache.perkProgress(playerId)?.mastery shouldBe demoted.mastery
+    }
+
     "a current write token permits exactly the current cache generation" {
         val cache = RankSnapshotCache()
         val playerId = UUID.randomUUID()
@@ -236,7 +227,7 @@ class RankSnapshotCacheTest : StringSpec({
         cache.invalidateSnapshots()
 
         cache.get(playerId) shouldBe null
-        cache.perkProgress(playerId) shouldBe PerkProgressContext(snapshot.profile, setOf(perkId))
+        cache.perkProgress(playerId) shouldBe PerkProgressContext(snapshot.mastery, setOf(perkId))
         cache.putIfCurrent(playerId, staleToken, snapshot) shouldBe false
     }
 
@@ -257,7 +248,6 @@ private data class RankPlayerServiceFixture(
     val rankLoad: CompletableFuture<RankState>,
     val progressLoad: CompletableFuture<PlayerProgressProfile>,
     val perkLoad: CompletableFuture<PerkSelection>,
-    val focusSelection: CompletableFuture<Unit>,
     val service: RankPlayerService,
 ) {
     fun completeLoad() {
@@ -273,14 +263,11 @@ private fun playerServiceFixture(): RankPlayerServiceFixture {
     val rankLoad = CompletableFuture<RankState>()
     val progressLoad = CompletableFuture<PlayerProgressProfile>()
     val perkLoad = CompletableFuture<PerkSelection>()
-    val focusSelection = CompletableFuture<Unit>()
-    val progress = PendingProgressRepository(progressLoad, focusSelection)
+    val progress = PendingProgressRepository(progressLoad)
     val service = RankPlayerService(
         rankState = PendingRankStateGateway(rankLoad),
         progress = progress,
-        evaluator = RankEvaluator(testRankCatalog()),
-        masteryThresholds = SpecializationPath.entries.associateWith { MasteryThresholds(1, 2, 3) },
-        availability = PathAvailability::allAvailable,
+        evaluator = { RankEvaluator(testRankCatalog()) },
         cache = cache,
         perks = { perkLoad },
     )
@@ -290,7 +277,6 @@ private fun playerServiceFixture(): RankPlayerServiceFixture {
         rankLoad = rankLoad,
         progressLoad = progressLoad,
         perkLoad = perkLoad,
-        focusSelection = focusSelection,
         service = service,
     )
 }
@@ -300,7 +286,6 @@ private fun testSnapshot() = RankPlayerSnapshot(
     profile = testProfile(),
     evaluation = null,
     mastery = SpecializationPath.entries.associateWith { MasteryLevel.NONE },
-    availability = PathAvailability.allAvailable(),
     activePerks = emptySet<PerkId>(),
     perkSlots = emptyMap(),
 )
@@ -315,9 +300,15 @@ private fun testRankCatalog(displayNameKey: String = "ranks.settler.name") = Ran
             order = 1,
             displayNameKey = displayNameKey,
             activeMinutesRequired = 0,
-            requiredChoices = 0,
-            pathGoals = SpecializationPath.entries.associateWith { 0L },
+            priceCoins = 0,
+            earlyMinutes = 0,
+            earlyGoals = emptyMap(),
             benefitKeys = listOf("ranks.settler.benefit"),
+        ),
+        RankDefinition(
+            id = RankId("pioneer"), luckPermsGroup = "pioneer", order = 2,
+            displayNameKey = displayNameKey, activeMinutesRequired = 2, priceCoins = 1, earlyMinutes = 1,
+            earlyGoals = mapOf(ProgressMetric.FISH_COUNT to 1L), benefitKeys = listOf("ranks.pioneer.benefit"),
         ),
     ),
 )
@@ -336,7 +327,6 @@ private class PendingRankStateGateway(
 
 private class PendingProgressRepository(
     private val pendingLoad: CompletableFuture<PlayerProgressProfile>,
-    private val pendingFocusSelection: CompletableFuture<Unit>,
 ) : ProgressRepository {
     override fun initialize(): CompletableFuture<Unit> = CompletableFuture.completedFuture(Unit)
 
@@ -347,7 +337,8 @@ private class PendingProgressRepository(
         mutations: List<ProgressMutation>,
     ): CompletableFuture<Unit> = error("Progress mutation is not used by this fixture")
 
-    override fun selectFocus(playerId: UUID, path: SpecializationPath): CompletableFuture<Unit> = pendingFocusSelection
+    override fun selectFocus(playerId: UUID, path: SpecializationPath): CompletableFuture<Unit> =
+        error("Focus selection is not used by this fixture")
 
     override fun recordExternalEvent(event: ExternalProgressEvent): CompletableFuture<ExternalProgressResult> =
         error("External progress events are not used by this fixture")

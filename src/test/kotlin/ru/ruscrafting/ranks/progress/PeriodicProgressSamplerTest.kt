@@ -12,9 +12,6 @@ import org.bukkit.World
 import org.bukkit.entity.Player
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.perk.FractionalProgressBonus
-import ru.ruscrafting.ranks.perk.PerkCatalog
-import ru.ruscrafting.ranks.perk.PerkProgressModifier
 import java.nio.file.Files
 import java.time.Duration
 import java.util.UUID
@@ -44,18 +41,12 @@ class PeriodicProgressSamplerTest : StringSpec({
             writes[playerId] = mutations
             CompletableFuture.completedFuture(Unit)
         }
-        val modifier = PerkProgressModifier(
-            buffer = buffer,
-            catalog = mockk<PerkCatalog>(relaxed = true),
-            fractionalBonus = FractionalProgressBonus(),
-            selectedPerks = { emptyList() },
-        )
 
         val scheduler = TestTaskScheduler()
         val tasks = LifecycleTaskScope(scheduler)
         val work = BudgetedTaskQueue(tasks, maximumSteps = 1)
         val pendingWorker = ArrayDeque<Runnable>()
-        PeriodicProgressSampler(server, { settings }, buffer, modifier, null, tasks, work,
+        PeriodicProgressSampler(server, { settings }, buffer, null, tasks, work,
             Executor(pendingWorker::addLast), { throw it }).sampleMinutes(2)
         scheduler.tick(8)
         writes.size shouldBe 0

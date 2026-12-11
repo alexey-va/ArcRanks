@@ -37,10 +37,15 @@ class RankLocaleTest : StringSpec({
         val locale = RankLocale(root, defaultLocale = { "ru" }, useClientLocale = { false })
         val plain = PlainTextComponentSerializer.plainText()
         val text = plain.serialize(ru.ruscrafting.ranks.quest.QuestCompletionMessage.render(locale, null, ordinary))
-        text shouldBe "\n  ✔ Сначала пшеница, затем хлеб — выполнено!\n  Награда: +50💰 · +10 к промышленности\n"
+        text shouldBe "\n  ✔ Сначала пшеница, затем хлеб — выполнено!\n  Награда: +50💰\n"
         val rare = ordinary.copy(components = ordinary.components + ru.ruscrafting.ranks.contract.ContractRewardComponent.Tokens(3, "tokens"))
         val rareText = plain.serialize(ru.ruscrafting.ranks.quest.QuestCompletionMessage.render(locale, null, rare))
-        rareText.contains("+3 жет. · +10 к промышленности") shouldBe true
+        rareText shouldBe "\n  ✔ Сначала пшеница, затем хлеб — выполнено!\n  Награда: +50💰 · +3 жет.\n"
+        val tokensOnly = ordinary.copy(components = listOf(ru.ruscrafting.ranks.contract.ContractRewardComponent.Tokens(3, "tokens")))
+        plain.serialize(ru.ruscrafting.ranks.quest.QuestCompletionMessage.render(locale, null, tokensOnly)) shouldBe
+            "\n  ✔ Сначала пшеница, затем хлеб — выполнено!\n  Награда: +3\n"
+        plain.serialize(ru.ruscrafting.ranks.quest.QuestCompletionMessage.render(locale, null, ordinary.copy(components = emptyList()))) shouldBe
+            "\n  ✔ Сначала пшеница, затем хлеб — выполнено!\n"
         val withItem = ordinary.copy(components = ordinary.components +
             ru.ruscrafting.ranks.contract.ContractRewardComponent.Item(2, "enchant_supply"))
         val itemText = plain.serialize(ru.ruscrafting.ranks.quest.QuestCompletionMessage.render(locale, null, withItem))
@@ -122,7 +127,7 @@ class RankLocaleTest : StringSpec({
         for (language in listOf("ru", "en")) {
             val source = resourceMap("lang/$language.yml")
             val locale = RankLocale.fresh(root, { language }, { false })
-            val amounts = listOf("money", "tokens", "amount", "earned-money", "total-money", "earned-tokens", "total-tokens")
+            val amounts = listOf("money", "tokens", "amount", "price", "balance", "earned-money", "total-money", "earned-tokens", "total-tokens")
                 .associateWith { locale.text(123) }
             leafKeys(source).filter { key -> resourceValue(source, key).toString().let { "💰" in it || "" in it } }.forEach { key ->
                 val components = if (resourceValue(source, key) is List<*>) locale.renderLines(key, values = amounts)
@@ -153,7 +158,7 @@ class RankLocaleTest : StringSpec({
         }
     }
 
-    "contract actions are separate readable lines and paths consistently use focus terminology" {
+    "legacy contract actions are separate readable lines" {
         listOf("ru", "en").forEach { language ->
             val locale = resourceMap("lang/$language.yml")
             listOf("farming", "industry", "trade", "exploration", "building", "community").forEach { path ->
@@ -170,8 +175,6 @@ class RankLocaleTest : StringSpec({
         resourceValue(russian, "gui.contracts.actions.community.third").toString().contains("Общайтесь в чате") shouldBe true
         leafValues(russian).any { "ориентир" in it.lowercase() } shouldBe false
         listOf(
-            "gui.path.complete.name",
-            "gui.path.selected.name",
             "gui.contracts.ready.name",
             "gui.contracts.stamp.name",
         ).forEach { path ->
@@ -185,12 +188,8 @@ class RankLocaleTest : StringSpec({
 
         visible.any { "играйте как обычно" in it.lowercase() } shouldBe false
         visible.any { "ориентир" in it.lowercase() } shouldBe false
-        resourceValue(russian, "dialogs.paths.intro").toString().contains("не нужно закрывать все шесть") shouldBe true
-        resourceValue(russian, "dialogs.paths.focus-explanation").toString().contains("не ускоряет") shouldBe true
-        resourceValue(russian, "dialogs.contracts.status").toString().contains("Три отметки") shouldBe true
-        resourceValue(russian, "dialogs.contracts.offer").toString().contains("монет") shouldBe true
-        resourceValue(russian, "dialogs.contracts.offer").toString().contains("жет.") shouldBe true
-        resourceValue(russian, "dialogs.contracts.offer").toString().contains("<item>") shouldBe true
+        resourceValue(russian, "dialogs.purchase.early").toString().contains("одно") shouldBe true
+        resourceValue(russian, "dialogs.purchase.confirm").toString().contains("<price>") shouldBe true
         listOf(
             "dialogs.admin.advance",
             "dialogs.admin.contract-complete",
@@ -206,19 +205,15 @@ class RankLocaleTest : StringSpec({
         listOf("ru", "en").forEach { language ->
             val locale = resourceMap("lang/$language.yml")
             listOf(
-                "dialogs.root.paths",
-                "dialogs.root.benefits",
-                "dialogs.root.contracts",
-                "dialogs.root.perks",
-                "dialogs.root.weekly-kit",
+                "dialogs.overview.benefits",
+                "dialogs.overview.quests",
+                "dialogs.overview.perks",
+                "dialogs.purchase.open",
             ).forEach { path ->
                 resourceValue(locale, path).toString().contains("›") shouldBe true
             }
             resourceValue(locale, "dialogs.common.back").toString().contains("‹") shouldBe true
-            resourceValue(locale, "dialogs.root.promote").toString().contains("›") shouldBe false
-            val building = resourceValue(locale, "paths.building.details").toString()
-            building.contains("128") shouldBe true
-            building.contains("/builder confirm") shouldBe true
+            resourceValue(locale, "dialogs.purchase.confirm").toString().contains("›") shouldBe false
             resourceValue(locale, "gui.contracts.actions.building.first").toString().contains("1") shouldBe true
             resourceValue(locale, "gui.contracts.actions.building.second").toString().contains("128") shouldBe true
             val repeated = resourceValue(locale, "gui.contracts.actions.building.third").toString()
@@ -226,17 +221,16 @@ class RankLocaleTest : StringSpec({
         }
     }
 
-    "selected path details use real lines and readable sections" {
-        listOf("ru", "en").forEach { language ->
-            val locale = resourceMap("lang/$language.yml")
-            val detail = resourceValue(locale, "dialogs.paths.detail").toString()
-            val progress = resourceValue(locale, "dialogs.paths.progress").toString()
-
-            detail.contains("\\n") shouldBe false
-            progress.contains("\\n") shouldBe false
-            resourceValue(locale, "dialogs.paths.actions").toString().isNotBlank() shouldBe true
-            detail.lines().size shouldBe 3
-            progress.lines().size shouldBe 4
+    "promotion messages expose one price and no retired path selector" {
+        for (language in listOf("ru", "en")) {
+            val root = resourceMap("lang/$language.yml")
+            val keys = leafKeys(root)
+            keys.none { it.startsWith("dialogs.paths.") || it.startsWith("commands.focus.") } shouldBe true
+            resourceValue(root, "commands.help").toString().contains("/rank focus") shouldBe false
+            resourceValue(root, "dialogs.purchase.money").toString().contains("<amount></color><white>💰") shouldBe true
+            for (metric in ru.ruscrafting.ranks.domain.ProgressMetric.EARLY_PROMOTION_ACTIVITY_METRICS) {
+                keys.contains("rank-trials." + metric.name.lowercase()) shouldBe true
+            }
         }
     }
 
@@ -285,7 +279,7 @@ class RankLocaleTest : StringSpec({
         val plain = PlainTextComponentSerializer.plainText()
         listOf(
             singleLineLabel(Component.text("✓"), Component.text("Промышленность")),
-            singleLineLabel(Component.text("В процессе"), Component.text("Пути развития")),
+            singleLineLabel(Component.text("В процессе"), Component.text("Усиления")),
         ).forEach { label ->
             val text = plain.serialize(label)
             ("\n" in text) shouldBe false
@@ -364,19 +358,19 @@ class RankLocaleTest : StringSpec({
         }
     }
 
-    "new hierarchy headings are required by the active locale validation" {
+    "purchase confirmation text is required by the active locale validation" {
         val root = Files.createTempDirectory("arcranks-hierarchy-locale")
         Files.createDirectories(root.resolve("lang"))
         listOf("ru", "en").forEach { language ->
             val source = java.nio.file.Path.of("src/main/resources/lang/$language.yml")
-            val content = Files.readString(source).replace(Regex("(?m)^    current-heading:.*$"), "    current-heading: ''")
+            val content = Files.readString(source).replace(Regex("(?m)^    confirm-note:.*$"), "    confirm-note: ''")
             Files.writeString(root.resolve("lang/$language.yml"), content)
         }
         val catalog = RankCatalogLoader(Config(java.nio.file.Path.of("src/main/resources"), "ranks.yml")).load()
         val failure = io.kotest.assertions.throwables.shouldThrowAny {
             RankLocale.fresh(root, { "ru" }, { false }).validate(catalog)
         }
-        failure.message.orEmpty().contains("dialogs.overview.current-heading") shouldBe true
+        failure.message.orEmpty().contains("dialogs.purchase.confirm-note") shouldBe true
     }
 
     "catalog names, benefits, commands, and GUI surfaces validate together" {
@@ -439,19 +433,6 @@ class RankLocaleTest : StringSpec({
         }
     }
 
-    "paths button explains what paths are and why they matter" {
-        val root = Files.createTempDirectory("arcranks-paths-explanation")
-        val locale = RankLocale(root, defaultLocale = { "ru" }, useClientLocale = { false })
-        val plain = PlainTextComponentSerializer.plainText()
-
-        val lore = locale.renderLines("gui.passport.paths.lore").map(plain::serialize)
-
-        lore.first() shouldBe "Пути — это шесть направлений постоянного прогресса."
-        lore.any { it.startsWith("Чтобы открыть ранг «") } shouldBe true
-        ("• Поднимайте ступени путей — открывайте пассивные усиления." in lore) shouldBe true
-        lore.none { "Все шесть специализаций" in it } shouldBe true
-    }
-
     "player menus explain weekly contracts and upgrades without internal shorthand" {
         val root = Files.createTempDirectory("arcranks-self-contained-menu-copy")
         val locale = RankLocale(root, defaultLocale = { "ru" }, useClientLocale = { false })
@@ -474,8 +455,7 @@ class RankLocaleTest : StringSpec({
         leafValues(russianGui).none { "недельный цикл" in it.lowercase() } shouldBe true
 
         val upgrades = locale.renderLines("gui.passport.perks.lore").map(plain::serialize)
-        upgrades.any { "Усиление — это пассивный бонус" in it } shouldBe true
-        upgrades.any { "Одновременно работают не больше двух" in it } shouldBe true
+        upgrades.any { "Две ячейки" in it } shouldBe true
     }
 
     "rank benefits render as a real bullet list" {
@@ -510,15 +490,9 @@ private val ACTION_LORE_PATHS = listOf(
     "gui.common.refresh.lore",
     "gui.profile.action",
     "gui.passport.contracts.lore",
-    "gui.passport.paths.lore",
-    "gui.passport.paths.top-lore",
     "gui.passport.perks.lore",
     "gui.passport.weekly-kit.lore",
     "gui.weekly-kit.claim.available.lore",
-    "gui.path.available.lore",
-    "gui.path.complete.lore",
-    "gui.promotion.ready.action",
-    "gui.promotion.blocked.action",
     "gui.state.error.lore",
     "gui.state.rank-missing.lore",
     "gui.state.rank-conflict.lore",

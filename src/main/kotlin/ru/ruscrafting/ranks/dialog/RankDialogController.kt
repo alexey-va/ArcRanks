@@ -26,29 +26,14 @@ import ru.ruscrafting.ranks.analytics.AnalyticsService
 import ru.ruscrafting.ranks.analytics.TelemetryHealthSnapshot
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.config.PromotionMode
-import ru.ruscrafting.ranks.contract.ActiveContract
-import ru.ruscrafting.ranks.contract.ContractAcceptResult
-import ru.ruscrafting.ranks.contract.ContractAdminCompleteResult
-import ru.ruscrafting.ranks.contract.ContractBoard
-import ru.ruscrafting.ranks.contract.ContractBonusReward
-import ru.ruscrafting.ranks.contract.ContractClaimResult
-import ru.ruscrafting.ranks.contract.ContractId
-import ru.ruscrafting.ranks.contract.ContractPlayerContext
-import ru.ruscrafting.ranks.contract.ContractRerollResult
-import ru.ruscrafting.ranks.contract.ContractRewardDeliveryResult
-import ru.ruscrafting.ranks.contract.ContractService
-import ru.ruscrafting.ranks.domain.GoalProgress
-import ru.ruscrafting.ranks.domain.GoalState
-import ru.ruscrafting.ranks.domain.MasteryEvaluator
-import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.MasteryLevel
-import ru.ruscrafting.ranks.domain.NextStep
 import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.RankDefinition
-import ru.ruscrafting.ranks.domain.RankEligibility
 import ru.ruscrafting.ranks.domain.SpecializationPath
-import ru.ruscrafting.ranks.gui.ContractMenu
 import ru.ruscrafting.ranks.gui.RankPassportMenu
+import ru.ruscrafting.ranks.gui.RankPurchaseData
+import ru.ruscrafting.ranks.gui.loadPurchase
+import ru.ruscrafting.ranks.gui.RankPurchaseView
 import ru.ruscrafting.ranks.perk.PerkCatalog
 import ru.ruscrafting.ranks.perk.PerkDefinition
 import ru.ruscrafting.ranks.perk.PerkId
@@ -79,8 +64,6 @@ class RankDialogController(
     private val players: RankPlayerService,
     private val promotions: PromotionService,
     private val adminProgress: AdminProgressService,
-    private val contracts: ContractService,
-    private val rewardDelivery: (Player, ActiveContract) -> CompletableFuture<ContractRewardDeliveryResult>,
     private val perksCatalog: () -> PerkCatalog,
     private val perks: PerkSelectionService,
     private val analytics: AnalyticsService,
@@ -89,21 +72,22 @@ class RankDialogController(
     private val openHelp: (Player) -> Unit,
     private val openDailyQuests: (Player) -> Unit = {},
     private val closeOnEscape: (Player) -> Boolean = { false },
-    private val masteryThresholds: () -> Map<SpecializationPath, ru.ruscrafting.ranks.domain.MasteryThresholds> = { emptyMap() },
     private val loadQuestSummary: (java.util.UUID) -> CompletableFuture<DailyQuestBoard?> = { CompletableFuture.completedFuture(null) },
     private val diagnostic: (String) -> Unit = {},
 ) : Listener {
     private val serial = AtomicLong()
     private val navigation = ConcurrentHashMap<java.util.UUID, Long>()
 
-    fun open(player: Player) {
+    fun open(player: Player) = openOverview(player, null)
+
+    private fun openOverview(player: Player, feedback: Component?) {
         val token = showLoading(player, "dialogs.common.loading", "ranks.root", openHelp)
         val summary = loadQuestSummary(player.uniqueId).exceptionally { null }
-        players.load(player.uniqueId).thenCombine(summary) { snapshot, board -> snapshot to board }
+        promotions.loadPurchase(players, player.uniqueId).thenCombine(summary) { data, board -> data to board }
             .whenCompleteSync(tasks) { result, failure ->
                 if (!current(player, token)) return@whenCompleteSync
                 if (failure != null || result == null) showError(player, ::open)
-                else showRoot(player, result.first, result.second)
+                else showRoot(player, result.first, result.second, feedback)
             }
     }
 
@@ -124,30 +108,19 @@ class RankDialogController(
         navigation.remove(event.player.uniqueId)
     }
 
-    private fun showRoot(player: Player, snapshot: RankPlayerSnapshot, quests: DailyQuestBoard? = null) {
-        val evaluation = snapshot.evaluation
-        val canRankUp = player.hasPermission("arcranks.rankup")
+    private fun showRoot(player: Player, data: RankPurchaseData, quests: DailyQuestBoard?, feedback: Component?) {
+        val snapshot = data.snapshot
+        val evaluation = snapshot.evaluation ?: return showRankStateError(player, snapshot.rankState, ::open)
+        val offer = RankPurchaseView(locale(), player, evaluation, data.balance, data.status, settings().promotionMode)
         diagnostic(StructuredDebugLine("ARCRANKS_RANK_VIEW").line(
             "player" to player.uniqueId,
             "rank_state" to snapshot.rankState,
-            "eligibility" to evaluation?.eligibility,
-            "rankup_permission" to canRankUp,
-            "promote_visible" to (evaluation?.eligibility == RankEligibility.READY && canRankUp),
-            "minutes" to evaluation?.activeMinutesCurrent,
-            "minutes_required" to evaluation?.activeMinutesRequired,
-            "paths" to evaluation?.completedChoices,
-            "paths_required" to evaluation?.requiredChoices,
+            "eligibility" to evaluation.eligibility,
+            "rankup_permission" to player.hasPermission("arcranks.rankup"),
+            "promote_visible" to (offer.blocked == null),
+            "minutes" to evaluation.activeMinutesCurrent,
+            "minutes_required" to evaluation.activeMinutesRequired,
         ))
-        if (evaluation == null) return showRankStateError(player, snapshot.rankState, ::open)
-        val current = evaluation.currentRank
-        val values = mapOf(
-            "rank" to tr(current.displayNameKey, player),
-            "focus" to tr(snapshot.profile.selectedFocus.nameKey(), player),
-            "next" to (evaluation.nextRank?.let { tr(it.displayNameKey, player) } ?: tr("dialogs.common.none", player)),
-            "recommendation" to recommendation(player, snapshot),
-            "completed" to locale().text(evaluation.completedChoices),
-            "required" to locale().text(evaluation.requiredChoices),
-        )
         val questSummary = if (quests == null) tr("dialogs.overview.quests-unloaded", player) else tr(
             "dialogs.overview.quests-progress", player, mapOf(
                 "done" to locale().text(quests.quests.count { it.completed }),
@@ -155,14 +128,11 @@ class RankDialogController(
             ),
         )
         val buttons = buildList {
-            if (evaluation.eligibility == RankEligibility.READY && canRankUp) {
-                add(promotionButton(button("promote", "dialogs.overview.promote", player, "dialogs.overview.promote-tooltip") { promote(player) }))
-            }
+            if (offer.blocked == null) add(button("promote", if (offer.authorized) "dialogs.purchase.finish-open" else "dialogs.purchase.open", player, "dialogs.purchase.review") { openPurchase(player) })
+            add(button("benefits", "dialogs.overview.benefits", player) { showBenefitCatalog(player, snapshot) })
             add(button("daily_quests", tr("dialogs.overview.quests", player), TooltipLayout.dialog(listOf(
                 tr("dialogs.overview.quests-purpose", player), Component.empty(), questSummary,
             ))) { openDailyQuests(player) })
-            add(button("paths", "dialogs.overview.paths", player) { showPaths(player, snapshot) })
-            add(button("benefits", "dialogs.overview.benefits", player) { showBenefitCatalog(player, snapshot) })
             if (settings().features.perks) add(button("perks", "dialogs.overview.perks", player) { openPerks(player) })
             if (player.hasPermission(RankPassportMenu.ADMIN_GRANT_PERMISSION)) {
                 add(button("admin_advance", "dialogs.admin.advance", player, "dialogs.admin.advance-tooltip") { adminAdvance(player) })
@@ -171,52 +141,42 @@ class RankDialogController(
                 add(button("admin_analytics", "dialogs.admin.analytics-button", player, "dialogs.admin.analytics-tooltip") { openAnalytics(player) })
             }
         }
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.root",
-                title = tr("dialogs.overview.title", player),
-                body = listOf(
-                    DialogTables.body(buildList {
-                        add(tr("dialogs.overview.current-heading", player) to values.getValue("rank"))
-                        add(tr("dialog-table.focus", player) to values.getValue("focus"))
-                        if (evaluation.nextRank == null) add(tr("playtime.label", player) to
-                            locale().renderPlaytime(evaluation.activeMinutesCurrent, null, player))
-                    }, headers = null, frame = DialogTables.Frame.COMMON, width = 320, columns = DialogTables.Columns.BALANCED),
-                    PaperDialogBody(joined(*buildList {
-                        add(DialogTextLayout.modelBody(tr(when {
-                            evaluation.nextRank == null -> "dialogs.overview.progression-heading"
-                            evaluation.eligibility == RankEligibility.READY && canRankUp -> "dialogs.overview.ready-heading"
-                            else -> "dialogs.overview.requirements-heading"
-                        }, player, values), width = 320).text)
-                        if (evaluation.nextRank != null) {
-                            add(DialogTables.filledBody(rows = listOf(
-                                listOf(tr("playtime.label", player), tr("dialogs.overview.time-progress", player, mapOf(
-                                    "current" to locale().renderPlaytime(evaluation.activeMinutesCurrent, null, player),
-                                    "required" to locale().renderPlaytime(evaluation.activeMinutesRequired, null, player),
-                                ))),
-                                listOf(tr("dialogs.overview.required-paths", player), tr("dialog-table.path-progress", player, values)),
-                            ), headers = null, width = 320, columnWeights = listOf(1, 1)).text)
-                        }
-                        if (evaluation.eligibility != RankEligibility.READY || !canRankUp) {
-                            add(DialogTextLayout.modelBody(tr(when {
-                                evaluation.eligibility == RankEligibility.TOP_RANK -> "dialogs.overview.top-summary"
-                                evaluation.eligibility == RankEligibility.READY -> "dialogs.overview.ready-no-permission"
-                                else -> "dialog-table.recommendation"
-                            }, player, values), width = 320).text)
-                        }
-                    }.toTypedArray()), 320),
-                    DialogTextLayout.modelBody(joined(
-                        tr("dialogs.overview.daily-heading", player).append(Component.text(" · ", TextColor.color(0xe8dfd2))).append(questSummary),
-                        tr("dialogs.overview.quests-optional", player),
-                    ), width = 320),
-                ),
-                buttons = buttons,
-                exitButton = button("footer_back", if (closeOnEscape(player)) "dialogs.common.close" else "dialogs.common.back", player) { open(player) }
-                    .copy(width = 200),
-                columns = 2,
-            ),
-        )
+        val rows = buildList {
+            add(offer.label("current") to tr(evaluation.currentRank.displayNameKey, player))
+            if (offer.target == null) {
+                add(offer.label("played") to locale().renderPlaytime(evaluation.activeMinutesCurrent, null, player))
+            } else {
+                add(offer.label("next") to offer.rankName)
+                add(offer.fullTime())
+                addAll(offer.funds())
+            }
+        }
+        present(player, PaperDialogScreen(
+            id = "ranks.root",
+            title = offer.label("title"),
+            body = buildList {
+                feedback?.let { add(DialogTextLayout.modelBody(it, width = 365)) }
+                add(factTable(rows))
+                addAll(earlyRequirements(offer))
+                if (offer.blocked != "incomplete" && offer.blocked != "insufficient") {
+                    add(DialogTextLayout.modelBody(offer.label(offer.blocked ?: if (offer.authorized) "finish-note" else "ready"), width = 365))
+                }
+            },
+            buttons = buttons,
+            columns = 2,
+        ))
+    }
+
+    private fun factTable(rows: List<Pair<Component, Component>>): PaperDialogBody =
+        DialogTables.filledBody(rows.map { (label, value) -> listOf(label, value) },
+            headers = null, width = 365, columnWeights = listOf(1, 1))
+
+    private fun earlyRequirements(offer: RankPurchaseView): List<PaperDialogBody> {
+        val heading = offer.earlyHeading() ?: return emptyList()
+        return listOf(PaperDialogBody(joined(
+            DialogTextLayout.modelBody(heading, width = 365).text,
+            factTable(offer.earlyGoals()).text,
+        ), 365))
     }
 
     private fun showBenefitCatalog(player: Player, snapshot: RankPlayerSnapshot) {
@@ -308,317 +268,7 @@ class RankDialogController(
         )
     }
 
-    private fun showPaths(player: Player, snapshot: RankPlayerSnapshot) {
-        val evaluation = snapshot.evaluation ?: return showRankStateError(player, snapshot.rankState, ::open)
-        val values = mapOf(
-            "completed" to locale().text(evaluation.completedChoices),
-            "required" to locale().text(evaluation.requiredChoices),
-            "focus" to tr(snapshot.profile.selectedFocus.nameKey(), player),
-        )
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.paths",
-                title = tr("dialogs.paths.title", player),
-                body = listOf(
-                    body("dialogs.paths.intro", player),
-                    PaperDialogBody(tr("dialogs.paths.status", player, values), 320),
-                    DialogTables.body(SpecializationPath.entries.map { path ->
-                        tr(path.nameKey(), player) to pathProgress(player, snapshot, path)
-                    }, DialogTables.Spec(rowSeparators = true), headers = null, frame = DialogTables.Frame.EPIC, width = 320, columns = DialogTables.Columns.AUTO),
-                ),
-                buttons = SpecializationPath.entries.map { path ->
-                    val goal = evaluation.goals.firstOrNull { it.path == path }
-                    val status = when {
-                        !snapshot.availability.isAvailable(path) -> "dialogs.paths.marker-unavailable"
-                        goal?.state == GoalState.COMPLETE -> "dialogs.paths.marker-complete"
-                        goal?.state == GoalState.UNAVAILABLE -> "dialogs.paths.marker-unavailable"
-                        else -> null
-                    }
-                    val label = Component.join(JoinConfiguration.separator(Component.space()), buildList {
-                        status?.let { add(tr(it, player)) }
-                        if (snapshot.profile.selectedFocus == path) add(tr("dialogs.paths.marker-focus", player))
-                        add(tr(path.nameKey(), player))
-                        add(navigationMarker())
-                    })
-                    button(
-                        "path_${path.name.lowercase()}",
-                        label = label,
-                        tooltip = pathTooltip(player, snapshot, path),
-                    ) { showPath(player, snapshot, path) }
-                },
-                exitButton = back("root", player) { open(player) },
-                columns = 2,
-            ),
-        )
-    }
-
-    private fun pathProgress(player: Player, snapshot: RankPlayerSnapshot, path: SpecializationPath): Component {
-        val goal = snapshot.evaluation?.goals?.firstOrNull { it.path == path }
-        val values = mapOf(
-            "current" to locale().text(path.progressValue(snapshot.profile.progress)),
-            "target" to locale().text(goal?.required),
-            "mastery" to tr(snapshot.mastery.getValue(path).localeKey(), player),
-        )
-        return tr(when {
-            !snapshot.availability.isAvailable(path) -> "dialogs.paths.progress-unavailable"
-            goal?.state == GoalState.UNAVAILABLE -> "dialogs.paths.progress-unavailable"
-            goal == null -> "dialogs.paths.progress-top"
-            goal.state == GoalState.COMPLETE -> "dialogs.paths.progress-complete"
-            else -> "dialogs.paths.progress-short"
-        }, player, values)
-    }
-
-    private fun nextMastery(player: Player, snapshot: RankPlayerSnapshot, path: SpecializationPath): Component {
-        val thresholds = masteryThresholds()[path] ?: return tr("dialogs.common.none", player)
-        val nextIndex = snapshot.mastery.getValue(path).ordinal
-        if (nextIndex >= thresholds.values.size) return tr("dialogs.paths.mastery-complete", player)
-        val nextLevel = MasteryLevel.entries[nextIndex + 1]
-        val key = if (path == SpecializationPath.TRADE && nextLevel.ordinal >= MasteryLevel.IV.ordinal) {
-            "dialogs.paths.mastery-next-trade"
-        } else "dialogs.paths.mastery-next"
-        return tr(key, player, masteryValues(snapshot, path, nextLevel) + mapOf(
-            "mastery" to tr(nextLevel.localeKey(), player),
-        ))
-    }
-
-    private fun masteryValues(snapshot: RankPlayerSnapshot, path: SpecializationPath, level: MasteryLevel): Map<String, Component> {
-        val thresholds = masteryThresholds()[path]
-        val target = thresholds?.values?.getOrNull(level.ordinal - 1)
-        val minutes = thresholds?.activeMinutes?.getOrNull(level.ordinal - 1)
-        val value = MasteryEvaluator.progressValue(snapshot.profile, path, level)
-        val active = snapshot.profile.progress.value(ProgressMetric.ACTIVE_MINUTES)
-        return mapOf(
-            "remaining" to locale().text(target?.let { (it - value).coerceAtLeast(0) } ?: "—"),
-            "target" to locale().text(target ?: "—"),
-            "hours" to locale().text(minutes?.let { ((it - active).coerceAtLeast(0) + 59) / 60 } ?: "—"),
-            "required-hours" to locale().text(minutes?.let { (it + 59) / 60 } ?: "—"),
-        )
-    }
-
-    private fun perkDescription(player: Player, snapshot: RankPlayerSnapshot, perk: PerkDefinition): Component {
-        val state = when {
-            !settings().features.perks -> "dialogs.paths.perks-disabled"
-            perk.id in snapshot.activePerks -> "dialogs.perks.state-active"
-            snapshot.mastery.getValue(perk.path).ordinal < perk.requiredMastery.ordinal -> "dialogs.perks.state-locked"
-            else -> "dialogs.perks.state-available"
-        }
-        return tr("dialogs.paths.perk-description", player, mapOf(
-            "description" to tr(perk.descriptionKey, player),
-            "mastery" to tr(perk.requiredMastery.localeKey(), player),
-            "state" to tr(state, player),
-        ))
-    }
-
-    private fun pathTooltip(player: Player, snapshot: RankPlayerSnapshot, path: SpecializationPath): Component =
-        TooltipLayout.dialog(buildList {
-            add(tr(path.summaryKey(), player))
-            add(Component.empty())
-            add(pathProgress(player, snapshot, path))
-            add(nextMastery(player, snapshot, path))
-            add(Component.empty())
-            addAll(locale().renderLines(path.sourcesKey(), player))
-            add(Component.empty())
-            perksCatalog().forPath(path).forEach { perk ->
-                add(tr(perk.nameKey, player))
-                add(perkDescription(player, snapshot, perk))
-                add(Component.empty())
-            }
-        })
-
-    private fun showPath(player: Player, snapshot: RankPlayerSnapshot, path: SpecializationPath) {
-        val evaluation = snapshot.evaluation ?: return showRankStateError(player, snapshot.rankState, ::open)
-        val current = path.progressValue(snapshot.profile.progress)
-        val goal = evaluation.goals.firstOrNull { it.path == path }
-        val target = goal?.required ?: current
-        val sources = locale().renderLines(path.sourcesKey(), player)
-        val values = mapOf(
-            "path" to tr(path.nameKey(), player),
-            "summary" to tr(path.summaryKey(), player),
-            "details" to tr(path.detailsKey(), player),
-            "current" to locale().text(current),
-            "target" to locale().text(target),
-            "bar" to progressBar(current, target),
-            "percent" to locale().text(progressPercent(current, target)),
-            "mastery" to tr(snapshot.mastery.getValue(path).localeKey(), player),
-            "state" to tr(pathStateKey(snapshot, goal, path), player),
-        )
-        val explanation = listOf(
-            PaperDialogBody(tr("dialogs.paths.detail", player, values), 468),
-            PaperDialogBody(
-                joined(tr("dialogs.paths.actions", player), *sources.toTypedArray()),
-                468,
-            ),
-            DialogTables.filledBody(rows = listOf(listOf(
-                joined(pathProgress(player, snapshot, path), values.getValue("state")),
-                joined(values.getValue("mastery"), nextMastery(player, snapshot, path)),
-            )), headers = listOf(
-                tr(if (evaluation.nextRank == null) "dialogs.paths.progress-heading" else "dialogs.paths.rank-goal-heading", player),
-                tr("dialogs.paths.mastery-heading", player),
-            ), width = 468, columnWeights = listOf(1, 1)),
-            DialogTables.body(perksCatalog().forPath(path).map { perk ->
-                tr(perk.nameKey, player) to perkDescription(player, snapshot, perk)
-            }, DialogTables.Spec(rowSeparators = true), headers = null, frame = DialogTables.Frame.COMMON, width = 320, columns = DialogTables.Columns.BALANCED),
-            PaperDialogBody(tr("dialogs.paths.focus-explanation", player, values), 468),
-        )
-        val buttons = buildList {
-            if (snapshot.profile.selectedFocus != path && snapshot.availability.isAvailable(path)) {
-                add(button("select_focus", "dialogs.paths.select-focus", player, "dialogs.paths.select-focus-tooltip") { selectFocus(player, path) })
-            }
-        }
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.path",
-                title = tr(path.nameKey(), player),
-                body = explanation,
-                buttons = buttons,
-                exitButton = back("paths", player) { showPaths(player, snapshot) },
-                columns = 2,
-            ),
-            reopen = { loadSnapshot(player, { p, fresh -> showPath(p, fresh, path) }, "ranks.path") },
-        )
-    }
-
-    private fun selectFocus(player: Player, path: SpecializationPath) {
-        val token = showLoading(player, "dialogs.paths.saving", "ranks.path") { open(player) }
-        players.load(player.uniqueId).thenCompose { current ->
-            if (!current.availability.isAvailable(path)) {
-                CompletableFuture.failedFuture(IllegalStateException("Path is no longer available"))
-            } else {
-                players.selectFocus(player.uniqueId, path)
-            }
-        }.whenCompleteSync(tasks) { snapshot, failure ->
-            if (!current(player, token)) return@whenCompleteSync
-            if (failure != null || snapshot == null) showError(player, ::open)
-            else {
-                player.sendMessage(locale().chat("commands.focus.selected", player, mapOf("path" to tr(path.nameKey(), player))))
-                showPath(player, snapshot, path)
-            }
-        }
-    }
-
-    private fun openContracts(player: Player) {
-        if (!settings().features.contracts) return featureDisabled(player, "features.contracts")
-        val token = showLoading(player, "dialogs.contracts.loading", "ranks.contracts", ::open)
-        players.load(player.uniqueId).thenCompose { snapshot ->
-            contracts.board(player.uniqueId, snapshot.contractContext()).thenApply { snapshot to it }
-        }.whenCompleteSync(tasks) { loaded, failure ->
-            if (!current(player, token)) return@whenCompleteSync
-            if (failure != null || loaded == null) showError(player, ::openContracts)
-            else showContracts(player, loaded.first, loaded.second)
-        }
-    }
-
-    private fun showContracts(player: Player, snapshot: RankPlayerSnapshot, board: ContractBoard) {
-        val status = mapOf(
-            "period" to locale().renderWeekPeriod(board.cycle.start, player),
-            "stamps" to locale().text(board.claimedStamps),
-            "remaining" to locale().text((3 - board.claimedStamps).coerceAtLeast(0)),
-        )
-        val bodies = mutableListOf(body("dialogs.contracts.intro", player), body("dialogs.contracts.status", player, status))
-        val buttons = mutableListOf<PaperDialogButton>()
-        val active = board.active
-        if (active != null) {
-            bodies += PaperDialogBody(contractBody(player, active), 468)
-            if (active.completed) {
-                buttons += button("claim", "dialogs.contracts.claim", player, "dialogs.contracts.claim-tooltip") { claimContract(player) }
-            } else if (player.hasPermission(ContractMenu.ADMIN_CONTRACT_PERMISSION)) {
-                buttons += button("admin_complete", "dialogs.admin.contract-complete", player, "dialogs.admin.contract-complete-tooltip") {
-                    adminCompleteContract(player)
-                }
-            }
-        } else if (board.offers.isNotEmpty()) {
-            board.offers.forEachIndexed { index, offer ->
-                bodies += PaperDialogBody(
-                    offerBody(player, index + 1, offer.path, offer.targetDelta, offer.rewardDelta, offer.bonusReward),
-                    468,
-                )
-                buttons += button(
-                    "offer_${index + 1}",
-                    label = tr("dialogs.contracts.accept", player, mapOf("number" to locale().text(index + 1))),
-                    tooltip = tr("dialogs.contracts.accept-tooltip", player),
-                ) { acceptContract(player, offer.id) }
-            }
-            if (board.rerollAvailable) {
-                buttons += button("reroll", "dialogs.contracts.reroll", player, "dialogs.contracts.reroll-tooltip") { rerollContracts(player) }
-            }
-        } else {
-            bodies += body("dialogs.contracts.complete", player)
-        }
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.contracts",
-                title = tr("dialogs.contracts.title", player),
-                body = bodies,
-                buttons = buttons,
-                exitButton = back("root", player) { open(player) },
-                columns = 2,
-            ),
-        )
-    }
-
-    private fun acceptContract(player: Player, offerId: ContractId) {
-        val token = showLoading(player, "dialogs.contracts.saving", "ranks.contracts", ::openContracts)
-        players.load(player.uniqueId).thenCompose { snapshot ->
-            contracts.accept(player.uniqueId, offerId, snapshot.contractContext())
-        }.whenCompleteSync(tasks) { result, failure ->
-            if (!current(player, token)) return@whenCompleteSync
-            contractResultMessage(player, result, failure)
-            if (player.isOnline) openContracts(player)
-        }
-    }
-
-    private fun rerollContracts(player: Player) {
-        val token = showLoading(player, "dialogs.contracts.saving", "ranks.contracts", ::openContracts)
-        players.load(player.uniqueId).thenCompose { snapshot ->
-            contracts.reroll(player.uniqueId, snapshot.contractContext())
-        }.whenCompleteSync(tasks) { result, failure ->
-            if (!current(player, token)) return@whenCompleteSync
-            contractResultMessage(player, result, failure)
-            if (player.isOnline) openContracts(player)
-        }
-    }
-
-    private fun adminCompleteContract(player: Player) {
-        if (!player.hasPermission(ContractMenu.ADMIN_CONTRACT_PERMISSION)) return openContracts(player)
-        val token = showLoading(player, "dialogs.contracts.saving", "ranks.contracts", ::openContracts)
-        contracts.adminComplete(player.uniqueId, player.uniqueId.toString()).whenCompleteSync(tasks) { result, failure ->
-            if (!current(player, token)) return@whenCompleteSync
-            contractResultMessage(player, result, failure)
-            if (player.isOnline) openContracts(player)
-        }
-    }
-
-    private fun claimContract(player: Player) {
-        val token = showLoading(player, "dialogs.contracts.saving", "ranks.contracts", ::openContracts)
-        contracts.claim(player.uniqueId).whenCompleteSync(tasks) { result, failure ->
-            if (!current(player, token)) return@whenCompleteSync
-            if (failure != null || result == null) {
-                player.sendMessage(locale().chat("commands.contracts.storage-unavailable", player))
-                if (player.isOnline) openContracts(player)
-                return@whenCompleteSync
-            }
-            if (result is ContractClaimResult.Claimed) {
-                rewardDelivery(player, result.contract).whenCompleteSync(tasks) { delivery, deliveryFailure ->
-                    if (!current(player, token)) return@whenCompleteSync
-                    val key = when {
-                        deliveryFailure != null || delivery == ContractRewardDeliveryResult.RECOVERY -> "commands.contracts.delivery-recovery"
-                        delivery == ContractRewardDeliveryResult.PENDING -> "commands.contracts.delivery-pending"
-                        else -> "commands.contracts.claimed"
-                    }
-                    player.sendMessage(locale().chat(key, player, contractValues(player, result.contract)))
-                    if (player.isOnline) openContracts(player)
-                }
-            } else {
-                contractResultMessage(player, result, null)
-                if (player.isOnline) openContracts(player)
-            }
-        }
-    }
-
-    private fun openPerks(player: Player, targetId: String = "ranks.root") = loadSnapshot(player, { loadedPlayer, snapshot -> showPerks(loadedPlayer, snapshot) }, targetId)
+    private fun openPerks(player: Player, targetId: String = "ranks.perks") = loadSnapshot(player, { loadedPlayer, snapshot -> showPerks(loadedPlayer, snapshot) }, targetId)
 
     private fun showPerks(player: Player, snapshot: RankPlayerSnapshot) {
         if (!settings().features.perks) return featureDisabled(player, "features.perks")
@@ -636,8 +286,8 @@ class RankDialogController(
                 title = tr("dialogs.perks.title", player),
                 body = listOf(body("dialogs.perks.intro", player), DialogTables.body(rows, headers = null, frame = DialogTables.Frame.EPIC, width = 320, columns = DialogTables.Columns.AUTO)),
                 buttons = listOf(
-                    button("slot_1", label = tr("dialogs.perks.choose-slot", player, mapOf("slot" to locale().text(1)))) { showPerkPaths(player, snapshot, 1) },
-                    button("slot_2", label = tr("dialogs.perks.choose-slot", player, mapOf("slot" to locale().text(2)))) { showPerkPaths(player, snapshot, 2) },
+                    button("slot_1", label = tr("dialogs.perks.choose-slot", player, mapOf("slot" to locale().text(1)))) { showPerkCategories(player, snapshot, 1) },
+                    button("slot_2", label = tr("dialogs.perks.choose-slot", player, mapOf("slot" to locale().text(2)))) { showPerkCategories(player, snapshot, 2) },
                     button("presets", "dialogs.perks.presets.open", player) { showPerkPresets(player, snapshot) },
                 ),
                 exitButton = back("root", player) { open(player) },
@@ -720,8 +370,7 @@ class RankDialogController(
         val perkId = selection.slots[slot] ?: return tr("dialogs.common.none", player)
         val perk = catalog.perks.firstOrNull { it.id == perkId }
             ?: return tr("dialogs.perks.presets.unavailable", player)
-        val currentMastery = snapshot.mastery[perk.path] ?: MasteryLevel.NONE
-        return if (currentMastery.ordinal < perk.requiredMastery.ordinal) {
+        return if (!perk.isUnlocked(snapshot.mastery)) {
             joined(tr(perk.nameKey, player), tr("dialogs.perks.presets.unavailable", player))
         } else {
             tr(perk.nameKey, player)
@@ -766,7 +415,7 @@ class RankDialogController(
         }
     }
 
-    private fun showPerkPaths(player: Player, snapshot: RankPlayerSnapshot, slot: Int) {
+    private fun showPerkCategories(player: Player, snapshot: RankPlayerSnapshot, slot: Int) {
         present(
             player,
             PaperDialogScreen(
@@ -775,32 +424,31 @@ class RankDialogController(
                 body = listOf(body("dialogs.perks.slot-intro", player, mapOf("slot" to locale().text(slot)))),
                 buttons = SpecializationPath.entries.map { path ->
                     button(
-                        "perk_path_${path.name.lowercase()}",
-                        label = tr("dialogs.perks.path", player, mapOf("path" to tr(path.nameKey(), player))),
-                        tooltip = tr(path.summaryKey(), player),
-                    ) { showPerkPath(player, snapshot, slot, path) }
+                        "category_${path.name.lowercase()}",
+                        label = tr("dialogs.perks.path", player, mapOf("path" to tr(path.categoryKey(), player))),
+                    ) { showPerkCategory(player, snapshot, slot, path) }
                 },
                 exitButton = back("perks", player) { showPerks(player, snapshot) },
                 columns = 2,
             ),
-            reopen = { loadSnapshot(player, { p, fresh -> showPerkPaths(p, fresh, slot) }, "ranks.perks.slot") },
+            reopen = { loadSnapshot(player, { p, fresh -> showPerkCategories(p, fresh, slot) }, "ranks.perks.slot") },
         )
     }
 
-    private fun showPerkPath(player: Player, snapshot: RankPlayerSnapshot, slot: Int, path: SpecializationPath, page: Int = 0) {
+    private fun showPerkCategory(player: Player, snapshot: RankPlayerSnapshot, slot: Int, path: SpecializationPath, page: Int = 0) {
         val pages = perksCatalog().forPath(path).chunked(3)
         val currentPage = page.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
         val definitions = pages.getOrElse(currentPage) { emptyList() }
         val cards = definitions.map { perk ->
             val state = when {
                 perk.id in snapshot.activePerks -> "dialogs.perks.state-active"
-                snapshot.mastery.getValue(perk.path).ordinal < perk.requiredMastery.ordinal -> "dialogs.perks.state-locked"
+                !perk.isUnlocked(snapshot.mastery) -> "dialogs.perks.state-locked"
                 else -> "dialogs.perks.state-available"
             }
             DialogTables.body(listOf(
                 tr(perk.nameKey, player) to tr(perk.descriptionKey, player),
-                tr("dialog-table.mastery", player) to joined(
-                    tr(perk.requiredMastery.localeKey(), player), tr(state, player),
+                tr("dialogs.purchase.required-rank", player) to joined(
+                    requiredRank(player, perk), tr(state, player),
                 ),
             ), DialogTables.Spec(rowSeparators = true), frame = when (perk.requiredMastery) {
                 MasteryLevel.NONE, MasteryLevel.I -> DialogTables.Frame.COMMON
@@ -809,9 +457,8 @@ class RankDialogController(
             }, width = 468, columns = DialogTables.Columns.VALUE_WIDE)
         }
         val buttons = definitions.mapIndexed { index, perk ->
-            val currentMastery = snapshot.mastery.getValue(perk.path)
             val selected = snapshot.perkSlots[slot] == perk.id
-            val locked = !selected && currentMastery.ordinal < perk.requiredMastery.ordinal
+            val locked = !selected && !perk.isUnlocked(snapshot.mastery)
             val values = mapOf("perk" to tr(perk.nameKey, player))
             if (locked) {
                 button(
@@ -820,46 +467,47 @@ class RankDialogController(
                     tooltip = tr(
                         "dialogs.perks.unavailable-tooltip",
                         player,
-                        values + masteryValues(snapshot, path, perk.requiredMastery) + mapOf(
-                            "required" to tr(perk.requiredMastery.localeKey(), player),
-                            "current" to tr(currentMastery.localeKey(), player),
-                        ),
+                        values + mapOf("rank" to requiredRank(player, perk)),
                     ),
-                ) { showPerkPath(player, snapshot, slot, path, currentPage) }
+                ) { showPerkCategory(player, snapshot, slot, path, currentPage) }
             } else {
                 button(
                     "perk_${index + 1}",
                     label = tr(if (selected) "dialogs.perks.disable" else "dialogs.perks.select", player, values),
                     tooltip = tr(perk.descriptionKey, player),
-                ) { changePerk(player, snapshot, slot, perk.id, selected) }
+                ) { changePerk(player, slot, perk.id, selected) }
             }
         }
         val navigation = buildList {
             if (currentPage > 0) add(button("previous_page", "daily-dialog.previous", player) {
-                showPerkPath(player, snapshot, slot, path, currentPage - 1)
+                showPerkCategory(player, snapshot, slot, path, currentPage - 1)
             })
             if (currentPage + 1 < pages.size) add(button("next_page", "daily-dialog.next", player) {
-                showPerkPath(player, snapshot, slot, path, currentPage + 1)
+                showPerkCategory(player, snapshot, slot, path, currentPage + 1)
             })
         }
         present(
             player,
             PaperDialogScreen(
-                id = "ranks.perks.path",
-                title = tr(path.nameKey(), player),
+                id = "ranks.perks.category",
+                title = tr(path.categoryKey(), player),
                 body = listOf(body("dialogs.perks.path-intro", player, mapOf(
-                    "path" to tr(path.nameKey(), player),
-                    "mastery" to tr(snapshot.mastery.getValue(path).localeKey(), player),
+                    "category" to tr(path.categoryKey(), player),
                     "slot" to locale().text(slot),
                 ))) + cards,
                 buttons = buttons + navigation,
-                exitButton = back("perk_paths", player) { showPerkPaths(player, snapshot, slot) },
+                exitButton = back("categories", player) { showPerkCategories(player, snapshot, slot) },
                 columns = 1,
             ),
         )
     }
 
-    private fun changePerk(player: Player, snapshot: RankPlayerSnapshot, slot: Int, perkId: PerkId, remove: Boolean) {
+    private fun requiredRank(player: Player, perk: PerkDefinition): Component {
+        val rank = catalog().ranks.getOrNull(perk.requiredMastery.requiredRankOrder - 1)
+        return tr(rank?.displayNameKey ?: "dialogs.purchase.rank-unlisted", player)
+    }
+
+    private fun changePerk(player: Player, slot: Int, perkId: PerkId, remove: Boolean) {
         val token = showLoading(player, "dialogs.perks.saving", "ranks.perks", ::openPerks)
         val operation = if (remove) {
             perks.remove(player.uniqueId, perkId)
@@ -899,31 +547,71 @@ class RankDialogController(
         open(player)
     }
 
-    private fun promote(player: Player) {
-        if (!player.hasPermission("arcranks.rankup")) return open(player)
-        if (settings().promotionMode == PromotionMode.SHADOW) {
-            player.sendMessage(locale().chat("commands.shadow-mode", player))
-            return open(player)
-        }
-        val token = showLoading(player, "dialogs.overview.promoting", "ranks.root", ::open)
-        promotions.promote(player.uniqueId).whenCompleteSync(tasks) { result, failure ->
+    fun beginPromotion(player: Player) {
+        runtime.beginFlow(player)
+        openPurchase(player)
+    }
+
+    private fun openPurchase(player: Player) {
+        val token = showLoading(player, "dialogs.common.loading", "ranks.purchase", ::open)
+        promotions.loadPurchase(players, player.uniqueId).whenCompleteSync(tasks) { data, failure ->
             if (!current(player, token)) return@whenCompleteSync
+            if (failure != null || data == null) return@whenCompleteSync showError(player, ::openPurchase)
+            val snapshot = data.snapshot
+            val evaluation = snapshot.evaluation ?: return@whenCompleteSync showRankStateError(player, snapshot.rankState, ::openPurchase)
+            val offer = RankPurchaseView(locale(), player, evaluation, data.balance, data.status, settings().promotionMode)
+            val target = offer.target
+            val blocked = offer.blocked
+            val bodies = buildList {
+                if (target != null) {
+                    val rows = listOf(offer.label("next") to offer.rankName) + offer.funds()
+                    add(factTable(if (blocked == "incomplete") rows + offer.fullTime() else rows))
+                }
+                if (blocked == "incomplete") addAll(earlyRequirements(offer))
+                add(DialogTextLayout.modelBody(offer.label(blocked ?: if (offer.authorized) "finish-note" else "confirm-note"), width = 365))
+            }
+            present(player, PaperDialogScreen(
+                id = "ranks.purchase",
+                title = offer.label("confirm-title"),
+                body = bodies,
+                buttons = if (blocked == null && target != null) listOf(promotionButton(button(
+                    "confirm", offer.label(if (offer.authorized) "finish" else "confirm", mapOf("price" to offer.price))
+                ) { confirmPurchase(player, target, offer) })) else emptyList(),
+                exitButton = button("cancel", "dialogs.purchase.cancel", player) { open(player) }.copy(width = 200),
+                columns = 1,
+            ))
+        }
+    }
+
+    private fun confirmPurchase(player: Player, target: RankDefinition, offer: RankPurchaseView) {
+        if (!player.hasPermission("arcranks.rankup") || settings().promotionMode != PromotionMode.ACTIVE) return openPurchase(player)
+        val token = showLoading(player, "dialogs.purchase.working", "ranks.purchase", ::open)
+        promotions.promote(player.uniqueId, target.id, target.priceCoins, allowDebit = !offer.authorized).whenCompleteSync(tasks) { result, failure ->
+            if (!player.isOnline) return@whenCompleteSync
             val key = when {
                 failure != null || result == null -> "commands.storage-unavailable"
-                result is PromotionResult.Promoted || result is PromotionResult.Recovered -> "commands.promotion.success"
-                result is PromotionResult.NotEligible -> "commands.promotion.not-eligible"
+                result is PromotionResult.Promoted -> if (offer.authorized) "commands.promotion.success" else "dialogs.purchase.paid"
+                result is PromotionResult.Recovered -> "commands.promotion.success"
+                result is PromotionResult.NotEligible -> "dialogs.purchase.incomplete"
                 result is PromotionResult.RankStateProblem -> "commands.promotion.retryable"
-                result == PromotionResult.TopRank -> "commands.why.top"
+                result == PromotionResult.TopRank -> "dialogs.purchase.top"
                 result == PromotionResult.Busy -> "commands.promotion.busy"
+                result == PromotionResult.InsufficientFunds -> "dialogs.purchase.insufficient"
+                result == PromotionResult.PaymentUnavailable -> "dialogs.purchase.unavailable"
+                result == PromotionResult.PaymentUncertain -> "dialogs.purchase.uncertain"
+                result == PromotionResult.StaleConfirmation -> "dialogs.purchase.stale"
                 else -> "commands.promotion.retryable"
             }
             val rankId = when (result) {
                 is PromotionResult.Promoted -> result.rankId
                 is PromotionResult.Recovered -> result.rankId
-                else -> null
+                else -> target.id
             }
-            player.sendMessage(locale().chat(key, player, rankId?.let { mapOf("rank" to tr(catalog().require(it).displayNameKey, player)) }.orEmpty()))
-            if (player.isOnline) open(player)
+            val rankName = catalog().ranks.find { it.id == rankId }?.displayNameKey ?: target.displayNameKey
+            val values = mapOf("price" to offer.price, "rank" to tr(rankName, player))
+            val message = if (key.startsWith("dialogs.")) locale().notice(player, tr(key, player, values)) else locale().chat(key, player, values)
+            player.sendMessage(message)
+            if (current(player, token)) openOverview(player, if (key.startsWith("dialogs.")) tr(key, player, values) else null)
         }
     }
 
@@ -1060,131 +748,6 @@ class RankDialogController(
         open(player)
     }
 
-    private fun contractResultMessage(player: Player, result: Any?, failure: Throwable?) {
-        val key = when {
-            failure != null || result == null -> "commands.contracts.storage-unavailable"
-            result is ContractAcceptResult.Accepted -> "commands.contracts.accepted"
-            result is ContractAcceptResult.AlreadyActive -> "commands.contracts.already-active"
-            result == ContractAcceptResult.OfferUnavailable -> "commands.contracts.offer-unavailable"
-            result == ContractAcceptResult.CycleComplete -> "commands.contracts.cycle-complete"
-            result == ContractAcceptResult.StorageUnavailable -> "commands.contracts.storage-unavailable"
-            result is ContractClaimResult.NotReady -> "commands.contracts.not-ready"
-            result is ContractClaimResult.AlreadyClaimed -> "commands.contracts.already-claimed"
-            result == ContractClaimResult.NoActive -> "commands.contracts.no-active"
-            result == ContractClaimResult.StorageUnavailable -> "commands.contracts.storage-unavailable"
-            result is ContractRerollResult.Rerolled -> "commands.contracts.rerolled"
-            result is ContractRerollResult.Active -> "commands.contracts.already-active"
-            result == ContractRerollResult.AlreadyUsed -> "commands.contracts.reroll-used"
-            result == ContractRerollResult.CycleComplete -> "commands.contracts.cycle-complete"
-            result == ContractRerollResult.StorageUnavailable -> "commands.contracts.storage-unavailable"
-            result is ContractAdminCompleteResult.Completed -> "commands.admin.contract-completed"
-            result is ContractAdminCompleteResult.AlreadyReady -> "commands.admin.contract-already-ready"
-            result == ContractAdminCompleteResult.NoActive -> "commands.admin.contract-no-active"
-            else -> "commands.contracts.storage-unavailable"
-        }
-        val contract = when (result) {
-            is ContractAcceptResult.Accepted -> result.contract
-            is ContractClaimResult.Claimed -> result.contract
-            else -> null
-        }
-        val values = contract?.let { acceptedContractValues(player, it) }.orEmpty() +
-            mapOf("player" to locale().text(player.name))
-        player.sendMessage(locale().chat(key, player, values))
-    }
-
-    private fun offerBody(
-        player: Player,
-        number: Int,
-        path: SpecializationPath,
-        target: Long,
-        reward: Long,
-        bonus: ContractBonusReward,
-    ): Component = joinedSpaced(
-        tr("dialogs.contracts.offer", player, contractValues(player, path, target, reward, bonus) + mapOf("number" to locale().text(number))),
-        *contractActions(player, path, target).toTypedArray(),
-    )
-
-    private fun contractBody(player: Player, contract: ActiveContract): Component = joinedSpaced(
-        tr(
-            if (contract.completed) "dialogs.contracts.active-ready" else "dialogs.contracts.active",
-            player,
-            contractValues(player, contract) + mapOf(
-                "current" to locale().text(contract.completedDelta),
-                "remaining" to locale().text((contract.targetDelta - contract.completedDelta).coerceAtLeast(0)),
-                "bar" to progressBar(contract.completedDelta, contract.targetDelta),
-            ),
-        ),
-        *contractActions(player, contract.path, contract.targetDelta).toTypedArray(),
-    )
-
-    private fun contractActions(player: Player, path: SpecializationPath, target: Long): List<Component> {
-        val root = "gui.contracts.actions.${path.name.lowercase()}"
-        val values = mapOf("target" to locale().text(target))
-        return listOf(
-            tr("dialogs.contracts.counts", player),
-            tr("$root.first", player, values),
-            tr("$root.second", player, values),
-            tr("$root.third", player, values),
-        )
-    }
-
-    private fun contractValues(player: Player, contract: ActiveContract): Map<String, Component> =
-        contractValues(player, contract.path, contract.targetDelta, contract.rewardDelta, contract.bonusReward)
-
-    private fun acceptedContractValues(player: Player, contract: ActiveContract): Map<String, Component> {
-        val actions = contractActions(player, contract.path, contract.targetDelta).drop(1)
-        return contractValues(player, contract) + mapOf(
-            "action-first" to actions[0],
-            "action-second" to actions[1],
-            "action-third" to actions[2],
-        )
-    }
-
-    private fun contractValues(
-        player: Player,
-        path: SpecializationPath,
-        target: Long,
-        reward: Long,
-        bonus: ContractBonusReward,
-    ): Map<String, Component> = mapOf(
-        "path" to tr(path.nameKey(), player),
-        "target" to locale().text(target),
-        "reward" to locale().text(reward),
-        "money" to locale().text(bonus.money),
-        "tokens" to locale().text(bonus.tokens),
-        "item-amount" to locale().text(bonus.itemAmount),
-        "item" to tr("gui.contracts.rewards.items.${bonus.itemPreset}", player),
-    )
-
-    private fun recommendation(player: Player, snapshot: RankPlayerSnapshot): Component = when (val next = snapshot.evaluation?.recommendation) {
-        is NextStep.ActiveMinutes -> tr("dialogs.overview.remaining-time", player, mapOf(
-            "remaining" to locale().renderDurationMinutes(next.remaining, player),
-            "rank" to (snapshot.evaluation.nextRank?.let { tr(it.displayNameKey, player) } ?: tr("dialogs.common.none", player)),
-        ))
-        is NextStep.PathGoal -> tr("gui.recommendation.path", player, mapOf(
-            "path" to tr(next.path.nameKey(), player),
-            "remaining" to locale().text(next.remaining),
-        ))
-        null -> tr(
-            when (snapshot.evaluation?.eligibility) {
-                RankEligibility.TOP_RANK -> "gui.recommendation.top"
-                RankEligibility.READY -> "gui.recommendation.ready"
-                else -> "dialogs.overview.paths-unavailable"
-            },
-            player,
-            mapOf("available" to locale().text(snapshot.evaluation?.availableChoices),
-                "required" to locale().text(snapshot.evaluation?.requiredChoices)),
-        )
-    }
-
-    private fun pathStateKey(snapshot: RankPlayerSnapshot, goal: GoalProgress?, path: SpecializationPath): String = when {
-        !snapshot.availability.isAvailable(path) -> "dialogs.paths.state-unavailable"
-        goal?.state == GoalState.COMPLETE -> "dialogs.paths.state-complete"
-        snapshot.evaluation?.eligibility == RankEligibility.TOP_RANK -> "dialogs.paths.state-top"
-        snapshot.profile.selectedFocus == path -> "dialogs.paths.state-focus"
-        else -> "dialogs.paths.state-progress"
-    }
-
     /** One presenter boundary keeps every visit cancellable and Escape policy explicit. */
     private fun present(
         player: Player,
@@ -1192,7 +755,7 @@ class RankDialogController(
         reopen: (() -> Unit)? = null,
         onDismiss: () -> Unit = { markNavigation(player) },
     ) {
-        val footer = screen.exitButton.takeUnless { screen.id == "ranks.root" }?.copy(
+        val footer = if (screen.id == "ranks.purchase") screen.exitButton else screen.exitButton.takeUnless { screen.id == "ranks.root" }?.copy(
             label = tr("dialogs.common.back", player), width = 200,
         )
         val prepared = PaperDialogNavigation.bottom(
@@ -1211,8 +774,6 @@ class RankDialogController(
     private fun reopenFor(player: Player, id: String): (() -> Unit)? = when (id) {
         "ranks.root" -> { { open(player) } }
         "ranks.benefits" -> { { loadSnapshot(player, { p, snapshot -> showBenefitCatalog(p, snapshot) }, "ranks.benefits") } }
-        "ranks.paths" -> { { loadSnapshot(player, { p, snapshot -> showPaths(p, snapshot) }, "ranks.paths") } }
-        "ranks.contracts" -> { { openContracts(player) } }
         "ranks.perks" -> { { openPerks(player, "ranks.perks") } }
         "ranks.perks.presets" -> { { openPerkPresets(player) } }
         "ranks.weekly-kit" -> { { openWeeklyKit(player) } }
@@ -1278,11 +839,6 @@ class RankDialogController(
         lines.asList(),
     )
 
-    private fun joinedSpaced(vararg lines: Component): Component = Component.join(
-        JoinConfiguration.separator(Component.text("\n\n")),
-        lines.asList(),
-    )
-
     private fun navigationMarker(): Component = Component.text("›").color(TextColor.color(0xffffff))
 
     private fun markNavigation(player: Player): Long = serial.incrementAndGet().also { navigation[player.uniqueId] = it }
@@ -1290,20 +846,7 @@ class RankDialogController(
     private fun current(player: Player, token: Long): Boolean =
         player.isOnline && navigation[player.uniqueId] == token
 
-    private fun RankPlayerSnapshot.contractContext(): ContractPlayerContext = ContractPlayerContext(
-        rankOrder = evaluation?.currentRank?.order ?: 1,
-        selectedFocus = profile.selectedFocus,
-        nearestIncompletePath = (evaluation?.recommendation as? NextStep.PathGoal)?.path,
-        progress = profile.progress,
-        availability = availability,
-        activePerks = activePerks,
-    )
-
-    private fun SpecializationPath.nameKey() = "paths.${name.lowercase()}.name"
-    private fun SpecializationPath.summaryKey() = "paths.${name.lowercase()}.summary"
-    private fun SpecializationPath.detailsKey() = "paths.${name.lowercase()}.details"
-    private fun SpecializationPath.sourcesKey() = "paths.${name.lowercase()}.sources"
-    private fun MasteryLevel.localeKey() = "mastery.${name.lowercase()}"
+    private fun SpecializationPath.categoryKey() = "dialogs.perk-categories.${name.lowercase()}"
 
 }
 

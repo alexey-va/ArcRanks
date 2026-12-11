@@ -47,18 +47,13 @@ data class PerkDefinition(
     val basisPoints: Int,
     val nameKey: String,
     val descriptionKey: String,
-    val progressBasisPoints: Int = 0,
 ) {
     init {
         require(requiredMastery != MasteryLevel.NONE) { "Perk mastery requirement must not be NONE" }
         require(if (effect.mechanic) basisPoints == 1 else basisPoints in 1..5_000) {
             "Mechanics use a presence flag; percentage perks must be between 1 and 5000 basis points"
         }
-        require(progressBasisPoints in 0..5_000) { "Progress basis points must be between 0 and 5000" }
         require(nameKey.isLocaleKey() && descriptionKey.isLocaleKey()) { "Perk locale keys must be safe" }
-        require(path != SpecializationPath.TRADE || progressBasisPoints == 0) {
-            "Trade path cannot receive a synthetic progress bonus"
-        }
         require(effect != PerkEffectKind.PROGRESS_BONUS || path.metric != ProgressMetric.WEALTH_PEAK) {
             "High-water progress cannot receive a synthetic progress bonus"
         }
@@ -67,6 +62,9 @@ data class PerkDefinition(
         }
         require(perkEffectCap(effect) >= basisPoints) { "${effect.name} basis points exceed its cap" }
     }
+
+    fun isUnlocked(mastery: Map<SpecializationPath, MasteryLevel>): Boolean =
+        (mastery[path] ?: MasteryLevel.NONE) >= requiredMastery
 }
 
 class PerkCatalog(definitions: List<PerkDefinition>) {
@@ -88,17 +86,14 @@ class PerkCatalog(definitions: List<PerkDefinition>) {
 
     fun forPath(path: SpecializationPath): List<PerkDefinition> = byPath[path].orEmpty().sortedBy { it.requiredMastery.ordinal }
 
+    fun eligibleForGameplay(selected: Collection<PerkId>, mastery: Map<SpecializationPath, MasteryLevel>): Set<PerkId> =
+        selected.filterTo(linkedSetOf()) { byId[it]?.isUnlocked(mastery) == true }
+
     fun effect(perks: Collection<PerkId>, path: SpecializationPath, kind: PerkEffectKind): Int = perks
         .asSequence()
         .map(::require)
-        .filter { it.path == path && (kind == PerkEffectKind.PROGRESS_BONUS || it.effect == kind) }
-        .sumOf {
-            if (kind == PerkEffectKind.PROGRESS_BONUS) {
-                it.progressBasisPoints + if (it.effect == kind) it.basisPoints else 0
-            } else {
-                it.basisPoints
-            }
-        }
+        .filter { it.path == path && it.effect == kind }
+        .sumOf(PerkDefinition::basisPoints)
         .coerceAtMost(5_000)
 
     fun gameplayEffect(perks: Collection<PerkId>, kind: PerkEffectKind): Int = perks

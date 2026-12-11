@@ -10,15 +10,11 @@ import org.bukkit.entity.FishHook
 import org.bukkit.entity.Item
 import org.bukkit.event.player.PlayerFishEvent
 import org.bukkit.inventory.ItemStack
-import ru.arc.config.Config
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.perk.FractionalProgressBonus
-import ru.ruscrafting.ranks.perk.PerkCatalogLoader
-import ru.ruscrafting.ranks.perk.PerkProgressModifier
 import ru.ruscrafting.ranks.quest.QuestPlanCodec
 import ru.ruscrafting.ranks.quest.QuestProgressDiagnostics
 import java.nio.file.Files
@@ -107,12 +103,9 @@ private class FishingProgressFixture : AutoCloseable {
     private val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
 
     init {
-        val catalog = PerkCatalogLoader(Config(root, "perks.yml")).load()
-        val modifier = PerkProgressModifier(buffer, catalog, FractionalProgressBonus()) { emptyList() }
         paper.server.pluginManager.registerEvents(RankProgressListener(
             buffer,
             MovementAccumulator { MovementTuning(16.0, true) },
-            modifier,
             { settings },
             tasks,
             diagnostics = diagnostics,

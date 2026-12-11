@@ -140,7 +140,9 @@ class DailyQuestMenuMockBukkitTest : StringSpec({
                 lore.contains("ЛКМ") shouldBe true
                 lore.contains("ПКМ") shouldBe true
                 lore.contains("<quest-name>") shouldBe false
-                lore.contains("По вашему пути") shouldBe true
+                lore.contains("По вашему пути") shouldBe false
+                lore.contains("Путь:") shouldBe false
+                lore.contains("<bonus>") shouldBe false
                 lore.contains("Почти готово") shouldBe true
                 lore.contains("2 × Припасы чародея") shouldBe true
                 lore.contains("ещё не выросло") shouldBe false

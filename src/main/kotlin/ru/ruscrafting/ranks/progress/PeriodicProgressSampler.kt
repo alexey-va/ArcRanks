@@ -7,7 +7,6 @@ import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.whenCompleteSync
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.perk.PerkProgressModifier
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.Executor
@@ -18,7 +17,6 @@ class PeriodicProgressSampler(
     private val server: Server,
     private val settings: () -> ArcRanksSettings,
     private val buffer: ProgressBuffer,
-    private val modifier: PerkProgressModifier,
     private val economy: Economy?,
     private val tasks: LifecycleTaskScope,
     private val nativeWork: BudgetedTaskQueue,
@@ -72,9 +70,9 @@ class PeriodicProgressSampler(
                     if (results.hasNext()) {
                         val (player, neighbors) = results.next()
                         if (server.getPlayer(player.id)?.isOnline == true) {
-                            if (collection.activeEnabled) modifier.recordCounter(player.id, ProgressMetric.ACTIVE_MINUTES, minutes, mapOf("active" to minutes))
+                            if (collection.activeEnabled) buffer.recordCounter(player.id, ProgressMetric.ACTIVE_MINUTES, minutes, mapOf("active" to minutes))
                             if (player.gameplay && collection.communityEnabled && neighbors >= collection.communityMinimumNearbyPlayers) {
-                                modifier.recordCounter(player.id, ProgressMetric.COMMUNITY_MINUTES, minutes, mapOf("community" to minutes))
+                                buffer.recordCounter(player.id, ProgressMetric.COMMUNITY_MINUTES, minutes, mapOf("community" to minutes))
                             }
                             player.wealth?.let { buffer.recordMaximum(player.id, ProgressMetric.WEALTH_PEAK, it) }
                         }

@@ -42,7 +42,7 @@ class FeatureGateMenusMockBukkitTest : StringSpec({
                     )
                     val perkMenu = PerkMenu(
                         { settings }, { locale }, { mockk<PerkCatalog>() }, players, perks, tasks, null,
-                        back = {}, layouts = layouts,
+                        back = {}, layouts = layouts, ranks = { mockk() },
                     )
                     val weeklyKitMenu = WeeklyKitMenu { locale }
 

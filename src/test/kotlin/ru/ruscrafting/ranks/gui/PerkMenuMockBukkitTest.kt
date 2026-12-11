@@ -42,7 +42,7 @@ class PerkMenuMockBukkitTest : StringSpec({
                 val mastery = SpecializationPath.entries.associateWith { MasteryLevel.VI }
                 val snapshot = RankPlayerSnapshot(RankState.Exact(RankId("settler")),
                     PlayerProgressProfile(ProgressSnapshot.EMPTY, SpecializationPath.FARMING),
-                    null, mastery, PathAvailability.allAvailable(), emptySet())
+                    null, mastery, emptySet())
                 val players = mockk<RankPlayerService>()
                 every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(snapshot)
                 val selections = mockk<PerkSelectionService>()
@@ -51,7 +51,7 @@ class PerkMenuMockBukkitTest : StringSpec({
                 val layouts = ArcRanksMenuLayouts(root)
                 val menu = PerkMenu({ settings }, { locale }, { catalog }, players, selections, tasks, null,
                     back = {}, layouts = layouts,
-                    masteryThresholds = { RankCatalogLoader(Config(root, "ranks.yml")).loadWithMastery().mastery })
+                    ranks = { RankCatalogLoader(Config(root, "ranks.yml")).load() })
                 fun click(slot: Int) = menu.onClick(InventoryClickEvent(player.openInventory,
                     InventoryType.SlotType.CONTAINER, slot, ClickType.LEFT, InventoryAction.PICKUP_ALL))
                 fun name(slot: Int) = PlainTextComponentSerializer.plainText().serialize(

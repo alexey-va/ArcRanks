@@ -27,8 +27,8 @@ import ru.ruscrafting.ranks.quest.QuestMode
 import ru.ruscrafting.ranks.quest.QuestPeriod
 import ru.ruscrafting.ranks.quest.QuestReplaceResult
 import ru.ruscrafting.ranks.quest.QuestTrackingView
+import ru.ruscrafting.ranks.quest.rewardLore
 import ru.ruscrafting.ranks.text.RankLocale
-import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.clan.ClanQuestBoard
 import java.time.LocalDate
 import java.time.Instant
@@ -111,17 +111,6 @@ class DailyQuestDialogController(
         val start = page * PAGE_SIZE
         val visible = board.quests.drop(start).take(PAGE_SIZE)
         val trackedId = selected(player.uniqueId, board)
-        val selectedPath = board.selectedFocus?.let { locale().render("paths.${it.name.lowercase()}.name", player) }
-            ?: tr("daily-dialog.no-focus", player)
-        val values = mapOf(
-            "date" to locale().text(board.day),
-            "completed" to locale().text(board.quests.count { it.completed }),
-            "total" to locale().text(board.quests.size),
-            "replacements" to locale().text(board.replacementsLeft),
-            "page" to locale().text(page + 1),
-            "pages" to locale().text(pages),
-            "path" to selectedPath,
-        )
         val sections = buildList {
             notice?.let { add(PaperDialogBody(it, BODY_WIDTH)) }
             add(DialogDecoration.library().headingBody(
@@ -144,11 +133,12 @@ class DailyQuestDialogController(
                 }, DialogTables.PanelSpec(DialogTables.PanelSkin.ORNATE, BODY_WIDTH, 2, false),
             ))
             add(DialogTables.factsBody(listOf(
-                tr("dialog-table.focus", player) to selectedPath,
                 tr("daily-dialog.clan-label", player) to clanSummary(player),
             ), DialogTables.FactsLayout.ROWS, DialogTables.PanelSpec(DialogTables.PanelSkin.NAVY, BODY_WIDTH, 1, false)))
             if (!trackingEnabled()) add(body("daily-dialog.tracker-disabled-tooltip", player))
-            if (pages > 1) add(body("daily-dialog.page", player, values))
+            if (pages > 1) add(body("daily-dialog.page", player, mapOf(
+                "page" to locale().text(page + 1), "pages" to locale().text(pages),
+            )))
         }
         val buttons = buildList {
             add(button("rank", "daily-dialog.rank", player, "daily-dialog.rank-tooltip") { openRank(player) })
@@ -208,14 +198,16 @@ class DailyQuestDialogController(
                 listOf(tr("dialog-table.quest-remaining", player), locale().renderQuestTimeRemaining(board.expiresAt(quest), player, shownAt)),
                 listOf(tr("dialog-table.progress", player), tr("dialog-table.progress-value", player, values)),
             ), headers = null, width = 320, columnWeights = listOf(1, 1)))
-            add(DialogTextLayout.modelBody(tr("daily-dialog.reward-heading", player), width = 320))
-            add(DialogTables.body(buildList {
-                add(tr("dialog-table.path", player) to tr("dialog-table.path-bonus", player, values))
+            val rewards = buildList {
                 if (quest.money > 0) add(tr("dialog-table.coins", player) to tr("dialog-table.coin-value", player, values))
                 if (quest.tokens > 0) add(tr("dialog-table.tokens", player) to tr("dialog-table.token-value", player, values))
                 if (quest.itemPreset != null) add(tr("dialog-table.item", player) to tr("dialog-table.item-value", player, values))
                 if (quest.crateKey != null) add(tr("dialog-table.crate-key", player) to tr("dialog-table.crate-key-value", player, values))
-            }, headers = null, frame = DialogTables.Frame.LEGENDARY, width = 320, columns = DialogTables.Columns.BALANCED))
+            }
+            if (rewards.isNotEmpty()) {
+                add(DialogTextLayout.modelBody(tr("daily-dialog.reward-heading", player), width = 320))
+                add(DialogTables.body(rewards, headers = null, frame = DialogTables.Frame.LEGENDARY, width = 320, columns = DialogTables.Columns.BALANCED))
+            }
             if (quest.crateKey != null) add(body("daily.key-delivery", player))
             if (view.stepTextId != null) add(body("daily-dialog.current-step", player, values))
             if (quest.challengePercent > 0) addAll(locale().renderLines(
@@ -292,11 +284,7 @@ class DailyQuestDialogController(
             "step-name" to (view.stepTextId?.let { locale().render("daily.${it}.name", player) } ?: questName),
             "step-value" to locale().text(view.value),
             "step-target" to locale().text(view.target),
-            "bonus" to locale().text(quest.bonus),
-            "path" to (SpecializationPath.entries.firstOrNull { it.owns(quest.metric) }
-                ?.let { locale().render("paths.${it.name.lowercase()}.name", player) }
-                ?: tr("dialogs.common.none", player)),
-            "money" to locale().text(quest.money),
+            "money" to locale().text(quest.payoutMoneyIncludingEarnedChallenge(state.challengeValue)),
             "tokens" to locale().text(quest.tokens),
             "item-amount" to locale().text(quest.itemAmount),
             "item" to (quest.itemPreset?.let { locale().render("gui.contracts.rewards.items.$it", player) } ?: locale().text("")),
@@ -329,12 +317,10 @@ class DailyQuestDialogController(
                 addAll(text.renderLines("daily.hints.unavailable", player, values))
             }
             if (state.quest.challengePercent > 0) addAll(text.renderLines("daily.challenge", player, values))
-            add(Component.empty())
-            if (state.quest.money > 0 || state.quest.tokens > 0) addAll(text.renderLines(if (state.quest.tokens > 0) "daily.rare-reward" else "daily.money-reward", player, values))
-            if (state.quest.itemPreset != null) addAll(text.renderLines("daily.item-reward", player, values))
-            if (state.quest.crateKey != null) {
-                add(text.render("daily.key-reward", player, values))
-                add(text.render("daily.key-delivery", player))
+            val rewards = state.quest.rewardLore(text, player, values)
+            if (rewards.isNotEmpty()) {
+                add(Component.empty())
+                addAll(rewards)
             }
         })
     }

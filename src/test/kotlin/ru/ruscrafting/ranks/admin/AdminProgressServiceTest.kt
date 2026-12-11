@@ -3,46 +3,59 @@ package ru.ruscrafting.ranks.admin
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import ru.ruscrafting.ranks.api.RankProgressApi
-import ru.ruscrafting.ranks.domain.GoalProgress
-import ru.ruscrafting.ranks.domain.GoalState
-import ru.ruscrafting.ranks.domain.NextStep
 import ru.ruscrafting.ranks.domain.ProgressMetric
+import ru.ruscrafting.ranks.domain.ProgressSnapshot
+import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.RankDefinition
-import ru.ruscrafting.ranks.domain.RankEligibility
-import ru.ruscrafting.ranks.domain.RankEvaluation
+import ru.ruscrafting.ranks.domain.RankEvaluator
 import ru.ruscrafting.ranks.domain.RankId
-import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.storage.ExternalProgressResult
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
 class AdminProgressServiceTest : StringSpec({
     val playerId = UUID.fromString("00000000-0000-0000-0000-000000000001")
+    val settler = RankDefinition(
+        RankId("settler"), "default", 1, "ranks.settler.name", 0, 0, 0, emptyMap(),
+        listOf("ranks.settler.benefit"),
+    )
+    val peasant = RankDefinition(
+        RankId("peasant"), "rank_peasant", 2, "ranks.peasant.name", 120, 10, 80,
+        mapOf(ProgressMetric.FISH_COUNT to 10L), listOf("ranks.peasant.benefit"),
+    )
+    val evaluator = RankEvaluator(RankCatalog(listOf(settler, peasant)))
 
-    "the admin step grants exactly the missing active minutes" {
+    fun evaluation(activeMinutes: Long, fish: Long = 0) = evaluator.evaluate(
+        settler.id,
+        ProgressSnapshot(mapOf(ProgressMetric.ACTIVE_MINUTES to activeMinutes, ProgressMetric.FISH_COUNT to fish)),
+    )
+
+    "without a completed early goal the admin step grants only the missing full active minutes" {
         val api = RecordingProgressApi()
         val service = AdminProgressService(api) { "admin-menu:event-1" }
 
-        service.advance(playerId, evaluation(NextStep.ActiveMinutes(37))).join() shouldBe
+        service.advance(playerId, evaluation(activeMinutes = 83, fish = 9)).join() shouldBe
             AdminProgressAdvanceResult.Applied(ProgressMetric.ACTIVE_MINUTES, 37)
         api.calls shouldBe listOf(ProgressCall("admin-gui", "admin-menu:event-1", playerId, ProgressMetric.ACTIVE_MINUTES, 37))
     }
 
-    "the trade step uses its additive route instead of the high-water balance metric" {
+    "with a completed early goal the admin step grants only the missing early active minutes" {
         val api = RecordingProgressApi()
         val service = AdminProgressService(api) { "admin-menu:event-2" }
 
-        service.advance(playerId, evaluation(NextStep.PathGoal(SpecializationPath.TRADE, 19))).join() shouldBe
-            AdminProgressAdvanceResult.Applied(ProgressMetric.TRADE_ACTIONS, 19)
-        api.calls.single().metric shouldBe ProgressMetric.TRADE_ACTIONS
+        service.advance(playerId, evaluation(activeMinutes = 61, fish = 10)).join() shouldBe
+            AdminProgressAdvanceResult.Applied(ProgressMetric.ACTIVE_MINUTES, 19)
+        api.calls shouldBe listOf(ProgressCall("admin-gui", "admin-menu:event-2", playerId, ProgressMetric.ACTIVE_MINUTES, 19))
     }
 
     "a ready or top rank is reported without writing progress" {
         val api = RecordingProgressApi()
         val service = AdminProgressService(api) { "unused" }
+        val top = evaluator.evaluate(peasant.id, ProgressSnapshot.EMPTY)
 
-        service.advance(playerId, evaluation(null, RankEligibility.READY)).join() shouldBe AdminProgressAdvanceResult.Ready
-        service.advance(playerId, evaluation(null, RankEligibility.TOP_RANK)).join() shouldBe AdminProgressAdvanceResult.TopRank
+        service.advance(playerId, evaluation(120)).join() shouldBe AdminProgressAdvanceResult.Ready
+        service.advance(playerId, evaluation(80, 10)).join() shouldBe AdminProgressAdvanceResult.Ready
+        service.advance(playerId, top).join() shouldBe AdminProgressAdvanceResult.TopRank
         api.calls shouldBe emptyList()
     }
 })
@@ -69,34 +82,3 @@ private class RecordingProgressApi : RankProgressApi {
         return CompletableFuture.completedFuture(ExternalProgressResult.APPLIED)
     }
 }
-
-private fun evaluation(
-    nextStep: NextStep?,
-    eligibility: RankEligibility = RankEligibility.CORE_INCOMPLETE,
-): RankEvaluation {
-    val current = rank("settler", 1)
-    val next = if (eligibility == RankEligibility.TOP_RANK) null else rank("peasant", 2)
-    return RankEvaluation(
-        currentRank = current,
-        nextRank = next,
-        eligibility = eligibility,
-        activeMinutesCurrent = 0,
-        activeMinutesRequired = 100,
-        completedChoices = 0,
-        availableChoices = 6,
-        requiredChoices = 1,
-        goals = SpecializationPath.entries.map { GoalProgress(it, 0, 100, GoalState.INCOMPLETE) },
-        recommendation = nextStep,
-    )
-}
-
-private fun rank(id: String, order: Int) = RankDefinition(
-    id = RankId(id),
-    luckPermsGroup = id,
-    order = order,
-    displayNameKey = "ranks.$id.name",
-    activeMinutesRequired = order * 100L,
-    requiredChoices = 1,
-    pathGoals = SpecializationPath.entries.associateWith { order * 100L },
-    benefitKeys = listOf("ranks.$id.benefits.1"),
-)

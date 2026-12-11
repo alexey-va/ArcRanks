@@ -8,7 +8,6 @@ import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.config.RankCatalogLoader
 import ru.ruscrafting.ranks.domain.MasteryLevel
-import ru.ruscrafting.ranks.domain.PathAvailability
 import ru.ruscrafting.ranks.domain.PlayerProgressProfile
 import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.ProgressSnapshot
@@ -51,7 +50,6 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                     plugin,
                     { loaded.catalog },
                     { locale },
-                    { loaded.mastery },
                     cache,
                 )
 
@@ -61,9 +59,9 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                 expansion.onRequest(english, "next_rank") shouldBe "Peasant"
                 val incompleteEvaluation = checkNotNull(incomplete.evaluation)
                 expansion.onRequest(russian, "next_rank_progress_compact") shouldBe
-                    "0/${incompleteEvaluation.activeMinutesRequired} мин · пути 0/${incompleteEvaluation.requiredChoices}"
+                    "0/${incompleteEvaluation.activeMinutesRequired} мин · ${checkNotNull(incompleteEvaluation.nextRank).priceCoins}💰"
                 expansion.onRequest(english, "next_rank_progress_compact") shouldBe
-                    "0/${incompleteEvaluation.activeMinutesRequired} min · paths 0/${incompleteEvaluation.requiredChoices}"
+                    "0/${incompleteEvaluation.activeMinutesRequired} min · ${checkNotNull(incompleteEvaluation.nextRank).priceCoins}💰"
                 expansion.onRequest(null, "next_rank_progress_compact") shouldBe ""
                 cache.clear()
                 expansion.onRequest(russian, "rank_name") shouldBe "…"
@@ -72,7 +70,6 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                     plugin,
                     { loaded.catalog },
                     { locale },
-                    { loaded.mastery },
                     cache,
                     currentRank = { RankState.Exact(loaded.catalog.ranks.first().id) },
                 )
@@ -93,9 +90,6 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                 val nextRank = checkNotNull(loaded.catalog.next(firstRank.id))
                 val readyProgress = ProgressSnapshot(buildMap {
                     put(ProgressMetric.ACTIVE_MINUTES, nextRank.activeMinutesRequired + 1)
-                    SpecializationPath.entries.forEach { path ->
-                        put(path.metric, nextRank.pathGoals.getValue(path) + 1)
-                    }
                 })
                 val ready = placeholderSnapshot(
                     loaded,
@@ -107,15 +101,20 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                 cache.put(russian.uniqueId, ready)
                 cache.put(english.uniqueId, ready)
                 expansion.onRequest(russian, "next_rank_progress_compact") shouldBe
-                    "${nextRank.activeMinutesRequired}/${nextRank.activeMinutesRequired} мин · пути ${nextRank.requiredChoices}/${nextRank.requiredChoices}"
+                    "${nextRank.activeMinutesRequired}/${nextRank.activeMinutesRequired} мин · ${nextRank.priceCoins}💰"
                 expansion.onRequest(english, "next_rank_progress_compact") shouldBe
-                    "${nextRank.activeMinutesRequired}/${nextRank.activeMinutesRequired} min · paths ${nextRank.requiredChoices}/${nextRank.requiredChoices}"
+                    "${nextRank.activeMinutesRequired}/${nextRank.activeMinutesRequired} min · ${nextRank.priceCoins}💰"
+                val early = placeholderSnapshot(loaded, SpecializationPath.FARMING,
+                    progress = ProgressSnapshot(nextRank.earlyGoals + (ProgressMetric.ACTIVE_MINUTES to nextRank.earlyMinutes)))
+                cache.put(russian.uniqueId, early)
+                expansion.onRequest(russian, "next_rank_progress_compact") shouldBe
+                    "${nextRank.earlyMinutes}/${nextRank.earlyMinutes} мин · ${nextRank.priceCoins}💰"
                 cache.clear()
                 expansion.onRequest(russian, "quest_active") shouldBe "false"
                 expansion.onRequest(russian, "quest_line_1") shouldBe ""
                 expansion.onRequest(null, "quest_line_3") shouldBe ""
                 expansion.onRequest(russian, "quest_line_4") shouldBe ""
-                val questExpansion = ArcRanksPlaceholderExpansion(plugin, { loaded.catalog }, { locale }, { loaded.mastery }, cache,
+                val questExpansion = ArcRanksPlaceholderExpansion(plugin, { loaded.catalog }, { locale }, cache,
                     questPlaceholder = { _, key -> if (key == "quest_active") "true" else "12/100" })
                 questExpansion.onRequest(russian, "quest_active") shouldBe "true"
                 questExpansion.onRequest(russian, "quest_line_2") shouldBe "12/100"
@@ -131,13 +130,11 @@ private fun placeholderSnapshot(
     progress: ProgressSnapshot = ProgressSnapshot.EMPTY,
 ): RankPlayerSnapshot {
     val profile = PlayerProgressProfile(progress, focus)
-    val availability = PathAvailability.allAvailable()
     return RankPlayerSnapshot(
         rankState = RankState.Exact(rankId),
         profile = profile,
-        evaluation = RankEvaluator(loaded.catalog).evaluate(rankId, profile.progress, availability),
+        evaluation = RankEvaluator(loaded.catalog).evaluate(rankId, profile.progress),
         mastery = SpecializationPath.entries.associateWith { MasteryLevel.NONE },
-        availability = availability,
         activePerks = emptySet(),
     )
 }

@@ -2,7 +2,6 @@ package ru.ruscrafting.ranks.quest
 
 import ru.arc.config.Config
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.domain.SpecializationPath
 import java.security.MessageDigest
 import java.time.LocalDate
 import java.util.UUID
@@ -19,7 +18,6 @@ data class DailyQuestCatalog(
     val maxPerFamily: Int = 2,
     val advancedPerDay: Int = 3,
     val replacementsPerDay: Int = 2,
-    val focusPercent: Int = 35,
     val trackingEnabled: Boolean = true,
     val trackingIntervalSeconds: Int = 3,
     val socialChancePercent: Int = 15,
@@ -31,7 +29,6 @@ data class DailyQuestCatalog(
         require(socialChancePercent in 0..100) { "Social quest chance must be between 0 and 100" }
         require(rarePerDay in 0..21) { "Daily token quest count must be between 0 and 21" }
         require(historyDays in 0..30 && maxPerFamily in 1..21 && advancedPerDay in 0..21 && replacementsPerDay in 0..10)
-        require(focusPercent in 0..100) { "Selection focus percent must be between 0 and 100" }
         require(trackingIntervalSeconds in 1..30) { "Tracking interval must be between 1 and 30 seconds" }
         require(pool.all { it.minRank == null || it.minRank in countByRank })
         require(rareChancePercent in 0..100 && rareMoney in 0..1_000_000 && rareTokens in 1..1000)
@@ -54,24 +51,23 @@ data class DailyQuestCatalog(
         recent: Map<String, LocalDate> = emptyMap(), excluded: Set<String> = emptySet(),
         available: Set<String> = emptySet(), nonce: Int = 0,
         allowRare: Boolean = true, countOverride: Int? = null,
-        focus: SpecializationPath? = null,
     ): List<DailyQuest> = selectPeriod(
-        playerId, day, rankId, QuestPeriod.DAILY, recent, excluded, available, nonce, allowRare, countOverride, focus,
+        playerId, day, rankId, QuestPeriod.DAILY, recent, excluded, available, nonce, allowRare, countOverride,
     )
 
     fun selectWeekly(
         playerId: UUID, day: LocalDate, rankId: String,
         recent: Map<String, LocalDate> = emptyMap(), excluded: Set<String> = emptySet(),
-        available: Set<String> = emptySet(), focus: SpecializationPath? = null,
+        available: Set<String> = emptySet(),
     ): List<DailyQuest> = selectPeriod(
         playerId, QuestPeriod.WEEKLY.start(day), rankId, QuestPeriod.WEEKLY,
-        recent, excluded, available, 0, false, weeklyCount, focus,
+        recent, excluded, available, 0, false, weeklyCount,
     )
 
     private fun selectPeriod(
         playerId: UUID, day: LocalDate, rankId: String, period: QuestPeriod,
         recent: Map<String, LocalDate>, excluded: Set<String>, available: Set<String>, nonce: Int,
-        allowRare: Boolean, countOverride: Int?, focus: SpecializationPath?,
+        allowRare: Boolean, countOverride: Int?,
     ): List<DailyQuest> {
         val count = countOverride ?: requireNotNull(countByRank[rankId]) { "Daily quest count missing for rank $rankId" }
         val ranks = countByRank.keys.toList()
@@ -88,12 +84,6 @@ data class DailyQuestCatalog(
             score("$seed:social:${it.id}")
         }?.id else null
         candidates.removeAll { it.objective.startsWith("account.") && it.id != socialChoice }
-        val isFocus: (DailyQuest) -> Boolean = focus?.let { path -> { quest: DailyQuest -> path.owns(quest.metric) } }
-            ?: { _: DailyQuest -> false }
-        val focusCandidates = candidates.count(isFocus)
-        val nonFocusAvailable = candidates.any { !isFocus(it) }
-        val maxFocus = if (focusPercent > 0 && nonFocusAvailable && count > 1) count - 1 else count
-        val focusQuota = minOf(count * focusPercent / 100, maxFocus, focusCandidates)
         val rareQuota = if (allowRare) minOf(count, rarePerDay, candidates.count { it.rareEligible }) else 0
         val advancedLimit = if (period == QuestPeriod.DAILY) advancedPerDay else weeklyCount
         val chosen = mutableListOf<DailyQuest>()
@@ -110,15 +100,7 @@ data class DailyQuestCatalog(
                     .ifEmpty { preferred.ifEmpty { eligible } }
             } else preferred.ifEmpty { eligible }
             if (remaining.isEmpty()) break
-            val focusRemaining = focusQuota - chosen.count(isFocus)
-            val chosenFocus = chosen.count(isFocus)
-            val nonFocusRemaining = remaining.any { !isFocus(it) }
-            val scoped = when {
-                focusRemaining > 0 -> remaining.filter(isFocus).ifEmpty { remaining }
-                chosenFocus >= maxFocus && nonFocusRemaining -> remaining.filterNot(isFocus)
-                else -> remaining
-            }
-            val next = scoped.minWith(compareBy<DailyQuest>(
+            val next = remaining.minWith(compareBy<DailyQuest>(
                 { if (it.once) 0 else 1 },
                 { if (it.plan != null && advancedCount < advancedLimit) 0 else 1 },
                 { recent[it.id]?.takeIf { seen -> seen >= day.minusDays(historyDays.toLong()) }?.toEpochDay() ?: Long.MIN_VALUE },
@@ -204,7 +186,6 @@ data class DailyQuestCatalog(
                 config.long("rewards.rare-money"), config.long("rewards.rare-tokens"), scaling,
                 config.int("selection.history-days", 3), config.int("selection.max-per-family", 2),
                 config.int("selection.advanced-per-day", 3), if (config.boolean("features.replacements", true)) config.int("selection.replacements-per-day", 2) else 0,
-                config.int("selection.focus-percent", 35),
                 config.boolean("tracking.enabled", true), config.int("tracking.interval-seconds", 3),
                 config.int("selection.social-chance-percent", 15), config.int("rewards.rare-per-day", 2),
                 config.int("selection.weekly-count", 0))

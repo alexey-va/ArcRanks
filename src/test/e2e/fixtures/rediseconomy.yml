@@ -76,7 +76,7 @@ currencies:
   currencyPlural: '💰'
   decimalFormat: '#.#'
   languageTag: en-US
-  startingBalance: 0.0
+  startingBalance: 250.0
   maxBalance: .inf
   payTax: 0.0
   saveTransactions: true

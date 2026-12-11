@@ -98,15 +98,15 @@ function nativeTableRow(text, label) {
   const escapedLabel = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const normalized = String(text)
     .replace(/§./g, '')
-    .replace(/[\uE000-\uF8FF\uFFF0-\uFFFF]/gu, ' ');
+    .replace(/[\p{Co}\uFFF0-\uFFFF]/gu, ' ');
   const match = normalized.match(new RegExp(
-    `${escapedLabel}\\s*:?\\s*\\+?([\\d,]+)(?:\\s*/\\s*([\\d,]+))?`,
+    `${escapedLabel}\\s*:?\\s*\\+?([\\d,]+(?: \\d{3})*)(?:\\s*/\\s*([\\d,]+(?: \\d{3})*))?`,
     'i',
   ));
   if (!match) return undefined;
   return {
-    value: Number(match[1].replace(/,/g, '')),
-    target: match[2] == null ? undefined : Number(match[2].replace(/,/g, '')),
+    value: Number(match[1].replace(/[ ,]/g, '')),
+    target: match[2] == null ? undefined : Number(match[2].replace(/[ ,]/g, '')),
   };
 }
 
@@ -115,6 +115,9 @@ function nativeTableRow(text, label) {
 const capturedDailyDetail = 'Progress\uFFFD\uE1950 / 6  0% Coins\uFFFD\uE195+150';
 assert.deepEqual(nativeTableRow(capturedDailyDetail, 'Progress'), { value: 0, target: 6 });
 assert.deepEqual(nativeTableRow(capturedDailyDetail, 'Coins'), { value: 150, target: undefined });
+
+const capturedRankPrice = 'One-time price\u{F0F07}\u{F0F05}\u{F0F01}\u{F0F05}75 000💰';
+assert.equal(nativeTableRow(capturedRankPrice, 'One-time price').value, 75000);
 
 function nativeDialog(player, signal) {
   let dialog;
@@ -185,7 +188,7 @@ async function readBalance(player, signal) {
   }, { signal, timeout: 10000, message: 'Balance command did not reply' });
   const match = String(message).replace(/§./g, '').match(/You have ([\d.,]+)/i);
   assert.ok(match, 'Unexpected balance message: ' + message);
-  return Number(match[1].replace(/,/g, ''));
+  return Number(match[1].replace(/[ ,]/g, ''));
 }
 
 async function readDailyGoal(dialog) {
@@ -275,7 +278,7 @@ test('promotes through LuckPerms from the native rank dialog', async ({ player, 
   for (const permission of ['arcranks.use', 'arcranks.rankup', 'arcranks.admin.grant']) {
     await grantPermission(player, permission);
   }
-  for (let step = 0; step < 4; step += 1) {
+  for (let step = 0; step < 2; step += 1) {
     const since = player.messageBuffer.length;
     player.chat('/rank admin advance');
     await expect(player).toHaveReceivedMessage(
@@ -289,16 +292,29 @@ test('promotes through LuckPerms from the native rank dialog', async ({ player, 
   const dialog = nativeDialog(player, signal);
   try {
     player.chat('/rank');
-    await dialog.waitForAction('paths');
+    await dialog.waitForAction('promote');
+    assert.ok(!dialog.action('paths'), 'Retired path selector must be absent');
+    await dialog.click('promote', current => Boolean(actionFrom(current, 'confirm')));
+    assert.match(dialog.text(), /Peasant/i);
+    assert.equal(nativeTableRow(dialog.text(), 'One-time price')?.value, 250);
+    assert.equal(nativeTableRow(dialog.text(), 'Your balance')?.value, 250);
+    await dialog.clickExit(current => Boolean(actionFrom(current, 'promote')));
+    dialog.close();
+    assert.equal(await readBalance(player, signal), 250, 'Cancel must leave the account untouched');
+
+    player.chat('/rankup');
+    await dialog.waitForAction('confirm');
     const since = player.messageBuffer.length;
-    await dialog.click('promote', current => Boolean(actionFrom(current, 'paths')));
-    await expect(player).toHaveReceivedMessage(/New rank/i, { since });
+    await dialog.click('confirm', current => Boolean(actionFrom(current, 'daily_quests')));
+    await expect(player).toHaveReceivedMessage(/You earned the rank Peasant/i, { since });
+    assert.equal(await readBalance(player, signal), 0, 'Only the confirmed price may be debited');
     dialog.close();
   } finally {
     dialog.dispose();
   }
 
   await player.rejoin();
+  assert.equal(await readBalance(player, signal), 0, 'Recovery must not debit again');
   await player.makeOp();
   const since = player.messageBuffer.length;
   player.chat('/lp user ' + player.username + ' parent info');

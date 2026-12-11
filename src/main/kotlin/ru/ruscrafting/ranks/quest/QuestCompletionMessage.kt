@@ -5,9 +5,22 @@ import net.kyori.adventure.text.format.TextColor
 import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import ru.ruscrafting.ranks.contract.ContractRewardComponent
-import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.reward.RankReward
 import ru.ruscrafting.ranks.text.RankLocale
+
+/** Reward lines shared by inventory cards and native quest tooltips. */
+internal fun DailyQuest.rewardLore(locale: RankLocale, player: Player, values: Map<String, Component>): List<Component> = buildList {
+    when {
+        money > 0 && tokens > 0 -> addAll(locale.renderLines("daily.rare-reward", player, values))
+        money > 0 -> addAll(locale.renderLines("daily.money-reward", player, values))
+        tokens > 0 -> add(locale.render("daily.notification.reward-tokens", player, values))
+    }
+    if (itemPreset != null) addAll(locale.renderLines("daily.item-reward", player, values))
+    if (crateKey != null) {
+        add(locale.render("daily.key-reward", player, values))
+        add(locale.render("daily.key-delivery", player))
+    }
+}
 
 /** One chat packet; the rank chevron accompanies the completed quest and its actual reward. */
 object QuestCompletionMessage {
@@ -17,8 +30,15 @@ object QuestCompletionMessage {
         val tokens = reward.components.filterIsInstance<ContractRewardComponent.Tokens>().sumOf { it.amount }
         val values = mutableMapOf("money" to locale.text(money), "tokens" to locale.text(tokens))
         summary?.let { values["quest-name"] = locale.render("daily.${it.textId}.name", audience) }
+        if (reward.components.isEmpty()) {
+            val heading = locale.render("chat.quest-completed", audience)
+            if (audience is Player) return locale.notice(audience, values["quest-name"] ?: Component.empty(), heading)
+            val title = if (summary == null) heading else locale.render("daily.notification.title", audience, values)
+            return Component.text("\n  ").append(title).append(Component.newline())
+        }
         var hasReward = money > 0 || tokens > 0
         var payout = locale.render("daily.notification.${when {
+            tokens > 0 && money == 0L -> "reward-tokens"
             tokens > 0 -> "reward-rare"
             money > 0 -> "reward"
             else -> "reward-label"
@@ -39,11 +59,6 @@ object QuestCompletionMessage {
                 "key-amount" to locale.text(key.amount),
                 "key-name" to locale.render("daily.crate-keys.${key.keyId}", audience),
             )))
-        }
-        if (summary != null && summary.bonus > 0) {
-            val path = SpecializationPath.entries.firstOrNull { it.owns(summary.metric) }
-            if (path != null) payout = payout.append(locale.render("daily.notification.path", audience,
-                mapOf("bonus" to locale.text(summary.bonus), "path" to locale.render("daily.notification.paths.${path.name.lowercase()}", audience))))
         }
         if (audience is Player) {
             val body = if (summary == null) payout else

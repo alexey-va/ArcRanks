@@ -19,7 +19,7 @@ import java.util.UUID
 import ru.ruscrafting.ranks.config.RankReminderSettings
 import ru.ruscrafting.ranks.domain.MasteryLevel
 import ru.ruscrafting.ranks.domain.NextStep
-import ru.ruscrafting.ranks.domain.PathAvailability
+import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.PlayerProgressProfile
 import ru.ruscrafting.ranks.domain.ProgressSnapshot
 import ru.ruscrafting.ranks.domain.RankDefinition
@@ -194,7 +194,7 @@ class RankReminderServiceTest : StringSpec({
         every { catalog.perks } returns listOf(perk)
         val mastery = SpecializationPath.entries.associateWith { MasteryLevel.NONE } +
             (SpecializationPath.FARMING to unlockedAt)
-        val emptySlot = reminderSnapshot(RankEligibility.CHOICES_INCOMPLETE, null).copy(mastery = mastery)
+        val emptySlot = reminderSnapshot(RankEligibility.CORE_INCOMPLETE, null).copy(mastery = mastery)
 
         hasPerkReminderOpportunity(emptySlot, catalog) shouldBe true
         hasPerkReminderOpportunity(
@@ -276,7 +276,7 @@ class RankReminderServiceTest : StringSpec({
 
         composer.compose(
             player,
-            reminderSnapshot(RankEligibility.CHOICES_INCOMPLETE, NextStep.PathGoal(SpecializationPath.FARMING, 3)),
+            reminderSnapshot(RankEligibility.CORE_INCOMPLETE, NextStep.EarlyGoal(ProgressMetric.FISH_COUNT, 3)),
         ) shouldBe null
     }
 
@@ -313,14 +313,10 @@ private fun reminderSnapshot(eligibility: RankEligibility, recommendation: NextS
             eligibility = eligibility,
             activeMinutesCurrent = 0,
             activeMinutesRequired = 0,
-            completedChoices = 0,
-            availableChoices = SpecializationPath.entries.size,
-            requiredChoices = 1,
-            goals = emptyList(),
+            earlyGoals = emptyList(),
             recommendation = recommendation,
         ),
         mastery = SpecializationPath.entries.associateWith { MasteryLevel.NONE },
-        availability = PathAvailability.allAvailable(),
         activePerks = emptySet<PerkId>(),
     )
 }
@@ -330,9 +326,10 @@ private fun reminderRank(id: String, order: Int, displayNameKey: String) = RankD
     luckPermsGroup = id,
     order = order,
     displayNameKey = displayNameKey,
-    activeMinutesRequired = 0,
-    requiredChoices = 0,
-    pathGoals = SpecializationPath.entries.associateWith { 0L },
+    activeMinutesRequired = if (order == 1) 0 else 2,
+    priceCoins = if (order == 1) 0 else 1,
+    earlyMinutes = if (order == 1) 0 else 1,
+    earlyGoals = if (order == 1) emptyMap() else mapOf(ProgressMetric.FISH_COUNT to 1L),
     benefitKeys = listOf("$displayNameKey.benefit"),
 )
 

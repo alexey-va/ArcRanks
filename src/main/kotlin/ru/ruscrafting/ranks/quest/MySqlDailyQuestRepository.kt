@@ -31,6 +31,8 @@ internal data class DailyQuestProgressObservation(
 internal data class DailyQuestAdvance(
     val bonuses: Map<ProgressMetric, Long> = emptyMap(),
     val observations: List<DailyQuestProgressObservation> = emptyList(),
+    val completedCount: Long = 0,
+    val weeklyCompletedCount: Long = 0,
 )
 
 private data class QuestReplaceOutcome(
@@ -92,7 +94,6 @@ class MySqlDailyQuestRepository(
         val newWeek = storedWeek == null || storedWeek < week
         if (!newDay && !newWeek) return checkNotNull(readBoard(connection, playerId, storedDay))
         val history = history(connection, playerId)
-        val focus = selectedFocus(connection, playerId)
         val completed = completedOnce(connection, playerId)
         connection.prepareStatement("DELETE FROM arc_ranks_quest_history WHERE player_uuid = ? AND quest_day < ?").use {
             it.setString(1, playerId.toString()); it.setDate(2, Date.valueOf(day.minusDays(30))); it.executeUpdate()
@@ -105,11 +106,11 @@ class MySqlDailyQuestRepository(
                 it.setString(3, "${scale.targetPercent},${scale.moneyPercent},${scale.bonusPercent},${scale.rareTokens ?: config.rareTokens}")
                 it.setInt(4, config.replacementsPerDay); it.setString(5, playerId.toString()); it.executeUpdate()
             }
-            insertGoals(connection, playerId, day, config.select(playerId, day, rankId, history, completed, available, focus = focus))
+            insertGoals(connection, playerId, day, config.select(playerId, day, rankId, history, completed, available))
         }
         if (newWeek) {
             deleteGoals(connection, playerId, QuestPeriod.WEEKLY)
-            insertGoals(connection, playerId, week, config.selectWeekly(playerId, week, rankId, history, completed, available, focus), positionOffset = 21)
+            insertGoals(connection, playerId, week, config.selectWeekly(playerId, week, rankId, history, completed, available), positionOffset = 21)
             if (config.weeklyCount > 0) connection.prepareStatement("UPDATE arc_ranks_daily_board SET week_start = ? WHERE player_uuid = ?").use {
                 it.setDate(1, Date.valueOf(week)); it.setString(2, playerId.toString()); it.executeUpdate()
             }
@@ -120,17 +121,6 @@ class MySqlDailyQuestRepository(
     private fun deleteGoals(connection: Connection, playerId: UUID, period: QuestPeriod) {
         connection.prepareStatement("DELETE FROM arc_ranks_daily_goal WHERE player_uuid = ? AND period = ?").use {
             it.setString(1, playerId.toString()); it.setString(2, period.name); it.executeUpdate()
-        }
-    }
-
-    private fun selectedFocus(connection: Connection, playerId: UUID): SpecializationPath = connection.prepareStatement(
-        "SELECT selected_focus FROM arc_ranks_profile WHERE player_uuid = ?",
-    ).use {
-        it.setString(1, playerId.toString())
-        it.executeQuery().use { rows ->
-            if (!rows.next()) SpecializationPath.FARMING
-            else runCatching { SpecializationPath.valueOf(rows.getString("selected_focus")) }
-                .getOrDefault(SpecializationPath.FARMING)
         }
     }
 
@@ -299,6 +289,8 @@ class MySqlDailyQuestRepository(
         val board = checkNotNull(readBoard(connection, playerId, day))
         val bonuses = mutableMapOf<ProgressMetric, Long>()
         val observations = mutableListOf<DailyQuestProgressObservation>()
+        var completedCount = 0L
+        var weeklyCompletedCount = 0L
         board.quests.filter { !it.completed }.forEach { state ->
             val quest = state.quest
             val steps = quest.plan?.advance(state.stepValues, objective, delta)
@@ -344,12 +336,14 @@ class MySqlDailyQuestRepository(
                     if (quest.crateKey == null) it.setNull(15, java.sql.Types.SMALLINT) else it.setInt(15, quest.crateKeyAmount)
                     it.executeUpdate()
                 }
+                completedCount++
+                if (quest.period == QuestPeriod.WEEKLY) weeklyCompletedCount++
                 observations += DailyQuestProgressObservation(
                     playerId, quest.id, rewardId, assignmentDay, quest.metric, next, quest.target, 100,
                 )
             }
         }
-        return DailyQuestAdvance(bonuses.toMap(), observations.toList())
+        return DailyQuestAdvance(bonuses.toMap(), observations.toList(), completedCount, weeklyCompletedCount)
     }
 
     fun lockDay(connection: Connection, playerId: UUID): LocalDate = lockPeriod(connection, playerId).first

@@ -11,7 +11,7 @@ import java.nio.file.Path
 /** Opt-in export of the actual presenter output, including ARC's measured table components. */
 internal fun exportDialogPreview(screen: PaperDialogScreen, sample: String? = null) {
     val directory = (System.getProperty("arcranks.dialogPreview") ?: System.getenv("ARCRANKS_DIALOG_PREVIEW_OUT")) ?: return
-    if (screen.id !in setOf("ranks.journal", "ranks.benefits.detail", "ranks.perks.path", "ranks.root", "ranks.daily", "ranks.daily.detail", "ranks.quest-display", "ranks.clan", "ranks.clan.detail", "ranks.paths", "ranks.path", "ranks.perks", "ranks.weekly-kit")) return
+    if (screen.id !in setOf("ranks.journal", "ranks.benefits.detail", "ranks.perks.category", "ranks.root", "ranks.daily", "ranks.daily.detail", "ranks.quest-display", "ranks.clan", "ranks.clan.detail", "ranks.purchase", "ranks.perks", "ranks.weekly-kit")) return
     if (screen.id == "ranks.daily" && screen.buttons.any { it.id.value == "previous" }) return
     val plain = PlainTextComponentSerializer.plainText()
     if (screen.body.none { body -> plain.serialize(body.text).codePoints().anyMatch { it in 0xE540..0xE59E || it in 0xFA300..0xFAF1B || it in 0x100000..0x109FFF } }) return
@@ -38,7 +38,7 @@ internal fun exportDialogPreview(screen: PaperDialogScreen, sample: String? = nu
     val output = Path.of(directory)
     Files.createDirectories(output)
     val gson = GsonBuilder().disableHtmlEscaping().setPrettyPrinting().create()
-    val suffix = if (screen.id == "ranks.benefits.detail" || screen.id == "ranks.perks.path")
+    val suffix = if (screen.id == "ranks.benefits.detail" || screen.id == "ranks.perks.category")
         "." + plain.serialize(screen.title).replace(Regex("[^\\p{L}0-9]"), "_") + "." + (screen.buttons.firstOrNull { plain.serialize(it.label).startsWith("✔") }?.id?.value ?: "main") else ""
     Files.writeString(output.resolve("${sample ?: (screen.id + suffix)}.json"), gson.toJson(mapOf("content" to content, "dialog" to dialog,
         "title-component" to com.google.gson.JsonParser.parseString(GsonComponentSerializer.gson().serialize(screen.title)),

@@ -1,10 +1,8 @@
 # ArcRanks
 
-Standalone RusCrafting Paper plugin for permanent cross-server ranks and six
-independent specialization paths. It uses the existing LuckPerms groups as the
-permission compatibility layer, shared MySQL as the progression authority, and
-`arc-core` 2.7.79 for lifecycle, configuration, localization, SQL, logging,
-scheduling, health, and testing.
+Standalone Paper plugin for RusCrafting's permanent cross-server ranks. LuckPerms
+owns the progression group. MySQL stores playtime, confirmed activity, perk
+choices and promotion receipts. Rank purchases use the ordinary Vault wallet.
 
 Quest and rank celebration displays share the staff HUD's
 `PacketDisplay.attachTo(player)` mechanism. Their poses stay relative to the
@@ -13,19 +11,30 @@ ArcCore's shared passenger service keeps concurrent HUDs attached, and hotload
 preparation waits for packet cleanup. Emitted particles and launched fireworks
 retain their normal independent lifetime.
 
-The product rule is deliberately permissive: interesting public mechanics are
-available from the first rank. Later ranks improve capacity, convenience,
-rewards, presentation, and specialization depth; they are not a wall in front
-of the server.
+Core server mechanics are available from the first rank. Later ranks improve
+capacity, convenience, rewards and the choice of perks.
 
 ## Player flow
 
-Native path details keep the overview, complete activity list, progress, and focus
-explanation in separate body blocks. The progress bar shows filled and remaining
-segments alongside the current value, goal, and percentage. Button status and
-name are joined with a space: line-feed separators belong only in dialog bodies.
-Locale multiline values use real YAML newlines; single-quoted `\n` stays literal
-through the production locale renderer.
+Open `/rank` to see active playtime, the next rank, one-time price, balance
+and any shortfall. Full playtime qualifies on its own. To qualify early,
+meet the earlier playtime threshold and **one** listed goal. Both options
+cost the same. Time and goals are cumulative and survive promotions.
+
+| Next rank | Full hours | Early hours | One early goal | Coins |
+| --- | ---: | ---: | --- | ---: |
+| Peasant | 2 | 1 | Harvest a crop | 250 |
+| Citizen | 8 | 6 | 1 NPC delivery or 3 personal quests | 1,500 |
+| Artisan | 20 | 16 | Enchant an item or complete 10 personal quests | 5,000 |
+| Knight | 45 | 36 | 1 dungeon or 15 personal quests | 12,000 |
+| Baron | 90 | 75 | 64 fish or 25 personal quests | 25,000 |
+| Count | 160 | 135 | 3 weekly or 40 personal quests | 45,000 |
+| Prince | 260 | 240 | 50 personal quests, 10 dungeons or 300 fish | 75,000 |
+| Caesar | 400 | 360 | 100 personal quests, 8 weekly quests or 20 dungeons | 150,000 |
+
+Prices and thresholds live in `ranks.yml`. Example: a Count with 274 active
+hours can confirm Prince for 75,000 coins with no additional goals. Already
+held ranks require no retroactive purchase.
 
 Player chat notifications use the existing `arc:rank_chevron_large` glyph
 (U+E52A, height 27, ascent 26, advance 27) beside a three-row block. There is no
@@ -37,29 +46,19 @@ custom text. Short one-line bodies split at a word boundary into two body rows
 so the heading and body fill three text rows. One-word custom bodies stay intact
 without an empty filler row. Quest completion shows its title, quest name and actual rewards.
 
-- `/rank` opens a warm 45-slot rank and progression menu.
-- `/rank dialog` opens the native Paper dialog variant used by ARC's `/menu`
-  help hub. It covers ranks, paths, contracts, perks, weekly kits, promotions,
-  and permission-gated operator actions while retaining the inventory menus.
-- `/rank why` shows the closest useful next action.
-- `/rank benefits` explains what the next milestone improves.
-- `/rank focus <path>` prioritizes that path in newly assigned daily goals; all six paths keep counting.
-- `/rank contracts` opens three deterministic weekly personal goals. Every
-  card names the exact actions, target, path progress, money, tokens, item,
-  and weekly stamp. The active screen reads left-to-right as task, progress,
-  and reward; each choice has one free refresh and no streak penalty.
-- `/perks` (also `/rank perks`) manages two freely switchable slots with 36 enhancements:
-  six mastery-tier choices for each specialization path.
-  Clicking a locked enhancement refreshes the current slot, path and page so
-  its requirements remain inspectable and navigation stays responsive.
-- `/rankup` performs a durable, retryable LuckPerms promotion when active mode
-  is enabled. The bundled configuration starts in `SHADOW` mode.
+- `/rank` and `/rank dialog` open the native Paper overview. `/rank chest` opens the inventory version.
+- `/rank why` explains the next step or payment status. `/rank benefits` lists benefits.
+- `/quests` opens the journal. `/rank contracts` opens personal quests.
+  `/rank legacy-contracts` remains available for previously accepted rewards.
+- `/perks` and `/rank perks` manage two freely switchable slots and three saved sets.
+- `/rankup` opens a separate confirmation showing rank, balance and price.
+  Only the pay action can initiate a debit. The bundled configuration starts in `SHADOW`.
 
 Permanent ranks are `settler`, `peasant`, `citizen`, `artisan`, `knight`,
 `baron`, `count`, `prince`, and `caesar`. Their compatibility LuckPerms groups
 remain configurable in `ranks.yml`.
 
-The rank menu is the hub for ranks, contracts, and perks. Product telemetry is
+Product telemetry is
 coalesced in bounded memory and written in one asynchronous batch per minute;
 gameplay listeners never query MySQL or emit per-player metric labels. Operators
 with `arcranks.admin.analytics` can inspect cached 7/14/30-day funnel reports.
@@ -68,34 +67,22 @@ the active-contract menu and may run `/rank admin contract complete [player]`.
 Both routes only make the contract ready; its reward is still collected through
 the ordinary player chest. Operators with `arcranks.admin.grant` also see
 `Admin: complete next step` in the rank passport and may run
-`/rank admin advance [player]`; it adds only the exact missing permanent
-progress and never promotes the player. Operators with `arcranks.admin.kit`
+`/rank admin advance [player]`; it adds only active minutes up to the next time milestone.
+It cannot create achievements, pay or grant a rank. Operators with `arcranks.admin.kit`
 see the weekly-kit reset control after a confirmed claim and may run
 `/rank admin kit reset [player]`. Resetting does not remove delivered items and
 therefore deliberately permits another claim; an audit row records the actor.
 
-## Long-term mastery (0.17.0)
+## Rank perks (0.23.0)
 
-Existing mastery I–III, permanent counters, ranks and equipped perk IDs are
-preserved. Each path adds IV–VI with higher permanent progress thresholds and
-120/240/360 hours of total non-idle play. Existing active playtime counts;
-there is no new calendar lock, reset or daily streak. At 1–2 active hours daily,
-360 hours alone takes 180–360 days; progress requirements may take longer and
-returning veterans may already meet the time condition. Advanced trade mastery
-uses completed trade progress only; the wealth-peak alternative still qualifies
-for I–III and existing rank requirements.
+Each of Peasant, Citizen, Artisan, Knight, Count and Caesar opens another
+six choices. Gameplay effects keep their existing limits and exclusions.
+Overlapping bonuses use the strongest applicable value. The first upgraded
+server preserves previously earned access, equipped choices and presets.
+Legacy thresholds in `ranks.yml` are inputs to this one-time capture only.
+The old counters and profile remain readable for compatibility. Choosing a
+specialization and grinding path points are no longer part of progression.
 
-The eighteen new perks use ordinary survival events: reduced fishing/tool/armor
-wear, food exhaustion, underwater air consumption, fall damage, natural orb XP,
-nearby PvE support, and lower anvil repair/combine level cost. Anvil costs remain
-at least one level; rename-only and too-expensive operations are unchanged.
-Custom equipment remains excluded. Equal effects use the strongest equipped
-value; XP/exhaustion overlaps also use the strongest value, never compounded.
-There are still two slots and no additional crop, currency or quest rewards.
-
-`mastery-active-minutes` in `ranks.yml` configures the total-playtime requirements.
-Both path menus show progress/time remaining; perk menus page three choices per
-path. Three-level operator catalogs remain supported for staged upgrades.
 New perk IDs require a coordinated config/JAR restart on all progression nodes.
 
 `/perks` opens the native perk menu directly. The existing reminder heartbeat
@@ -165,9 +152,9 @@ an authorized restart; disk JAR delivery alone does not activate new code.
 - shared MySQL 8 compatible database
 - Vault economy, RedisEconomy, and ARC item presets for contract rewards
 - `ARC_RANKS_MYSQL_PASSWORD` in the server process environment
-- optional Vault economy for the trade path
+- Vault and its economy provider must be available to pay for a promotion
 - optional zAuctionHouse 4.0.1.3 for durable buyer-and-seller trade turnover
-- optional EliteMobs 10.x for completed-dungeon exploration progress
+- optional EliteMobs 10.x for confirmed dungeon completions
 - optional PlaceholderAPI for `%arcranks_*%`
 
 Every backend uses the same JAR and database. Each backend has its own
@@ -219,7 +206,7 @@ live-reloadable:
   code); display origins follow the player by default and reconcile nearby
   viewers as they move;
 - shutdown flush timeout and health-report period;
-- rank requirements and benefits, mastery thresholds, existing perk tuning,
+- rank requirements, prices and benefits, existing perk tuning,
   contracts, and weekly-kit contents/settings while their persistent identities
   and rank topology remain unchanged.
 

@@ -1,11 +1,9 @@
 package ru.ruscrafting.ranks.admin
 
 import ru.ruscrafting.ranks.api.RankProgressApi
-import ru.ruscrafting.ranks.domain.NextStep
+import ru.ruscrafting.ranks.domain.EarlyGoalProgress
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.domain.RankEligibility
 import ru.ruscrafting.ranks.domain.RankEvaluation
-import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.storage.ExternalProgressResult
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -22,17 +20,16 @@ class AdminProgressService(
     private val eventId: () -> String = { "admin-menu:${UUID.randomUUID()}" },
 ) {
     fun advance(playerId: UUID, evaluation: RankEvaluation): CompletableFuture<AdminProgressAdvanceResult> {
-        val step = evaluation.recommendation ?: return CompletableFuture.completedFuture(
-            if (evaluation.eligibility == RankEligibility.TOP_RANK) {
-                AdminProgressAdvanceResult.TopRank
-            } else {
-                AdminProgressAdvanceResult.Ready
-            },
-        )
-        val (metric, amount) = when (step) {
-            is NextStep.ActiveMinutes -> ProgressMetric.ACTIVE_MINUTES to step.remaining
-            is NextStep.PathGoal -> step.path.additiveMetric() to step.remaining
+        val next = evaluation.nextRank ?: return CompletableFuture.completedFuture(AdminProgressAdvanceResult.TopRank)
+        val targetMinutes = if (evaluation.earlyGoals.any(EarlyGoalProgress::completed)) {
+            next.earlyMinutes
+        } else {
+            next.activeMinutesRequired
         }
+        val amount = targetMinutes - evaluation.activeMinutesCurrent
+        if (amount <= 0) return CompletableFuture.completedFuture(AdminProgressAdvanceResult.Ready)
+
+        val metric = ProgressMetric.ACTIVE_MINUTES
         return progress.record("admin-gui", eventId(), playerId, metric, amount).thenApply { result ->
             if (result == ExternalProgressResult.APPLIED) {
                 AdminProgressAdvanceResult.Applied(metric, amount)
@@ -42,10 +39,3 @@ class AdminProgressService(
         }
     }
 }
-
-private fun SpecializationPath.additiveMetric(): ProgressMetric =
-    if (metric == ProgressMetric.WEALTH_PEAK) {
-        checkNotNull(alternativeMetrics.firstOrNull()) { "Path $name has no additive admin progress route" }
-    } else {
-        metric
-    }

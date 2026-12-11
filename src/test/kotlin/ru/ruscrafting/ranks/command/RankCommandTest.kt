@@ -19,7 +19,7 @@ import ru.ruscrafting.ranks.api.RankProgressApi
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.contract.ContractService
 import ru.ruscrafting.ranks.dialog.RankDialogController
-import ru.ruscrafting.ranks.domain.RankCatalog
+import ru.ruscrafting.ranks.config.PromotionMode
 import ru.ruscrafting.ranks.gui.AnalyticsMenu
 import ru.ruscrafting.ranks.gui.ContractMenu
 import ru.ruscrafting.ranks.gui.RankPassportMenu
@@ -96,6 +96,20 @@ class RankCommandTest : StringSpec({
         command.onTabComplete(player, rank, "rank", arrayOf("")) shouldContain "quests"
     }
 
+    "rankup only opens the confirmation flow and hidden counters cannot be granted" {
+        val player = mockk<Player>(relaxed = true)
+        val dialogs = mockk<RankDialogController>(relaxed = true)
+        val command = rankCommand(dialogs = dialogs)
+        command.onCommand(player, namedCommand("rankup"), "rankup", emptyArray())
+        verify(exactly = 0) { dialogs.beginPromotion(any()) }
+        every { player.hasPermission(any<String>()) } returns true
+        command.onCommand(player, namedCommand("rankup"), "rankup", emptyArray())
+        verify(exactly = 1) { dialogs.beginPromotion(player) }
+        val rank = namedCommand("rank")
+        command.onTabComplete(player, rank, "rank", arrayOf("focus")) shouldBe emptyList()
+        command.onTabComplete(player, rank, "rank", arrayOf("admin", "grant", "Target", "quest_")) shouldBe emptyList()
+    }
+
     "direct perks command opens the same native dialog as rank perks" {
         val player = mockk<Player>(relaxed = true)
         val dialogs = mockk<RankDialogController>(relaxed = true)
@@ -147,8 +161,7 @@ private fun rankCommand(
     every { locale.chat(any(), any(), any()) } returns Component.empty()
     return RankCommand(
         server = server,
-        settings = { mockk<ArcRanksSettings>(relaxed = true) },
-        catalog = { mockk<RankCatalog>(relaxed = true) },
+        settings = { mockk<ArcRanksSettings>(relaxed = true) { every { promotionMode } returns PromotionMode.ACTIVE } },
         locale = { locale },
         players = mockk<RankPlayerService>(relaxed = true),
         progressApi = mockk<RankProgressApi>(relaxed = true),

@@ -8,6 +8,7 @@ import io.kotest.matchers.string.shouldNotContain
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import ru.arc.config.Config
 import ru.arc.config.ConfigManager
+import ru.ruscrafting.ranks.domain.RankId
 import java.nio.file.Files
 
 class ArcRanksConfigurationTest : StringSpec({
@@ -87,7 +88,7 @@ class ArcRanksConfigurationTest : StringSpec({
             saveStrict()
         }
         Config(root, "ranks.yml").apply {
-            setLong("ranks.peasant.active-minutes", 121)
+            setLong("ranks.peasant.price-coins", current.ranks.catalog.require(RankId("peasant")).priceCoins + 1)
             saveStrict()
         }
         Config(root, "perks.yml").apply {

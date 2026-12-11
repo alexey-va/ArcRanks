@@ -47,7 +47,7 @@ placeholders:
   player: 'Alexey23'
   rank: 'Горожанин'
   reason: 'Осталось 6 дн. 15 ч. 13 мин. активной игры'
-  recommendation: 'Земледелие: ещё 120 урожая'
+  recommendation: 'Ещё 13 мин. активной игры'
   remaining: '2'
   required: '3'
   result: 'Готов к повышению'
@@ -87,7 +87,7 @@ placeholders:
   failures: '0'
   age: '28'
   perk: 'Бережный урожай'
-  description: '+10% прогресса земледелия'
+  description: 'Шанс получить ещё один предмет при сборе урожая'
   details: 'Растёт за указанные действия этого направления.'
   slot: '1'
   percent: '10'
@@ -109,46 +109,6 @@ placeholders:
 surfaces:
   dialogs:
     # Textured table screens are exported from real controllers: scripts/render-dialog-tables.
-    - id: rank-dialog-contract-offers
-      source: ranks
-      format: reference-multi-action
-      name-key: dialogs.contracts.title
-      external-title-key: dialogs.contracts.title
-      columns: 2
-      body:
-        - {id: intro, text-key: dialogs.contracts.intro, width: 520}
-        - {id: status, text-key: dialogs.contracts.status, width: 520, placeholders: {period: '24 августа — 30 августа', stamps: '1', remaining: '2'}}
-        - {id: offer, text-key: dialogs.contracts.offer, width: 520, placeholders: {number: '1', path: Строительство, target: '6000', reward: '600', money: '2 000', tokens: '1', item-amount: '1', item: 'Токен зачарования'}}
-        - {id: action-first, text-key: gui.contracts.actions.building.first, width: 520}
-        - {id: action-second, text-key: gui.contracts.actions.building.second, width: 520}
-        - {id: action-third, text-key: gui.contracts.actions.building.third, width: 520}
-      buttons:
-        - {id: accept, text-key: dialogs.contracts.accept, tooltip-key: dialogs.contracts.accept-tooltip, width: 220, placeholders: {number: '1'}}
-        - {id: reroll, text-key: dialogs.contracts.reroll, tooltip-key: dialogs.contracts.reroll-tooltip, width: 220}
-        - {id: refresh, text-key: dialogs.common.refresh, tooltip-key: dialogs.common.open-tooltip, width: 220}
-      exit-button: {id: back_root, text-key: dialogs.common.back, tooltip-key: dialogs.common.open-tooltip, width: 200}
-      viewport: [854, 480]
-      variants: [{id: offers}]
-
-    - id: rank-dialog-contract-ready
-      source: ranks
-      format: reference-multi-action
-      name-key: dialogs.contracts.title
-      external-title-key: dialogs.contracts.title
-      columns: 2
-      body:
-        - {id: status, text-key: dialogs.contracts.status, width: 520, placeholders: {period: '24 августа — 30 августа', stamps: '1', remaining: '2'}}
-        - {id: active, text-key: dialogs.contracts.active-ready, width: 520, placeholders: {path: Строительство, target: '6000', bar: '▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰', reward: '600', money: '2 000', tokens: '1', item-amount: '1', item: 'Токен зачарования'}}
-        - {id: action-first, text-key: gui.contracts.actions.building.first, width: 520}
-        - {id: action-second, text-key: gui.contracts.actions.building.second, width: 520}
-        - {id: action-third, text-key: gui.contracts.actions.building.third, width: 520}
-      buttons:
-        - {id: claim, text-key: dialogs.contracts.claim, tooltip-key: dialogs.contracts.claim-tooltip, width: 220}
-        - {id: refresh, text-key: dialogs.common.refresh, tooltip-key: dialogs.common.open-tooltip, width: 220}
-      exit-button: {id: back_root, text-key: dialogs.common.back, tooltip-key: dialogs.common.open-tooltip, width: 200}
-      viewport: [854, 480]
-      variants: [{id: ready}]
-
     - id: rank-dialog-admin-analytics
       source: ranks
       format: reference-multi-action
@@ -206,7 +166,7 @@ surfaces:
         - {id: commands, text-key: gui.rank.sections.commands-and-rewards, width: 520}
         - {id: benefit-9, text-key: ranks.artisan.benefits.9, width: 520}
       buttons:
-        - {id: all_ranks, text-key: dialogs.root.benefits, tooltip-key: dialogs.common.open-tooltip, width: 220}
+        - {id: all_ranks, text-key: dialogs.overview.benefits, tooltip-key: dialogs.common.open-tooltip, width: 220}
       exit-button: {id: back_benefits, text-key: dialogs.common.back, tooltip-key: dialogs.common.open-tooltip, width: 200}
       viewport: [854, 720]
       variants: [{id: artisan}]
@@ -245,98 +205,6 @@ surfaces:
       viewport: [854, 480]
       variants: [{id: reference}]
 
-    - id: rank-dialog-root-extra-states
-      source: ranks
-      format: reference-multi-action
-      name-key: dialogs.root.title
-      external-title-key: dialogs.root.title
-      columns: 2
-      body:
-        - {id: top, text-key: dialogs.root.top, width: 520}
-        - {id: promoting, text-key: dialogs.root.promoting, width: 520}
-        - {id: admin-working, text-key: dialogs.admin.working, width: 520}
-        - {id: analytics-loading, text-key: dialogs.admin.analytics-loading, width: 520}
-      buttons:
-        - {id: promote, text-key: dialogs.root.promote, tooltip-key: dialogs.root.promote-tooltip, width: 220}
-        - {id: analytics, text-key: dialogs.admin.analytics, tooltip-key: dialogs.admin.analytics-tooltip, width: 220}
-      viewport: [854, 480]
-      variants: [{id: top-and-admin}]
-
-    - id: rank-dialog-path-states
-      source: ranks
-      format: reference-multi-action
-      name-key: dialogs.paths.title
-      external-title-key: dialogs.paths.title
-      columns: 2
-      body:
-        - {id: saving, text-key: dialogs.paths.saving, width: 520}
-        - {id: unavailable, text-key: dialogs.paths.state-unavailable, width: 520}
-        - {id: focus-state, text-key: dialogs.paths.state-focus, width: 520}
-        - {id: complete-state, text-key: dialogs.paths.state-complete, width: 520}
-        - {id: progress-state, text-key: dialogs.paths.state-progress, width: 520}
-      buttons:
-        - {id: focus, text-key: dialogs.paths.marker-focus, tooltip-key: dialogs.common.open-tooltip, width: 190}
-        - {id: complete, text-key: dialogs.paths.marker-complete, tooltip-key: dialogs.common.open-tooltip, width: 190}
-        - {id: unavailable, text-key: dialogs.paths.marker-unavailable, tooltip-key: dialogs.common.open-tooltip, width: 190}
-        - {id: progress, text-key: dialogs.paths.marker-progress, tooltip-key: dialogs.common.open-tooltip, width: 190}
-      viewport: [854, 480]
-      variants: [{id: reference}]
-
-    - id: rank-dialog-contract-active
-      source: ranks
-      format: reference-multi-action
-      name-key: dialogs.contracts.title
-      external-title-key: dialogs.contracts.title
-      columns: 2
-      body:
-        - {id: active, text-key: dialogs.contracts.active, width: 520, placeholders: {path: Строительство, target: '6000', current: '2400', remaining: '3600', bar: '▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱▱', reward: '600', money: '2 000', tokens: '1', item-amount: '1', item: 'Токен зачарования'}}
-        - {id: counts, text-key: dialogs.contracts.counts, width: 520}
-        - {id: action-first, text-key: gui.contracts.actions.building.first, width: 520}
-        - {id: action-second, text-key: gui.contracts.actions.building.second, width: 520}
-        - {id: action-third, text-key: gui.contracts.actions.building.third, width: 520}
-        - {id: loading, text-key: dialogs.contracts.loading, width: 520}
-        - {id: saving, text-key: dialogs.contracts.saving, width: 520}
-      buttons:
-        - {id: admin, text-key: dialogs.admin.contract-complete, tooltip-key: dialogs.admin.contract-complete-tooltip, width: 220}
-        - {id: refresh, text-key: dialogs.common.refresh, tooltip-key: dialogs.common.open-tooltip, width: 220}
-      exit-button: {id: back_root, text-key: dialogs.common.back, tooltip-key: dialogs.common.open-tooltip, width: 200}
-      viewport: [854, 480]
-      variants: [{id: active-admin}]
-
-    - id: rank-dialog-contract-complete
-      source: ranks
-      format: reference-multi-action
-      name-key: dialogs.contracts.title
-      external-title-key: dialogs.contracts.title
-      columns: 1
-      body:
-        - {id: complete, text-key: dialogs.contracts.complete, width: 520}
-      buttons:
-        - {id: refresh, text-key: dialogs.common.refresh, tooltip-key: dialogs.common.open-tooltip, width: 220}
-      exit-button: {id: back_root, text-key: dialogs.common.back, tooltip-key: dialogs.common.open-tooltip, width: 200}
-      viewport: [854, 480]
-      variants: [{id: weekly-complete}]
-
-    - id: rank-dialog-perk-path
-      source: ranks
-      format: reference-multi-action
-      name-key: dialogs.perks.slot-title
-      external-title-key: dialogs.perks.slot-title
-      columns: 2
-      body:
-        - {id: slot-intro, text-key: dialogs.perks.slot-intro, width: 520, placeholders: {slot: '1'}}
-        - {id: path, text-key: dialogs.perks.path-intro, width: 520, placeholders: {path: Земледелие, mastery: II, slot: '1'}}
-        - {id: card, text-key: dialogs.perks.card, width: 520, placeholders: {number: '1', perk: 'Бережный урожай', state: 'можно выбрать', description: '+10% прогресса земледелия', required: I}}
-        - {id: saving, text-key: dialogs.perks.saving, width: 520}
-        - {id: active, text-key: dialogs.perks.state-active, width: 520}
-        - {id: available, text-key: dialogs.perks.state-available, width: 520}
-        - {id: locked, text-key: dialogs.perks.state-locked, width: 520}
-      buttons:
-        - {id: select, text-key: dialogs.perks.select, tooltip-key: dialogs.common.open-tooltip, width: 220, placeholders: {perk: 'Бережный урожай'}}
-        - {id: disable, text-key: dialogs.perks.disable, tooltip-key: dialogs.common.open-tooltip, width: 220, placeholders: {perk: 'Бережный урожай'}}
-      viewport: [854, 600]
-      variants: [{id: selection-reference}]
-
     - id: rank-dialog-weekly-states
       source: ranks
       format: reference-multi-action
@@ -357,8 +225,8 @@ surfaces:
 
   hud:
     - id: promotion-celebration
-      title: ranks:celebration.title
-      subtitle: ranks:celebration.subtitle
+      title: ranks:celebration.rank.title
+      subtitle: ranks:celebration.rank.subtitle
       placeholders: {rank: Ремесленник}
 
   inventories:
@@ -368,21 +236,19 @@ surfaces:
       filler: GRAY_STAINED_GLASS_PANE
       background-item: arc:background
       items:
-        - &passport_profile {slot: 4, material: PLAYER_HEAD, itemsadder: 'arc:player_profile_preview', name: ranks:gui.profile.name, lore: [ranks:gui.profile.lore, ranks:ranks.citizen.benefits.1, ranks:ranks.citizen.benefits.2, ranks:ranks.citizen.benefits.3, ranks:ranks.citizen.benefits.4, ranks:ranks.citizen.benefits.5, ranks:ranks.citizen.benefits.6, ranks:ranks.citizen.benefits.7, ranks:ranks.citizen.benefits.8, ranks:gui.profile.action], placeholders: {rank: Горожанин, focus: Земледелие, focus-description: Урожай и забота о хозяйстве}}
-        - &rank_9 {slot: 9, material: LIME_STAINED_GLASS_PANE, name: ranks:gui.rank.completed.name, lore: [ranks:gui.rank.completed.lore, ranks:ranks.settler.benefits.1, ranks:ranks.settler.benefits.2, ranks:ranks.settler.benefits.3, ranks:ranks.settler.benefits.4, ranks:ranks.settler.benefits.5, ranks:ranks.settler.benefits.6, ranks:ranks.settler.benefits.7, ranks:ranks.settler.benefits.8], placeholders: {rank: Поселенец}}
-        - &rank_10 {slot: 10, material: LIME_STAINED_GLASS_PANE, name: ranks:gui.rank.completed.name, lore: [ranks:gui.rank.completed.lore, ranks:ranks.peasant.benefits.1, ranks:ranks.peasant.benefits.2, ranks:ranks.peasant.benefits.3, ranks:ranks.peasant.benefits.4, ranks:ranks.peasant.benefits.5, ranks:ranks.peasant.benefits.6, ranks:ranks.peasant.benefits.7, ranks:ranks.peasant.benefits.8], placeholders: {rank: Крестьянин}}
-        - &rank_11 {slot: 11, material: ORANGE_STAINED_GLASS_PANE, name: ranks:gui.rank.current.name, lore: [ranks:gui.rank.current.lore, ranks:ranks.citizen.benefits.1, ranks:ranks.citizen.benefits.2, ranks:ranks.citizen.benefits.3, ranks:ranks.citizen.benefits.4, ranks:ranks.citizen.benefits.5, ranks:ranks.citizen.benefits.6, ranks:ranks.citizen.benefits.7, ranks:ranks.citizen.benefits.8], placeholders: {rank: Горожанин}}
-        - &rank_12 {slot: 12, material: YELLOW_STAINED_GLASS_PANE, name: ranks:gui.rank.next.name, lore: [ranks:gui.rank.next.lore, ranks:gui.rank.sections.limits, ranks:ranks.artisan.benefits.1, ranks:ranks.artisan.benefits.2, ranks:ranks.artisan.benefits.3, ranks:ranks.artisan.benefits.4, ranks:ranks.artisan.benefits.5, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.artisan.benefits.6, ranks:ranks.artisan.benefits.7, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.artisan.benefits.8, ranks:ranks.artisan.benefits.9], placeholders: {rank: Ремесленник}}
-        - &rank_13 {slot: 13, material: GRAY_STAINED_GLASS_PANE, name: ranks:gui.rank.locked.name, lore: [ranks:gui.rank.locked.lore, ranks:gui.rank.sections.limits, ranks:ranks.knight.benefits.1, ranks:ranks.knight.benefits.2, ranks:ranks.knight.benefits.3, ranks:ranks.knight.benefits.4, ranks:ranks.knight.benefits.5, ranks:ranks.knight.benefits.6, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.knight.benefits.7, ranks:ranks.knight.benefits.8, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.knight.benefits.9, ranks:ranks.knight.benefits.10], placeholders: {rank: Рыцарь}}
-        - &rank_14 {slot: 14, material: GRAY_STAINED_GLASS_PANE, name: ranks:gui.rank.locked.name, lore: [ranks:gui.rank.locked.lore, ranks:gui.rank.sections.limits, ranks:ranks.baron.benefits.1, ranks:ranks.baron.benefits.2, ranks:ranks.baron.benefits.3, ranks:ranks.baron.benefits.4, ranks:ranks.baron.benefits.5, ranks:ranks.baron.benefits.6, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.baron.benefits.7, ranks:ranks.baron.benefits.8, ranks:ranks.baron.benefits.9, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.baron.benefits.10, ranks:ranks.baron.benefits.11, ranks:ranks.baron.benefits.12], placeholders: {rank: Барон}}
-        - &rank_15 {slot: 15, material: GRAY_STAINED_GLASS_PANE, name: ranks:gui.rank.locked.name, lore: [ranks:gui.rank.locked.lore, ranks:gui.rank.sections.limits, ranks:ranks.count.benefits.1, ranks:ranks.count.benefits.2, ranks:ranks.count.benefits.3, ranks:ranks.count.benefits.4, ranks:ranks.count.benefits.5, ranks:ranks.count.benefits.6, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.count.benefits.7, ranks:ranks.count.benefits.8, ranks:ranks.count.benefits.9, ranks:ranks.count.benefits.10, ranks:ranks.count.benefits.11, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.count.benefits.12, ranks:ranks.count.benefits.13, ranks:ranks.count.benefits.14], placeholders: {rank: Граф}}
-        - &rank_16 {slot: 16, material: GRAY_STAINED_GLASS_PANE, name: ranks:gui.rank.locked.name, lore: [ranks:gui.rank.locked.lore, ranks:gui.rank.sections.limits, ranks:ranks.prince.benefits.1, ranks:ranks.prince.benefits.2, ranks:ranks.prince.benefits.3, ranks:ranks.prince.benefits.4, ranks:ranks.prince.benefits.5, ranks:ranks.prince.benefits.6, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.prince.benefits.7, ranks:ranks.prince.benefits.8, ranks:ranks.prince.benefits.9, ranks:ranks.prince.benefits.10, ranks:ranks.prince.benefits.11, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.prince.benefits.12, ranks:ranks.prince.benefits.13, ranks:ranks.prince.benefits.14, ranks:ranks.prince.benefits.15], placeholders: {rank: Князь}}
-        - &rank_17 {slot: 17, material: GRAY_STAINED_GLASS_PANE, name: ranks:gui.rank.locked.name, lore: [ranks:gui.rank.locked.lore, ranks:gui.rank.sections.limits, ranks:ranks.caesar.benefits.1, ranks:ranks.caesar.benefits.2, ranks:ranks.caesar.benefits.3, ranks:ranks.caesar.benefits.4, ranks:ranks.caesar.benefits.5, ranks:ranks.caesar.benefits.6, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.caesar.benefits.7, ranks:ranks.caesar.benefits.8, ranks:ranks.caesar.benefits.9, ranks:ranks.caesar.benefits.10, ranks:ranks.caesar.benefits.11, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.caesar.benefits.12, ranks:ranks.caesar.benefits.13, ranks:ranks.caesar.benefits.14, ranks:ranks.caesar.benefits.15], placeholders: {rank: Кесарь}}
-        - &passport_contracts {slot: 30, material: WRITABLE_BOOK, name: ranks:daily.entry.name, lore: ranks:daily.entry.lore}
-        - &passport_paths {slot: 31, material: COMPASS, name: ranks:gui.passport.paths.name, lore: ranks:gui.passport.paths.lore, placeholders: {next-rank: Ремесленник, required-paths: '3', completed-paths: '2'}}
+        - &passport_profile {slot: 4, material: PLAYER_HEAD, itemsadder: 'arc:player_profile_preview', name: 'ranks:gui.profile.name', lore: ['ranks:gui.rank.sections.spacer', 'ranks:playtime.line', 'ranks:gui.profile.action'], placeholders: {rank: Горожанин, time: 13 ч.}}
+        - &rank_9 {slot: 9, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:ranks.settler.benefits.1', 'ranks:ranks.settler.benefits.2', 'ranks:ranks.settler.benefits.3', 'ranks:ranks.settler.benefits.9', 'ranks:ranks.settler.benefits.4', 'ranks:ranks.settler.benefits.5', 'ranks:ranks.settler.benefits.6', 'ranks:ranks.settler.benefits.7'], placeholders: {rank: Поселенец}}
+        - &rank_10 {slot: 10, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:ranks.peasant.benefits.1', 'ranks:ranks.peasant.benefits.2', 'ranks:ranks.peasant.benefits.9', 'ranks:ranks.peasant.benefits.3', 'ranks:ranks.peasant.benefits.4', 'ranks:ranks.peasant.benefits.5', 'ranks:ranks.peasant.benefits.6', 'ranks:ranks.peasant.benefits.7'], placeholders: {rank: Крестьянин}}
+        - &rank_11 {slot: 11, material: ORANGE_STAINED_GLASS_PANE, name: 'ranks:gui.rank.current.name', lore: ['ranks:gui.rank.current.lore', 'ranks:ranks.citizen.benefits.1', 'ranks:ranks.citizen.benefits.2', 'ranks:ranks.citizen.benefits.9', 'ranks:ranks.citizen.benefits.3', 'ranks:ranks.citizen.benefits.4', 'ranks:ranks.citizen.benefits.5', 'ranks:ranks.citizen.benefits.6', 'ranks:ranks.citizen.benefits.7'], placeholders: {rank: Горожанин}}
+        - &rank_12 {slot: 12, material: YELLOW_STAINED_GLASS_PANE, name: 'ranks:gui.rank.next.name', lore: ['ranks:gui.rank.next.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.artisan.benefits.1', 'ranks:ranks.artisan.benefits.2', 'ranks:ranks.artisan.benefits.10', 'ranks:ranks.artisan.benefits.3', 'ranks:ranks.artisan.benefits.4', 'ranks:ranks.artisan.benefits.5', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.artisan.benefits.6', 'ranks:ranks.artisan.benefits.7', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.artisan.benefits.8'], placeholders: {rank: Ремесленник}}
+        - &rank_13 {slot: 13, material: GRAY_STAINED_GLASS_PANE, name: 'ranks:gui.rank.locked.name', lore: ['ranks:gui.rank.locked.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.knight.benefits.1', 'ranks:ranks.knight.benefits.2', 'ranks:ranks.knight.benefits.11', 'ranks:ranks.knight.benefits.3', 'ranks:ranks.knight.benefits.4', 'ranks:ranks.knight.benefits.5', 'ranks:ranks.knight.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.knight.benefits.7', 'ranks:ranks.knight.benefits.8', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.knight.benefits.9'], placeholders: {rank: Рыцарь}}
+        - &rank_14 {slot: 14, material: GRAY_STAINED_GLASS_PANE, name: 'ranks:gui.rank.locked.name', lore: ['ranks:gui.rank.locked.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.baron.benefits.1', 'ranks:ranks.baron.benefits.2', 'ranks:ranks.baron.benefits.13', 'ranks:ranks.baron.benefits.3', 'ranks:ranks.baron.benefits.4', 'ranks:ranks.baron.benefits.5', 'ranks:ranks.baron.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.baron.benefits.7', 'ranks:ranks.baron.benefits.8', 'ranks:ranks.baron.benefits.9', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.baron.benefits.10', 'ranks:ranks.baron.benefits.11'], placeholders: {rank: Барон}}
+        - &rank_15 {slot: 15, material: GRAY_STAINED_GLASS_PANE, name: 'ranks:gui.rank.locked.name', lore: ['ranks:gui.rank.locked.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.count.benefits.1', 'ranks:ranks.count.benefits.2', 'ranks:ranks.count.benefits.15', 'ranks:ranks.count.benefits.3', 'ranks:ranks.count.benefits.4', 'ranks:ranks.count.benefits.5', 'ranks:ranks.count.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.count.benefits.7', 'ranks:ranks.count.benefits.8', 'ranks:ranks.count.benefits.9', 'ranks:ranks.count.benefits.10', 'ranks:ranks.count.benefits.11', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.count.benefits.12', 'ranks:ranks.count.benefits.13'], placeholders: {rank: Граф}}
+        - &rank_16 {slot: 16, material: GRAY_STAINED_GLASS_PANE, name: 'ranks:gui.rank.locked.name', lore: ['ranks:gui.rank.locked.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.prince.benefits.1', 'ranks:ranks.prince.benefits.2', 'ranks:ranks.prince.benefits.16', 'ranks:ranks.prince.benefits.3', 'ranks:ranks.prince.benefits.4', 'ranks:ranks.prince.benefits.5', 'ranks:ranks.prince.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.prince.benefits.7', 'ranks:ranks.prince.benefits.8', 'ranks:ranks.prince.benefits.9', 'ranks:ranks.prince.benefits.10', 'ranks:ranks.prince.benefits.11', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.prince.benefits.12', 'ranks:ranks.prince.benefits.13', 'ranks:ranks.prince.benefits.14'], placeholders: {rank: Князь}}
+        - &rank_17 {slot: 17, material: GRAY_STAINED_GLASS_PANE, name: 'ranks:gui.rank.locked.name', lore: ['ranks:gui.rank.locked.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.caesar.benefits.1', 'ranks:ranks.caesar.benefits.2', 'ranks:ranks.caesar.benefits.16', 'ranks:ranks.caesar.benefits.3', 'ranks:ranks.caesar.benefits.4', 'ranks:ranks.caesar.benefits.5', 'ranks:ranks.caesar.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.caesar.benefits.7', 'ranks:ranks.caesar.benefits.8', 'ranks:ranks.caesar.benefits.9', 'ranks:ranks.caesar.benefits.10', 'ranks:ranks.caesar.benefits.11', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.caesar.benefits.12', 'ranks:ranks.caesar.benefits.13', 'ranks:ranks.caesar.benefits.14'], placeholders: {rank: Кесарь}}
+        - &passport_quests {slot: 30, material: WRITABLE_BOOK, name: ranks:daily.entry.name, lore: ranks:daily.entry.lore}
         - &passport_perks {slot: 32, material: ENCHANTED_BOOK, name: ranks:gui.passport.perks.name, lore: ranks:gui.passport.perks.lore}
-        - &passport_weekly {slot: 39, material: CHEST, name: ranks:gui.passport.weekly-kit.name, lore: ranks:gui.passport.weekly-kit.lore}
-        - &promotion_blocked {slot: 40, material: NETHER_STAR, name: ranks:gui.promotion.blocked.name, lore: [ranks:gui.promotion.blocked.lore, ranks:gui.rank.sections.limits, ranks:ranks.artisan.benefits.1, ranks:ranks.artisan.benefits.2, ranks:ranks.artisan.benefits.3, ranks:ranks.artisan.benefits.4, ranks:ranks.artisan.benefits.5, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.artisan.benefits.6, ranks:ranks.artisan.benefits.7, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.artisan.benefits.8, ranks:ranks.artisan.benefits.9, ranks:gui.promotion.blocked.action], placeholders: {rank: Ремесленник}}
+        - &promotion_blocked {slot: 40, material: MAP, name: 'ranks:dialogs.purchase.chest-next', lore: ['ranks:gui.rank.sections.spacer', {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: <#e8dfd2>Разовая цена</color>, value: <#f4d87a>1 500</color><white>💰</white>}}, {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: <#e8dfd2>Ваш баланс</color>, value: <#f4d87a>1 125</color><white>💰</white>}}, {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: <#ffb277>Не хватает</color>, value: <#f4d87a>375</color><white>💰</white>}}, 'ranks:gui.rank.sections.spacer', {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: '<#e8dfd2>По стажу, без заданий</color>', value: <#e8dfd2>13 ч. / 20 ч.</color>}}, {ref: 'ranks:dialogs.purchase.early', placeholders: {time: 16 ч.}}, {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: Зачарования, value: <#e8dfd2>0 / 1</color>}}, {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: Личные квесты, value: <#e8dfd2>4 / 10</color>}}], placeholders: {rank: Ремесленник}}
     - id: rank-overview-current-admin
       title: ranks:gui.title
       rows: 5
@@ -399,10 +265,8 @@ surfaces:
         - *rank_15
         - *rank_16
         - *rank_17
-        - *passport_contracts
-        - *passport_paths
+        - *passport_quests
         - *passport_perks
-        - *passport_weekly
         - *promotion_blocked
         - {slot: 36, material: COMMAND_BLOCK, name: ranks:gui.passport.admin.advance.name, lore: ranks:gui.passport.admin.advance.lore, placeholders: {step: 'Осталось 13 мин. активной игры'}}
         - {slot: 44, material: SPYGLASS, name: ranks:gui.passport.admin.analytics.name, lore: ranks:gui.passport.admin.analytics.lore}
@@ -412,7 +276,7 @@ surfaces:
       filler: GRAY_STAINED_GLASS_PANE
       background-item: arc:background
       items:
-        - *passport_profile
+        - {slot: 4, material: PLAYER_HEAD, itemsadder: 'arc:player_profile_preview', name: 'ranks:gui.profile.name', lore: ['ranks:gui.rank.sections.spacer', 'ranks:playtime.line', 'ranks:gui.profile.action'], placeholders: {rank: Горожанин, time: 20 ч.}}
         - *rank_9
         - *rank_10
         - *rank_11
@@ -422,81 +286,35 @@ surfaces:
         - *rank_15
         - *rank_16
         - *rank_17
-        - *passport_contracts
-        - *passport_paths
+        - *passport_quests
         - *passport_perks
-        - *passport_weekly
-        - {slot: 40, material: NETHER_STAR, name: ranks:gui.promotion.ready.name, lore: [ranks:gui.promotion.ready.lore, ranks:gui.rank.sections.limits, ranks:ranks.artisan.benefits.1, ranks:ranks.artisan.benefits.2, ranks:ranks.artisan.benefits.3, ranks:ranks.artisan.benefits.4, ranks:ranks.artisan.benefits.5, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.features, ranks:ranks.artisan.benefits.6, ranks:ranks.artisan.benefits.7, ranks:gui.rank.sections.spacer, ranks:gui.rank.sections.commands-and-rewards, ranks:ranks.artisan.benefits.8, ranks:ranks.artisan.benefits.9, ranks:gui.promotion.ready.action], placeholders: {rank: Ремесленник}}
-    - id: rank-overview-promoting
-      title: ranks:gui.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - *passport_profile
-        - *rank_9
-        - *rank_10
-        - *rank_11
-        - *rank_12
-        - *rank_13
-        - *rank_14
-        - *rank_15
-        - *rank_16
-        - *rank_17
-        - *passport_contracts
-        - *passport_paths
-        - *passport_perks
-        - *passport_weekly
-        - {slot: 40, material: NETHER_STAR, name: ranks:gui.promotion.running.name, lore: ranks:gui.promotion.running.lore}
+        - {slot: 40, material: NETHER_STAR, name: 'ranks:dialogs.purchase.chest-buy', lore: ['ranks:gui.rank.sections.spacer', {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: <#e8dfd2>Разовая цена</color>, value: <#f4d87a>1 500</color><white>💰</white>}}, {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: <#e8dfd2>Ваш баланс</color>, value: <#f4d87a>1 500</color><white>💰</white>}}, 'ranks:gui.rank.sections.spacer', {ref: 'ranks:dialogs.purchase.lore-row', placeholders: {label: '<#e8dfd2>По стажу, без заданий</color>', value: <#9bd48d>✔ 20 ч. / 20 ч.</color>}}, 'ranks:gui.rank.sections.spacer', 'ranks:dialogs.purchase.chest-review'], placeholders: {rank: Ремесленник}}
     - id: rank-overview-top
       title: ranks:gui.title
       rows: 5
       filler: GRAY_STAINED_GLASS_PANE
       background-item: arc:background
       items:
-        - *passport_profile
-        - *rank_9
-        - *rank_10
-        - *rank_11
-        - *rank_12
-        - *rank_13
-        - *rank_14
-        - *rank_15
-        - *rank_16
-        - *rank_17
-        - *passport_contracts
-        - {slot: 31, material: COMPASS, name: ranks:gui.passport.paths.name, lore: ranks:gui.passport.paths.top-lore}
+        - {slot: 4, material: PLAYER_HEAD, itemsadder: 'arc:player_profile_preview', name: 'ranks:gui.profile.name', lore: ['ranks:gui.rank.sections.spacer', 'ranks:playtime.line', 'ranks:gui.profile.action'], placeholders: {rank: Кесарь, time: 400 ч.}}
+        - {slot: 9, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:ranks.settler.benefits.1', 'ranks:ranks.settler.benefits.2', 'ranks:ranks.settler.benefits.3', 'ranks:ranks.settler.benefits.9', 'ranks:ranks.settler.benefits.4', 'ranks:ranks.settler.benefits.5', 'ranks:ranks.settler.benefits.6', 'ranks:ranks.settler.benefits.7'], placeholders: {rank: Поселенец}}
+        - {slot: 10, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:ranks.peasant.benefits.1', 'ranks:ranks.peasant.benefits.2', 'ranks:ranks.peasant.benefits.9', 'ranks:ranks.peasant.benefits.3', 'ranks:ranks.peasant.benefits.4', 'ranks:ranks.peasant.benefits.5', 'ranks:ranks.peasant.benefits.6', 'ranks:ranks.peasant.benefits.7'], placeholders: {rank: Крестьянин}}
+        - {slot: 11, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:ranks.citizen.benefits.1', 'ranks:ranks.citizen.benefits.2', 'ranks:ranks.citizen.benefits.9', 'ranks:ranks.citizen.benefits.3', 'ranks:ranks.citizen.benefits.4', 'ranks:ranks.citizen.benefits.5', 'ranks:ranks.citizen.benefits.6', 'ranks:ranks.citizen.benefits.7'], placeholders: {rank: Горожанин}}
+        - {slot: 12, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.artisan.benefits.1', 'ranks:ranks.artisan.benefits.2', 'ranks:ranks.artisan.benefits.10', 'ranks:ranks.artisan.benefits.3', 'ranks:ranks.artisan.benefits.4', 'ranks:ranks.artisan.benefits.5', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.artisan.benefits.6', 'ranks:ranks.artisan.benefits.7', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.artisan.benefits.8'], placeholders: {rank: Ремесленник}}
+        - {slot: 13, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.knight.benefits.1', 'ranks:ranks.knight.benefits.2', 'ranks:ranks.knight.benefits.11', 'ranks:ranks.knight.benefits.3', 'ranks:ranks.knight.benefits.4', 'ranks:ranks.knight.benefits.5', 'ranks:ranks.knight.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.knight.benefits.7', 'ranks:ranks.knight.benefits.8', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.knight.benefits.9'], placeholders: {rank: Рыцарь}}
+        - {slot: 14, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.baron.benefits.1', 'ranks:ranks.baron.benefits.2', 'ranks:ranks.baron.benefits.13', 'ranks:ranks.baron.benefits.3', 'ranks:ranks.baron.benefits.4', 'ranks:ranks.baron.benefits.5', 'ranks:ranks.baron.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.baron.benefits.7', 'ranks:ranks.baron.benefits.8', 'ranks:ranks.baron.benefits.9', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.baron.benefits.10', 'ranks:ranks.baron.benefits.11'], placeholders: {rank: Барон}}
+        - {slot: 15, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.count.benefits.1', 'ranks:ranks.count.benefits.2', 'ranks:ranks.count.benefits.15', 'ranks:ranks.count.benefits.3', 'ranks:ranks.count.benefits.4', 'ranks:ranks.count.benefits.5', 'ranks:ranks.count.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.count.benefits.7', 'ranks:ranks.count.benefits.8', 'ranks:ranks.count.benefits.9', 'ranks:ranks.count.benefits.10', 'ranks:ranks.count.benefits.11', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.count.benefits.12', 'ranks:ranks.count.benefits.13'], placeholders: {rank: Граф}}
+        - {slot: 16, material: LIME_STAINED_GLASS_PANE, name: 'ranks:gui.rank.completed.name', lore: ['ranks:gui.rank.completed.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.prince.benefits.1', 'ranks:ranks.prince.benefits.2', 'ranks:ranks.prince.benefits.16', 'ranks:ranks.prince.benefits.3', 'ranks:ranks.prince.benefits.4', 'ranks:ranks.prince.benefits.5', 'ranks:ranks.prince.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.prince.benefits.7', 'ranks:ranks.prince.benefits.8', 'ranks:ranks.prince.benefits.9', 'ranks:ranks.prince.benefits.10', 'ranks:ranks.prince.benefits.11', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.prince.benefits.12', 'ranks:ranks.prince.benefits.13', 'ranks:ranks.prince.benefits.14'], placeholders: {rank: Князь}}
+        - {slot: 17, material: ORANGE_STAINED_GLASS_PANE, name: 'ranks:gui.rank.current.name', lore: ['ranks:gui.rank.current.lore', 'ranks:gui.rank.sections.limits', 'ranks:ranks.caesar.benefits.1', 'ranks:ranks.caesar.benefits.2', 'ranks:ranks.caesar.benefits.16', 'ranks:ranks.caesar.benefits.3', 'ranks:ranks.caesar.benefits.4', 'ranks:ranks.caesar.benefits.5', 'ranks:ranks.caesar.benefits.6', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.features', 'ranks:ranks.caesar.benefits.7', 'ranks:ranks.caesar.benefits.8', 'ranks:ranks.caesar.benefits.9', 'ranks:ranks.caesar.benefits.10', 'ranks:ranks.caesar.benefits.11', 'ranks:gui.rank.sections.spacer', 'ranks:gui.rank.sections.commands-and-rewards', 'ranks:ranks.caesar.benefits.12', 'ranks:ranks.caesar.benefits.13', 'ranks:ranks.caesar.benefits.14'], placeholders: {rank: Кесарь}}
+        - *passport_quests
         - *passport_perks
-        - *passport_weekly
-        - {slot: 40, material: NETHER_STAR, name: ranks:gui.promotion.top.name, lore: ranks:gui.promotion.top.lore}
-    - id: rank-overview-feedback-blocked
-      title: ranks:gui.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - *passport_profile
-        - *rank_9
-        - *rank_10
-        - *rank_11
-        - *rank_12
-        - *rank_13
-        - *rank_14
-        - *rank_15
-        - *rank_16
-        - *rank_17
-        - *passport_contracts
-        - *passport_paths
-        - *passport_perks
-        - *passport_weekly
-        - {slot: 40, material: RED_STAINED_GLASS_PANE, name: ranks:gui.promotion.feedback.blocked.name, lore: ranks:gui.promotion.feedback.blocked.lore, placeholders: {rank: Ремесленник}}
+        - {slot: 40, material: MAP, name: 'ranks:gui.promotion.top.name', lore: ['ranks:gui.rank.sections.spacer', 'ranks:dialogs.purchase.top']}
     - id: rank-overview-loading
       title: ranks:gui.title
       rows: 5
       filler: GRAY_STAINED_GLASS_PANE
       background-item: arc:background
       items:
-        - {slot: 40, material: ORANGE_STAINED_GLASS_PANE, name: ranks:gui.state.loading.name, lore: ranks:gui.state.loading.lore}
+        - {slot: 40, material: CLOCK, name: ranks:gui.state.loading.name, lore: ranks:gui.state.loading.lore}
     - id: rank-overview-error
       title: ranks:gui.title
       rows: 5
@@ -525,62 +343,6 @@ surfaces:
       background-item: arc:background
       items:
         - {slot: 40, material: RED_STAINED_GLASS_PANE, name: ranks:gui.state.rank-unknown.name, lore: ranks:gui.state.rank-unknown.lore}
-
-    - id: rank-paths-current
-      title: ranks:gui.paths.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - *passport_profile
-        - &path_19 {slot: 19, material: WHEAT, name: ranks:gui.path.selected.name, lore: ranks:gui.path.selected.lore, placeholders: {path: Земледелие, summary: Урожай и забота о хозяйстве, source-1: '• Полностью созревший урожай', source-2: '• Разведение животных', source-3: '• Удачная рыбалка', value: '8 420', goal: '10 000', mastery: II}}
-        - &path_20 {slot: 20, material: BLAST_FURNACE, name: ranks:gui.path.complete.name, lore: ranks:gui.path.complete.lore, placeholders: {path: Промышленность, summary: Переработка и производство, source-1: '• Создание предметов и продукция из печей', source-2: '• Зачарование предметов', source-3: '• Кузнечные работы', value: '2 300', goal: '2 000', mastery: I}}
-        - &path_21 {slot: 21, material: EMERALD, name: ranks:gui.path.unavailable.name, lore: ranks:gui.path.unavailable.lore, placeholders: {path: Торговля, summary: Оборот и крепкая экономика, source-1: '• Завершённые сделки аукциона — основной способ', source-2: '• Торговля с жителями', source-3: '• Рекорд баланса — альтернативный результат', value: '0', goal: '500 000', mastery: Без ступени}}
-        - &path_guide {slot: 22, material: MAP, name: ranks:gui.passport.guide.name, lore: ranks:gui.passport.guide.lore}
-        - &path_23 {slot: 23, material: COMPASS, name: ranks:gui.path.available.name, lore: ranks:gui.path.available.lore, placeholders: {path: Исследование, summary: 'Дороги, открытия и путешествия', source-1: '• Пройденное расстояние', source-2: '• Исследовательские достижения', source-3: '• Завершённые данжи EliteMobs', value: '42 300', goal: '75 000', mastery: I}}
-        - &path_24 {slot: 24, material: BRICKS, name: ranks:gui.path.available.name, lore: ranks:gui.path.available.lore, placeholders: {path: Строительство, summary: Создание и развитие поселений, source-1: '• Установленные строительные блоки', source-2: '• Размещённые картины и рамки', source-3: ' ', value: '9 100', goal: '15 000', mastery: Без ступени}}
-        - &path_25 {slot: 25, material: CAMPFIRE, name: ranks:gui.path.available.name, lore: ranks:gui.path.available.lore, placeholders: {path: Сообщество, summary: 'Общение, время рядом и общие дела', source-1: '• Активная игра рядом с другими игроками', source-2: '• Достижения, полученные вместе', source-3: '• Общайтесь в чате — +1, не чаще раза в минуту', value: '440', goal: '900', mastery: II}}
-        - &path_back {slot: 36, material: BLUE_STAINED_GLASS_PANE, itemsadder: 'arc:left_gray', name: ranks:gui.common.back.name, lore: ranks:gui.common.back.lore}
-    - id: rank-paths-loading
-      title: ranks:gui.paths.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - {slot: 22, material: ORANGE_STAINED_GLASS_PANE, name: ranks:gui.state.loading.name, lore: ranks:gui.state.loading.lore}
-        - *path_back
-    - id: rank-paths-error
-      title: ranks:gui.paths.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - {slot: 22, material: RED_STAINED_GLASS_PANE, name: ranks:gui.state.error.name, lore: ranks:gui.state.error.lore}
-        - *path_back
-    - id: rank-paths-rank-missing
-      title: ranks:gui.paths.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - {slot: 22, material: RED_STAINED_GLASS_PANE, name: ranks:gui.state.rank-missing.name, lore: ranks:gui.state.rank-missing.lore}
-        - *path_back
-    - id: rank-paths-rank-conflict
-      title: ranks:gui.paths.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - {slot: 22, material: RED_STAINED_GLASS_PANE, name: ranks:gui.state.rank-conflict.name, lore: ranks:gui.state.rank-conflict.lore}
-        - *path_back
-    - id: rank-paths-rank-unknown
-      title: ranks:gui.paths.title
-      rows: 5
-      filler: GRAY_STAINED_GLASS_PANE
-      background-item: arc:background
-      items:
-        - {slot: 22, material: RED_STAINED_GLASS_PANE, name: ranks:gui.state.rank-unknown.name, lore: ranks:gui.state.rank-unknown.lore}
-        - *path_back
 
     - id: weekly-kit-available
       title: ranks:gui.weekly-kit.title
@@ -807,7 +569,7 @@ surfaces:
       background-item: arc:background
       items:
         - {slot: 4, material: ENCHANTED_BOOK, name: ranks:gui.perks.overview.name, lore: ranks:gui.perks.overview.lore}
-        - {slot: 21, material: ENCHANTED_BOOK, name: ranks:gui.perks.slot.active.name, lore: ranks:gui.perks.slot.active.lore, placeholders: {slot: '1', perk: Бережный урожай, description: +10% прогресса земледелия, path: Земледелие}}
+        - {slot: 21, material: ENCHANTED_BOOK, name: 'ranks:gui.perks.slot.active.name', lore: 'ranks:gui.perks.slot.active.lore', placeholders: {slot: '1', perk: '<italic:false><bold><#9bd48d>Бережный урожай</color></bold>', description: '<italic:false><#fff0d8><bold>5%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы'}}
         - {slot: 23, material: BOOK, name: ranks:gui.perks.slot.empty.name, lore: ranks:gui.perks.slot.empty.lore, placeholders: {slot: '2'}}
         - &perk_slots_back {slot: 36, material: BLUE_STAINED_GLASS_PANE, itemsadder: 'arc:left_gray', name: ranks:gui.common.back.name, lore: ranks:gui.common.back.lore}
         - &perk_slots_refresh {slot: 44, material: CLOCK, name: ranks:gui.common.refresh.name, lore: ranks:gui.common.refresh.lore}
@@ -818,8 +580,8 @@ surfaces:
       background-item: arc:background
       items:
         - {slot: 4, material: ENCHANTED_BOOK, name: ranks:gui.perks.overview.name, lore: ranks:gui.perks.overview.lore}
-        - {slot: 21, material: ENCHANTED_BOOK, name: ranks:gui.perks.slot.active.name, lore: ranks:gui.perks.slot.active.lore, placeholders: {slot: '1', perk: Бережный урожай, description: +10% прогресса земледелия, path: Земледелие}}
-        - {slot: 23, material: ENCHANTED_BOOK, name: ranks:gui.perks.slot.active.name, lore: ranks:gui.perks.slot.active.lore, placeholders: {slot: '2', perk: Попутный ветер, description: +10% прогресса исследования, path: Исследование}}
+        - {slot: 21, material: ENCHANTED_BOOK, name: 'ranks:gui.perks.slot.active.name', lore: 'ranks:gui.perks.slot.active.lore', placeholders: {slot: '1', perk: '<italic:false><bold><#9bd48d>Бережный урожай</color></bold>', description: '<italic:false><#fff0d8><bold>5%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы'}}
+        - {slot: 23, material: ENCHANTED_BOOK, name: 'ranks:gui.perks.slot.active.name', lore: 'ranks:gui.perks.slot.active.lore', placeholders: {slot: '2', perk: '<italic:false><bold><#9bd48d>Попутный ветер</color></bold>', description: '<italic:false><#fff0d8><bold>−10%</bold></color> расхода сытости при беге, плавании и прыжках'}}
         - *perk_slots_back
         - *perk_slots_refresh
     - id: perks-slots-loading
@@ -848,30 +610,30 @@ surfaces:
       background-item: arc:background
       items:
         - &perk_select_status {slot: 4, material: ENCHANTED_BOOK, name: ranks:gui.perks.selection.name, lore: ranks:gui.perks.selection.lore, placeholders: {slot: '1'}}
-        - {slot: 9, material: WHEAT, name: ranks:gui.perks.path.name, lore: ranks:gui.perks.path.lore, placeholders: {path: Земледелие, source-1: '• Полностью созревший урожай', source-2: '• Разведение животных', source-3: '• Удачная рыбалка', mastery: II}}
-        - {slot: 10, material: ENCHANTED_BOOK, name: ranks:gui.perks.card.selected.name, lore: ranks:gui.perks.card.selected.lore, placeholders: {perk: Бережный урожай, description: +10% прогресса земледелия, path: Земледелие, mastery: I}}
-        - {slot: 11, material: BOOK, name: ranks:gui.perks.card.available.name, lore: ranks:gui.perks.card.available.lore, placeholders: {perk: Короткая борозда, description: Контракты земледелия короче на 15%, path: Земледелие, mastery: II}}
-        - {slot: 12, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Золотая жатва, description: +15% прогресса земледелия, path: Земледелие, mastery: III}}
-        - {slot: 14, material: FURNACE, name: ranks:gui.perks.path.name, lore: ranks:gui.perks.path.lore, placeholders: {path: Промышленность, source-1: '• Создание предметов и продукция из печей', source-2: '• Зачарование предметов', source-3: '• Кузнечные работы', mastery: I}}
-        - {slot: 15, material: BOOK, name: ranks:gui.perks.card.available.name, lore: ranks:gui.perks.card.available.lore, placeholders: {perk: Отлаженный процесс, description: +10% прогресса промышленности, path: Промышленность, mastery: I}}
-        - {slot: 16, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Точный заказ, description: Контракты промышленности короче на 15%, path: Промышленность, mastery: II}}
-        - {slot: 17, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Мастерская без простоя, description: +15% прогресса промышленности, path: Промышленность, mastery: III}}
-        - {slot: 18, material: EMERALD, name: ranks:gui.perks.path.name, lore: ranks:gui.perks.path.lore, placeholders: {path: Торговля, source-1: '• Завершённые сделки аукциона — основной способ', source-2: '• Торговля с жителями', source-3: '• Рекорд баланса — альтернативный результат', mastery: I}}
-        - {slot: 19, material: BOOK, name: ranks:gui.perks.card.available.name, lore: ranks:gui.perks.card.available.lore, placeholders: {perk: Выгодные условия, description: Контракты торговли короче на 10%, path: Торговля, mastery: I}}
-        - {slot: 20, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Доброе имя, description: +20% к награде контрактов торговли, path: Торговля, mastery: II}}
-        - {slot: 21, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Купеческая гильдия, description: +30% к награде контрактов торговли, path: Торговля, mastery: III}}
-        - {slot: 23, material: COMPASS, name: ranks:gui.perks.path.name, lore: ranks:gui.perks.path.lore, placeholders: {path: Исследование, source-1: '• Пройденное расстояние', source-2: '• Исследовательские достижения', source-3: '• Завершённые данжи EliteMobs', mastery: I}}
-        - {slot: 24, material: LIME_DYE, name: ranks:gui.perks.card.other.name, lore: ranks:gui.perks.card.other.lore, placeholders: {perk: Попутный ветер, description: +10% прогресса исследования, path: Исследование, mastery: I}}
-        - {slot: 25, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Верный маршрут, description: Контракты исследования короче на 15%, path: Исследование, mastery: II}}
-        - {slot: 26, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Зов горизонта, description: +15% прогресса исследования, path: Исследование, mastery: III}}
-        - {slot: 27, material: BRICKS, name: ranks:gui.perks.path.name, lore: ranks:gui.perks.path.lore, placeholders: {path: Строительство, source-1: '• Установленные строительные блоки', source-2: '• Размещённые картины и рамки', source-3: ' ', mastery: Без ступени}}
-        - {slot: 28, material: BOOK, name: ranks:gui.perks.card.available.name, lore: ranks:gui.perks.card.available.lore, placeholders: {perk: Уверенная рука, description: +10% прогресса строительства, path: Строительство, mastery: I}}
-        - {slot: 29, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Ясный чертёж, description: Контракты строительства короче на 15%, path: Строительство, mastery: II}}
-        - {slot: 30, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Великий замысел, description: +15% прогресса строительства, path: Строительство, mastery: III}}
-        - {slot: 32, material: CAMPFIRE, name: ranks:gui.perks.path.name, lore: ranks:gui.perks.path.lore, placeholders: {path: Сообщество, source-1: '• Активная игра рядом с другими игроками', source-2: '• Достижения, полученные вместе', source-3: ' ', mastery: II}}
-        - {slot: 33, material: BOOK, name: ranks:gui.perks.card.available.name, lore: ranks:gui.perks.card.available.lore, placeholders: {perk: Общее дело, description: +10% прогресса сообщества, path: Сообщество, mastery: I}}
-        - {slot: 34, material: BOOK, name: ranks:gui.perks.card.available.name, lore: ranks:gui.perks.card.available.lore, placeholders: {perk: Дружная смена, description: Контракты сообщества короче на 15%, path: Сообщество, mastery: II}}
-        - {slot: 35, material: GRAY_DYE, name: ranks:gui.perks.card.locked.name, lore: ranks:gui.perks.card.locked.lore, placeholders: {perk: Сердце общины, description: +15% прогресса сообщества, path: Сообщество, mastery: III}}
+        - {slot: 9, material: WHEAT, name: ranks:dialogs.perk-categories.farming}
+        - {slot: 10, material: ENCHANTED_BOOK, name: 'ranks:gui.perks.card.selected.name', lore: 'ranks:gui.perks.card.selected.lore', placeholders: {perk: '<italic:false><bold><#9bd48d>Бережный урожай</color></bold>', description: '<italic:false><#fff0d8><bold>5%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы', rank: Крестьянин}}
+        - {slot: 11, material: BOOK, name: 'ranks:gui.perks.card.available.name', lore: 'ranks:gui.perks.card.available.lore', placeholders: {perk: '<italic:false><bold><#86dcf1>Крепкая мотыга</color></bold>', description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа мотыги', rank: Горожанин}}
+        - {slot: 12, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#c4abff>Золотая жатва</color></bold>', description: '<italic:false><#fff0d8><bold>10%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы', rank: Ремесленник}}
+        - {slot: 14, material: FURNACE, name: ranks:dialogs.perk-categories.industry}
+        - {slot: 15, material: BOOK, name: 'ranks:gui.perks.card.available.name', lore: 'ranks:gui.perks.card.available.lore', placeholders: {perk: '<italic:false><bold><#9bd48d>Отлаженная кирка</color></bold>', description: '<italic:false><#fff0d8><bold>−10%</bold></color> износа кирки', rank: Крестьянин}}
+        - {slot: 16, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#86dcf1>Жаркая печь</color></bold>', description: '<italic:false><#fff0d8><bold>+15%</bold></color> к XP за переплавку', rank: Горожанин}}
+        - {slot: 17, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#c4abff>Мастерская без простоя</color></bold>', description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа кирки', rank: Ремесленник}}
+        - {slot: 18, material: EMERALD, name: ranks:dialogs.perk-categories.trade}
+        - {slot: 19, material: BOOK, name: 'ranks:gui.perks.card.available.name', lore: 'ranks:gui.perks.card.available.lore', placeholders: {perk: '<italic:false><bold><#9bd48d>Опытный торговец</color></bold>', description: '<italic:false><#fff0d8><bold>+15%</bold></color> к XP за торговлю с жителями', rank: Крестьянин}}
+        - {slot: 20, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#86dcf1>Лёгкий шаг</color></bold>', description: '<italic:false><#fff0d8><bold>−15%</bold></color> расхода сытости при беге, плавании и прыжках', rank: Горожанин}}
+        - {slot: 21, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#c4abff>Купеческая гильдия</color></bold>', description: '<italic:false><#fff0d8><bold>+30%</bold></color> к XP за торговлю с жителями', rank: Ремесленник}}
+        - {slot: 23, material: COMPASS, name: ranks:dialogs.perk-categories.exploration}
+        - {slot: 24, material: LIME_DYE, name: 'ranks:gui.perks.card.other.name', lore: 'ranks:gui.perks.card.other.lore', placeholders: {perk: '<italic:false><bold><#9bd48d>Попутный ветер</color></bold>', description: '<italic:false><#fff0d8><bold>−10%</bold></color> расхода сытости при беге, плавании и прыжках', rank: Крестьянин}}
+        - {slot: 25, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#86dcf1>Верная опора</color></bold>', description: '<italic:false><#fff0d8><bold>−20%</bold></color> урона от падения', rank: Горожанин}}
+        - {slot: 26, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#c4abff>Зов горизонта</color></bold>', description: '<italic:false><#fff0d8><bold>−20%</bold></color> расхода сытости при беге, плавании и прыжках', rank: Ремесленник}}
+        - {slot: 27, material: BRICKS, name: ranks:dialogs.perk-categories.building}
+        - {slot: 28, material: BOOK, name: 'ranks:gui.perks.card.available.name', lore: 'ranks:gui.perks.card.available.lore', placeholders: {perk: '<italic:false><bold><#9bd48d>Уверенная рука</color></bold>', description: '<italic:false><#fff0d8><bold>−10%</bold></color> износа топора и лопаты', rank: Крестьянин}}
+        - {slot: 29, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#86dcf1>Мягкая посадка</color></bold>', description: '<italic:false><#fff0d8><bold>−30%</bold></color> урона от падения', rank: Горожанин}}
+        - {slot: 30, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#c4abff>Великий замысел</color></bold>', description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа топора и лопаты', rank: Ремесленник}}
+        - {slot: 32, material: CAMPFIRE, name: ranks:dialogs.perk-categories.community}
+        - {slot: 33, material: BOOK, name: 'ranks:gui.perks.card.available.name', lore: 'ranks:gui.perks.card.available.lore', placeholders: {perk: '<italic:false><bold><#9bd48d>Общее дело</color></bold>', description: '<italic:false><#fff0d8><bold>+5%</bold></color> к XP в радиусе 16 блоков от игрока: добыча, мобы, рыбалка, разведение, плавка или торговля; без бутылок, точила и XP после смерти игрока', rank: Крестьянин}}
+        - {slot: 34, material: BOOK, name: 'ranks:gui.perks.card.available.name', lore: 'ranks:gui.perks.card.available.lore', placeholders: {perk: '<italic:false><bold><#86dcf1>Защита товарищей</color></bold>', description: '<italic:false><#fff0d8><bold>−10%</bold></color> урона от враждебных мобов, если другой игрок в 16 блоках', rank: Горожанин}}
+        - {slot: 35, material: GRAY_DYE, name: 'ranks:gui.perks.card.locked.name', lore: 'ranks:gui.perks.card.locked.lore', placeholders: {perk: '<italic:false><bold><#c4abff>Сердце общины</color></bold>', description: '<italic:false><#fff0d8><bold>+10%</bold></color> к XP в радиусе 16 блоков от игрока: добыча, мобы, рыбалка, разведение, плавка или торговля; без бутылок, точила и XP после смерти игрока', rank: Ремесленник}}
         - *common_back
         - *common_refresh
     - id: perks-select-running
@@ -962,23 +724,20 @@ surfaces:
       include:
         - dialog-table.*
         - dialogs.overview.*
+        - dialogs.purchase.*
+        - dialogs.perk-categories.*
+        - dialogs.perks.*
+        - rank-trials.*
         - daily.*
         - daily-dialog.*
         - duration.*
         - features.*
         - ranks.*
         - paths.*
-        - mastery.*
         - perks.*
         - gui.passport.*
         - gui.profile.*
         - gui.rank.*
-        - gui.promotion.ready.*
-        - gui.promotion.blocked.*
-        - gui.recommendation.active
-        - gui.recommendation.path
-        - gui.recommendation.ready
-        - gui.recommendation.top
         - gui.contracts.actions.*
         - gui.contracts.rewards.items.*
         - gui.analytics.recommendation.*

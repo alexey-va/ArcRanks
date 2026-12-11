@@ -1,22 +1,28 @@
 prefix: '<#f4bd6a>Ранги</color> <#8c8c8c>•</color>'
 placeholders:
-  next-rank-progress-compact: '<minutes-current>/<minutes-required> мин · пути <paths-completed>/<paths-required>'
+  next-rank-progress-compact: '<minutes-current>/<minutes-required> мин · <price><white>💰</white>'
 chat:
   heading: '<#ffd66a>Ранги RusCrafting</color>'
   quest-completed: '<#4ade80>Задание выполнено!</color>'
   commands:
-    focus:
-      selected: '<#ffd66a>Фокус: <path>.</color><newline>Подсказки и задания учитывают этот путь.<newline>Остальные пути тоже развиваются.'
     promotion:
       success: '<#ffd66a>Новый ранг — <rank>!</color><newline>Новые возможности — в меню /rank.'
     contracts:
-      accepted: '<#ffd66a>Контракт принят: <path>.</color><newline>Цель — набрать <target> очков.<newline>Условия и награды: /rank → Контракты.'
+      accepted: '<#ffd66a>Контракт принят: <path>.</color><newline>Цель — набрать <target> очков.<newline>Условия и награды: /rank legacy-contracts.'
   reminders:
     rank:
-      ready: '<#4ade80>Доступен ранг «<next-rank>».</color><newline>Получите его в меню <#ffd66a><action></color>.'
+      ready: '<#4ade80>Вы выполнили условия для «<next-rank>».</color><newline>Стоимость и оплата в <#ffd66a><action></color>.'
+rank-trials:
+  harvest_count: 'Сбор урожая'
+  delivery_count: 'Заказы у NPC'
+  enchant_count: 'Зачарования'
+  dungeon_count: 'Подземелья'
+  fish_count: 'Пойманная рыба'
+  quest_count: 'Личные квесты'
+  weekly_quest_count: 'Недельные квесты'
 features:
   contracts: 'Контракты'
-  perks: 'Усиления путей'
+  perks: 'Перки рангов'
   weekly-kits: 'Еженедельные наборы'
 commands:
   quest-admin:
@@ -26,7 +32,7 @@ commands:
       <#fff0d8>/rank admin quests assign \<игрок> — выдать сегодняшний набор, если его нет</color>
       <#fff0d8>/rank admin quests replace \<игрок> \<номер или ID> — заменить с обычным дневным лимитом</color>
       <#fff0d8>/rank admin quests reset \<игрок> \<номер, ID или all> — обнулить незавершённый прогресс</color>
-      <#a8d8ff>Сброс сохраняет завершённые задания, выплаты, историю событий и постоянные пути.</color>
+      <#a8d8ff>Сброс сохраняет завершённые задания, выплаты, историю событий и прогресс ранга.</color>
     offline: '<prefix> <#ff9f0f>Укажите точный ник игрока на этом сервере.</color>'
     unassigned: '<prefix> <#a8d8ff>Сегодняшнего набора нет. Используйте assign.</color>'
     unknown: '<prefix> <#ff9f0f>Такого задания в сегодняшнем наборе нет. Номера и ID: inspect.</color>'
@@ -36,11 +42,10 @@ commands:
     result: '<prefix> <#f4bd6a>АДМИН · <player> · <action>:</color> <#fff0d8><result></color>'
   help: |-
     <prefix> <#fff0d8>/rank</color> <#8c8c8c>— ранги и развитие</color>
-    <#22d3ee>/quests</color> <#8c8c8c>— ежедневные задания и бонусы к путям ранга</color>
+    <#22d3ee>/quests</color> <#8c8c8c>— личные задания и награды</color>
     <#f4bd6a>/rank chest</color> <#8c8c8c>— открыть меню с предметами</color>
     <#f4bd6a>/rank why</color> <#8c8c8c>— что осталось до следующего ранга</color>
     <#f4bd6a>/rank benefits</color> <#8c8c8c>— текущие и будущие усиления</color>
-    <#f4bd6a>/rank focus [путь]</color> <#8c8c8c>— выбрать любимый путь</color>
     <#f4bd6a>/rank contracts</color> <#8c8c8c>— ежедневные задания</color>
     <#f4bd6a>/rank legacy-contracts</color> <#8c8c8c>— награда по старому принятому контракту</color>
     <#f4bd6a>/rank perks</color> <#8c8c8c>— выбрать два пассивных усиления</color>
@@ -66,29 +71,17 @@ commands:
       <#8c8c8c>Обратитесь к администратору.</color>
     unknown: '<prefix> <#c42323>Не удалось обновить ранг.</color> <#8c8c8c>Попробуйте позже.</color>'
   why:
-    ready: '<prefix> <#2bba43>Всё готово.</color> <#fff0d8>Можно повышаться до «<rank>».</color>'
-    core: '<prefix> <#fff0d8>До «<rank>»:</color> <#f4bd6a>ещё <remaining> активной игры.</color>'
-    paths: |-
-      <prefix> <#fff0d8>До «<rank>»:</color> <#f4bd6a>закройте ещё <remaining> путей развития.</color>
-      <#8c8c8c>Ближайший — <path>.</color>
-    unavailable: |-
-      <prefix> <#ff9f0f>Доступно <available> путей из нужных <required>.</color>
-      <#8c8c8c>Прогресс сохранится.</color>
-      <#8c8c8c>Администраторы уже видят проблему.</color>
-    top: |-
-      <prefix> <#f4bd6a>У вас высший постоянный ранг.</color>
-      <#fff0d8>Продолжайте развивать пути и открывать их усиления.</color>
+    ready: '<#4ade80>Можно получить «<rank>» за <price><white>💰</white>.</color><newline>Подтвердите оплату в /rankup.'
+    core: '<prefix> До «<rank>» ещё <remaining> активной игры.<newline>Повышение стоит <price><white>💰</white>.'
+    early: '<prefix> «<rank>» за <price><white>💰</white> через <remaining> игры.<newline>Или с <early> и одной целью из /rank.'
+    goal: '<prefix> «<rank>» за <price><white>💰</white> через <remaining> игры.<newline>Или раньше · <goal> — ещё <count>.'
+    funds: '<prefix> «<rank>» стоит <price><white>💰</white>.<newline>У вас <balance><white>💰</white>.'
+    paid: '<prefix> «<rank>» уже оплачен.<newline>Завершите повышение в /rankup.'
+    checking: '<prefix> Проверяем платёж за «<rank>».<newline>Повторная оплата заблокирована.'
+    no-wallet: '<prefix> Не удалось проверить баланс.<newline>«<rank>» стоит <price><white>💰</white>. Попробуйте позже.'
+    top: '<prefix> <#f4bd6a>У вас высший постоянный ранг.</color>'
   benefits:
     header: '<prefix> <#fff0d8>Усиления ранга «<rank>»:</color>'
-  focus:
-    selected: |-
-      <prefix> <#2bba43>Фокус: <path>.</color>
-      <#8c8c8c>Он меняет только подсказки и подбор ежедневных заданий.</color>
-      <#8c8c8c>Другие пути продолжают расти с обычной скоростью.</color>
-    unknown: |-
-      <prefix> <#ff9f0f>Неизвестный путь.</color>
-      <#8c8c8c>farming, industry, trade</color>
-      <#8c8c8c>exploration, building, community</color>
   contracts:
     accepted: |-
       <prefix> <#2bba43>Контракт принят: <path>.</color>
@@ -97,16 +90,16 @@ commands:
       <#fff0d8>  <action-first></color>
       <#fff0d8>  <action-second></color>
       <#fff0d8>  <action-third></color>
-      <#f4bd6a>Награда:</color> <#2bba43>+<reward> к пути, <money> монет, <tokens> жет.</color>
+      <#f4bd6a>Награда:</color> <#2bba43><money> монет, <tokens> жет.</color>
       <#f4bd6a>Предмет:</color> <#2bba43><item-amount> × <item>.</color>
-      <#8c8c8c>После выполнения откройте </color><#f4bd6a>/rank → «Контракты»</color><#8c8c8c>.</color>
+      <#8c8c8c>После выполнения откройте </color><#f4bd6a>/rank legacy-contracts</color><#8c8c8c>.</color>
       <#8c8c8c>Заберите готовую награду.</color>
     already-active: '<prefix> <#ff9f0f>Сначала завершите активный контракт.</color>'
     offer-unavailable: '<prefix> <#ff9f0f>Предложение уже изменилось.</color> <#8c8c8c>Обновите экран.</color>'
     cycle-complete: '<prefix> <#2bba43>Все контракты этой недели завершены.</color>'
     claimed: |-
       <prefix> <#2bba43>Контракт выполнен. Награда получена:</color>
-      <#fff0d8>+<reward> к пути, <money> монет, <tokens> жет. и <item-amount> × <item>.</color>
+      <#fff0d8><money> монет, <tokens> жет. и <item-amount> × <item>.</color>
     delivery-pending: |-
       <prefix> <#ff9f0f>Контракт закрыт, награда сохранена.</color>
       <#8c8c8c>Выдача повторится автоматически.</color>
@@ -134,7 +127,7 @@ commands:
     not-selected: '<prefix> <#8c8c8c>Усиление «<perk>» уже выключено.</color>'
     locked: |-
       <prefix> <#ff9f0f>Усиление «<perk>» пока закрыто.</color>
-      <#8c8c8c>Оно откроется, когда вы повысите ступень этого пути.</color>
+      <#8c8c8c>Нужный ранг указан в меню /perks.</color>
     full: |-
       <prefix> <#ff9f0f>Обе ячейки усилений заняты.</color>
       <#8c8c8c>Сначала выключите одно из них.</color>
@@ -221,14 +214,6 @@ commands:
     effects-all: '<prefix> <#2bba43>Запущен показ всех сцен: <count>.</color>'
     effects-invalid: '<prefix> <#ff9f0f>Неизвестная сцена. Список: /rank admin effects list</color>'
     effects-help: '<prefix> <#fff0d8>/rank admin effects list|play &lt;scene&gt;|all</color>'
-mastery:
-  none: 'Без ступени'
-  i: 'I'
-  ii: 'II'
-  iii: 'III'
-  iv: 'IV'
-  v: 'V'
-  vi: 'VI'
 duration:
   minutes: '<minutes> мин.'
   hours: '<hours> ч.'
@@ -253,70 +238,67 @@ dialogs:
     error: |-
       <#e8dfd2>Не удалось получить актуальные данные о рангах.</color>
       <#e8dfd2>Ваш прогресс не потерян. Попробуйте ещё раз через несколько секунд.</color>
-  root:
-    title: '<#c4abff><bold>Ранги и развитие</bold></color>'
-    intro: |-
-      <#e8dfd2>Ранг показывает ваш постоянный прогресс на сервере.</color>
-      <#e8dfd2>Чтобы повыситься, накопите активное время и выполните нужное число целей в любых путях развития. Выполненные требования не сгорают.</color>
-    status: |-
-      <#f4bd6a><bold>Сейчас</bold></color>
-      <#e8dfd2>Ранг:</color> <#9bd48d><rank></color>
-      <#e8dfd2>Фокус:</color> <#d7b486><focus></color>
-      <#e8dfd2>Фокус меняет только подсказки и подбор ежедневных заданий. Все шесть путей продолжают получать прогресс.</color>
-    next: |-
-      <#f4bd6a><bold>Следующая цель — <next></bold></color>
-      <#e8dfd2><recommendation></color>
-      <#e8dfd2>Откройте «Пути развития», чтобы увидеть точные числа и действия для каждого пути.</color>
-    top: |-
-      <#9bd48d><bold>Высший постоянный ранг уже получен.</bold></color>
-      <#e8dfd2>Пути развития, задания и усиления остаются доступны.</color>
-    paths: '<#c4abff>Пути развития ›</color>'
-    benefits: '<#c4abff>Ранги и привилегии ›</color>'
-    contracts: '<#ffb277>Личные контракты ›</color>'
-    perks: '<#c4abff>Усиления путей ›</color>'
-    weekly-kit: '<#c4abff>Недельный набор ›</color>'
-    promote: '<#9bd48d><bold>Повысить ранг</bold></color>'
-    promote-tooltip: '<#e8dfd2>Все условия выполнены. Нажмите, чтобы получить следующий постоянный ранг.</color>'
-    promoting: '<#e8dfd2>Проверяю условия и выдаю следующий постоянный ранг…</color>'
+  purchase:
+    title: '<#c4abff>Ранги</color>'
+    current: '<#c4abff>Ваш ранг</color>'
+    next: '<#c4abff>Следующий ранг</color>'
+    played: '<#e8dfd2>Стаж без AFK</color>'
+    price: '<#e8dfd2>Разовая цена</color>'
+    balance: '<#e8dfd2>Ваш баланс</color>'
+    shortfall: '<#ffb277>Не хватает</color>'
+    unknown: '<#ffb277>Недоступен</color>'
+    money: '<#f4d87a><amount></color><white>💰</white>'
+    full: '<#e8dfd2>По стажу, без заданий</color>'
+    early: '<#f4bd6a>Досрочно с <time> · любое одно условие</color>'
+    progress: '<#e8dfd2><current> / <required></color>'
+    complete: '<#9bd48d>✔ <current> / <required></color>'
+    ready: '<#9bd48d>Условия выполнены. Ранг можно купить.</color>'
+    incomplete: '<#e8dfd2>Условия повышения пока не выполнены.</color>'
+    top: '<#9bd48d>Вы достигли высшего ранга.</color>'
+    denied: '<#e8dfd2>У вас нет права на покупку рангов.</color>'
+    shadow: '<#e8dfd2>На этом сервере покупка рангов отключена.</color>'
+    unavailable: '<#ffb277>Баланс недоступен. Попробуйте позже.</color>'
+    insufficient: '<#ffb277>Для покупки пока не хватает монет.</color>'
+    open: '<#c4abff>Купить ранг ›</color>'
+    review: '<#e8dfd2>Проверить ранг и сумму перед оплатой.</color>'
+    confirm-title: '<#c4abff>Покупка ранга</color>'
+    confirm-note: '<#e8dfd2>Ранг останется у вас навсегда. Оплата однократная.</color>'
+    confirm: '<#9bd48d>Заплатить <price></color>'
+    cancel: '<#ffffff>Отмена</color>'
+    working: '<#e8dfd2>Оформляем повышение…</color>'
+    stale: '<#ffb277>Ранг или цена изменились. Откройте свежие условия покупки.</color>'
+    uncertain: '<#ffb277>Платёж на проверке. Обратитесь к администрации.</color>'
+    paid: '<#9bd48d>Получен ранг «<rank>». Списано <price>.</color>'
+    returned: '<#ffffff>Открыть ранги ›</color>'
+    lore-row: '<label><#b8b8b8> · </color><value>'
+    chest-review: '<#9bd48d>[▶] ЛКМ</color> <#b8b8b8>— проверить покупку</color>'
+    chest-details: '<#f4bd6a>Условия повышения</color>'
+    required-rank: '<#e8dfd2>Открывается с ранга</color>'
+    rank-unlisted: '<#e8dfd2>Вне каталога рангов</color>'
+    slot-label: '<#e8dfd2>Ячейка <slot></color>'
+    payment: '<#e8dfd2>Оплата</color>'
+    recorded: '<#9bd48d>Уже подтверждена</color>'
+    checking: '<#e8dfd2>На проверке</color>'
+    finish-open: '<#e8dfd2>Завершить выдачу ›</color>'
+    finish: '<#9bd48d>Получить ранг</color>'
+    finish-note: '<#e8dfd2>Оплата подтверждена. Вы можете получить ранг.</color>'
+    chest-buy: '<italic:false><#9bd48d>Купить ранг «<rank>»</color>'
+    chest-next: '<italic:false><#f4bd6a>Следующий ранг · <rank></color>'
+    chest-finish: '<italic:false><#9bd48d>[▶] ЛКМ — завершить выдачу</color>'
+  perk-categories:
+    farming: '<#9bd48d>Хозяйство</color>'
+    industry: '<#85dfc4>Шахта и кузница</color>'
+    trade: '<#f4d87a>Торговля</color>'
+    exploration: '<#86dcf1>Путешествия</color>'
+    building: '<#ffb277>Строительство</color>'
+    community: '<#f3a2c9>Игра вместе</color>'
   overview:
-    top-summary: '<#9bd48d>Высший ранг получен. Пути продолжают развиваться.</color>'
-    paths-unavailable: '<#ffb277>Доступно путей: <available> из <required> нужных. Ожидайте восстановления.</color>'
-    remaining-time: '<#e8dfd2>Ещё <remaining> без AFK.</color>'
-    ready-heading: '<#9bd48d><bold>Доступно повышение: <next></bold></color>'
-    current-heading: '<#c4abff><bold>Текущий ранг</bold></color>'
-    progression-heading: '<#9bd48d><bold>Повышение ранга</bold></color>'
-    requirements-heading: '<#f4bd6a><bold>Для повышения до «<next>»</bold></color>'
-    required-paths: '<#92bed8>Цели любых путей</color>'
-    time-progress: '<current> <#e8dfd2>/</color> <required>'
-    ready-no-permission: '<#e8dfd2>Условия выполнены. Повышение сейчас недоступно.</color>'
-    daily-heading: '<#ffb277><bold>Личные задания</bold></color>'
-    quests-optional: '<#e8dfd2>Для ранга необязательны. Награда указана у каждой цели.</color>'
-    quests-label: '<#92bed8>Личные задания</color>'
     quests-progress: '<#4ade80><done> / <total> выполнено</color>'
     quests-unloaded: '<#e8dfd2>Откройте список заданий</color>'
-    quests-purpose: '<#e8dfd2>Ежедневные и недельные цели с наградами и развитием путей.</color>'
-    title: <#c4abff><bold>Ранги и развитие</bold></color>
-    intro: <#e8dfd2>Развивайте любимые занятия и открывайте возможности рангов.</color>
-    status: '<#c4abff><bold><rank></bold></color> <#e8dfd2>·</color> <#86dcf1><focus></color>
-
-      <#e8dfd2>Цели путей: <#9bd48d><completed>/<required></color>'
-    next: '<#c4abff>Следующий ранг: <next></color>
-
-      <#e8dfd2><recommendation></color>'
-    top: '<#9bd48d>Высший ранг получен.</color>
-
-      <#e8dfd2>Продолжайте пути и ежедневные задания.</color>'
-    paths: <#c4abff>Пути развития ›</color>
+    quests-purpose: '<#e8dfd2>Личные задания приносят отдельные награды.</color>'
     benefits: <#c4abff>Ранги и привилегии ›</color>
-    contracts: <#ffb277>Личные контракты ›</color>
-    perks: <#c4abff>Усиления путей ›</color>
-    weekly-kit: <#c4abff>Недельный набор ›</color>
-    promote: <#9bd48d><bold>Повысить ранг</bold></color>
-    promote-tooltip: <#e8dfd2>Все условия выполнены. Нажмите, чтобы получить следующий постоянный ранг.</color>
-    promoting: <#e8dfd2>Проверяю условия и выдаю следующий постоянный ранг…</color>
+    perks: '<#c4abff>Усиления ›</color>'
     quests: <#ffb277>Личные задания ›</color>
-    chest: <#ffffff>Меню в сундуке ›</color>
-    chest-tooltip: <#e8dfd2>Открыть привычное меню рангов с предметами.</color>
   benefits:
     title: '<#c4abff><bold>Ранги и привилегии</bold></color>'
     intro: |-
@@ -335,90 +317,6 @@ dialogs:
       <#f4bd6a><bold><rank></bold></color> <#e8dfd2>— <state></color>
       <#e8dfd2>Что даёт этот ранг:</color>
     all: '<#ffffff>‹ Назад</color>'
-  paths:
-    progress-heading: '<#92bed8>Прогресс пути</color>'
-    rank-goal-heading: '<#f4bd6a>Цель следующего ранга</color>'
-    mastery-heading: '<#c4abff>Мастерство пути</color>'
-    state-top: '<#4ade80>Все ранги открыты; путь продолжает расти</color>'
-    next-mastery: '<#92bed8>Следующая ступень</color>'
-    mastery-complete: '<#4ade80>Все ступени открыты</color>'
-    mastery-next: '<#c4abff>Ступень <mastery></color><#e8dfd2>: ещё <remaining> очков · порог <target><newline>Активная игра: ещё до <hours> ч. · нужно всего <required-hours> ч.</color>'
-    mastery-next-trade: '<#c4abff>Ступень <mastery></color><#e8dfd2>: ещё <remaining> очков торгового оборота · порог <target><newline>Активная игра: ещё до <hours> ч. · нужно всего <required-hours> ч.</color>'
-    progress-short: '<#f4bd6a>○ <current> / <target></color>'
-    progress-complete: '<#9bd48d>✔ Готово · <current> / <target></color>'
-    progress-top: '<#22d3ee><current></color> <#e8dfd2>очков</color>'
-    progress-unavailable: '<#e8dfd2>Учёт недоступен</color>'
-    perk-description: '<#e8dfd2><description></color><newline><#c4abff>Ступень <mastery></color> <#e8dfd2>·</color> <state>'
-    perks-disabled: '<#e8dfd2>усиления отключены</color>'
-    title: '<#c4abff><bold>Пути развития</bold></color>'
-    intro: |-
-      <#e8dfd2>Для следующего ранга не нужно закрывать все шесть путей.</color>
-      <#e8dfd2>✔ — цель выполнена, ○ — ещё нет. Числа: очки / цель ранга.</color>
-    status: |-
-      <#f4bd6a><bold>До следующего ранга</bold></color>
-      <#e8dfd2>Выполнено путей:</color> <#9bd48d><completed></color><#e8dfd2>/</color><#e8dfd2><required></color>
-      <#e8dfd2>Текущий фокус:</color> <#d7b486><focus></color>
-    marker-focus: '<#f4bd6a>★</color>'
-    marker-progress: '<#f4bd6a>○</color>'
-    marker-complete: '<#9bd48d>✔</color>'
-    marker-unavailable: '<#ffffff>[Недоступно]</color>'
-    detail: |-
-      <#f4bd6a><bold>О пути</bold></color>
-      <#f4bd6a><bold><path></bold></color> <#e8dfd2>— <summary></color>
-      <#e8dfd2><details></color>
-    actions: '<#f4bd6a><bold>Что делать</bold></color>'
-    progress: |-
-      <#f4bd6a><bold>Ваш прогресс</bold></color>
-      <#9bd48d><bar></color>
-      <#e8dfd2>Сейчас:</color> <#d7b486><current></color> <#e8dfd2>/</color> <#e8dfd2><target></color> <#e8dfd2>цель (<percent>%)</color>
-      <#e8dfd2>Ступень пути:</color> <#d7b486><mastery></color> <#e8dfd2>·</color> <#e8dfd2>Состояние:</color> <state>
-    focus-explanation: |-
-      <#f4bd6a><bold>Что такое фокус</bold></color>
-      <#e8dfd2>Фокус не ускоряет и не останавливает прогресс. Он говорит меню, какой путь показывать первым в подсказках, и повышает шанс получить задание по этому пути.</color>
-    select-focus: '<#9bd48d>Выбрать как фокус</color>'
-    select-focus-tooltip: '<#e8dfd2>Подсказки и подбор ежедневных заданий будут чаще вести к этому пути. Остальные пути продолжат расти.</color>'
-    all: '<#ffffff>‹ Назад</color>'
-    saving: '<#e8dfd2>Сохраняю новый фокус и перечитываю ваш прогресс…</color>'
-    state-unavailable: '<#ffad52>источник прогресса сейчас недоступен</color>'
-    state-focus: '<#f4bd6a>выбран как фокус</color>'
-    state-complete: '<#9bd48d>условие следующего ранга выполнено</color>'
-    state-progress: '<#e8dfd2>условие ещё выполняется</color>'
-  contracts:
-    title: '<#ffb277><bold>Личные контракты</bold></color>'
-    intro: |-
-      <#e8dfd2>Контракт — это конкретное задание на неделю с отдельной наградой.</color>
-      <#e8dfd2>Сначала выберите одно предложение. Затем выполните перечисленные действия, вернитесь сюда и заберите награду. Одновременно активен только один контракт.</color>
-    status: |-
-      <#f4bd6a><bold>Недельный цикл: <period></bold></color>
-      <#e8dfd2>Получено отметок:</color> <#9bd48d><stamps></color><#e8dfd2>/3</color>
-      <#e8dfd2>Каждая полученная награда даёт одну отметку. Три отметки означают, что все контракты недели завершены. Осталось: <remaining>.</color>
-    offer: |-
-      <#f4bd6a><bold>Предложение <number>: <path></bold></color>
-      <#e8dfd2>Ваша задача:</color> набрать <#d7b486><target> очков</color> этого пути после принятия контракта.
-      <#e8dfd2>Награда:</color> <#9bd48d>+<reward> к пути, <money> монет, <tokens> жет. и <item-amount> × <item></color>
-    active: |-
-      <#f4bd6a><bold>Активный контракт: <path></bold></color>
-      <#e8dfd2>Нужно:</color> <#d7b486><target></color> <#e8dfd2>·</color> <#e8dfd2>сделано:</color> <#9bd48d><current></color> <#e8dfd2>·</color> <#e8dfd2>осталось:</color> <#f4bd6a><remaining></color>
-      <#9bd48d><bar></color>
-      <#e8dfd2>После выполнения нажмите «Забрать награду».</color>
-      <#e8dfd2>Награда:</color> <#9bd48d>+<reward> к пути, <money> монет, <tokens> жет. и <item-amount> × <item></color>
-    active-ready: |-
-      <#9bd48d><bold>Контракт выполнен: <path></bold></color>
-      <#e8dfd2>Цель <target> достигнута. Награда ещё не выдана.</color>
-      <#9bd48d><bar></color>
-      <#e8dfd2>Нажмите «Забрать награду», чтобы получить +<reward> к пути, <money> монет, <tokens> жет. и <item-amount> × <item>.</color>
-    counts: '<#f4bd6a><bold>Какие действия засчитываются</bold></color>'
-    accept: '<#9bd48d>Принять предложение <number></color>'
-    accept-tooltip: '<#e8dfd2>После принятия начнёт считаться прогресс только этого задания.</color>'
-    claim: '<#9bd48d><bold>Забрать награду</bold></color>'
-    claim-tooltip: '<#e8dfd2>Выдать прогресс пути, монеты, жетоны и предмет; затем добавить недельную отметку.</color>'
-    reroll: '<#d7b486>Бесплатно заменить предложения</color>'
-    reroll-tooltip: '<#e8dfd2>Можно использовать один раз за неделю, пока контракт не принят.</color>'
-    complete: |-
-      <#9bd48d><bold>Все три контракта этой недели завершены.</bold></color>
-      <#e8dfd2>Новые предложения появятся в следующем недельном цикле.</color>
-    loading: '<#e8dfd2>Загружаю недельные предложения, активный контракт и полученные отметки…</color>'
-    saving: '<#e8dfd2>Проверяю актуальное состояние контракта и выполняю действие…</color>'
   perks:
     presets:
       open: '<#c4a7e7>Наборы перков ›</color>'
@@ -432,22 +330,15 @@ dialogs:
       trail: 'Поход'
       save: '<#d7b486>Сохранить: <preset></color>'
       apply: '<#9bd48d>Применить: <preset></color>'
-    title: '<#c4abff><bold>Усиления путей</bold></color>'
-    intro: |-
-      <#e8dfd2>Усиления — это два постоянных пассивных эффекта, которые вы выбираете сами.</color>
-      <#e8dfd2>Они открываются за ступени путей. Выберите ячейку, затем путь и нужный эффект. Новое усиление в занятой ячейке заменит старое. Одинаковые эффекты используют только самое сильное выбранное значение.</color>
+    title: '<#c4abff>Усиления</color>'
+    intro: '<#e8dfd2>Выберите два пассивных усиления. Новые эффекты открываются с рангами. Ранее открытые остаются доступны.</color>'
     slot-empty: '<#e8dfd2>Ячейка <slot>:</color> <#e8dfd2>пусто — эффект не выбран.</color>'
     slot-active: '<#e8dfd2>Ячейка <slot>:</color> <#9bd48d><perk></color> <#e8dfd2>— <description></color>'
     choose-slot: '<#c4a7e7>Настроить ячейку <slot> ›</color>'
     slot-title: '<#c4abff><bold>Усиление: ячейка <slot></bold></color>'
-    slot-intro: '<#e8dfd2>Выберите путь. Затем увидите эффекты всех ступеней, условия открытия и сможете назначить один из них в ячейку <slot>.</color>'
-    path-intro: |-
-      <#f4bd6a><bold><path></bold></color>
-      <#e8dfd2>Ваша ступень:</color> <#d7b486><mastery></color> <#e8dfd2>·</color> <#e8dfd2>настраивается ячейка:</color> <#c4abff><slot></color>
-    card: |-
-      <#f4bd6a><bold><number>. <perk></bold></color> <#e8dfd2>— <state></color>
-      <#e8dfd2><description></color>
-      <#e8dfd2>Требуется ступень пути: <required>.</color>
+    slot-intro: '<#e8dfd2>Выберите категорию усилений для ячейки <slot>.</color>'
+    path-intro: '<#e8dfd2>Выберите усиление для ячейки <slot>.</color>'
+    card: '<#e8dfd2><perk> · <state><newline><description></color>'
     state-active: '<#9bd48d>сейчас работает</color>'
     state-locked: '<#e8dfd2>пока закрыто</color>'
     state-available: '<#d7b486>можно выбрать</color>'
@@ -455,8 +346,8 @@ dialogs:
     select: '<#ffffff>○ <perk></color>'
     disable: '<#9bd48d>✔ <perk></color>'
     unavailable: '<#e8dfd2>[Недоступно] <perk></color>'
-    unavailable-tooltip: '<#e8dfd2>Нужна ступень пути: <required>. Сейчас: <current>.<newline>Ещё <remaining> очков до порога <target>.<newline>Активная игра: ещё до <hours> ч.; нужно всего <required-hours> ч.</color>'
-    saving: '<#e8dfd2>Проверяю ступень пути и сохраняю выбранное усиление…</color>'
+    unavailable-tooltip: '<#e8dfd2>Усиление открывается с ранга «<rank>».</color>'
+    saving: '<#e8dfd2>Сохраняем усиление…</color>'
   weekly-kit:
     title: '<#c4abff><bold>Недельный набор</bold></color>'
     intro: |-
@@ -477,7 +368,7 @@ dialogs:
     saving: '<#e8dfd2>Проверяю состояние выдачи и выполняю административный сброс…</color>'
   admin:
     advance: '<#ffad52><bold>АДМИН: закрыть ближайшее условие</bold></color>'
-    advance-tooltip: '<#e8dfd2>Добавить ровно столько прогресса, сколько не хватает до ближайшего условия. Ранг автоматически не выдаётся.</color>'
+    advance-tooltip: '<#e8dfd2>Добавить недостающее активное время до повышения. Покупку игрок подтверждает отдельно.</color>'
     contract-complete: '<#ffad52><bold>АДМИН: завершить контракт</bold></color>'
     contract-complete-tooltip: '<#e8dfd2>Пометить активный контракт выполненным. Награду после этого нужно забрать обычной кнопкой.</color>'
     kit-reset: '<#ffad52><bold>АДМИН: сбросить получение</bold></color>'
@@ -499,51 +390,16 @@ dialogs:
 paths:
   farming:
     name: '<italic:false><#9bd48d>Земледелие</color>'
-    summary: 'Урожай и забота о хозяйстве'
-    details: 'Растёт за сбор полностью созревшего урожая.'
-    sources:
-      - '• Полностью созревший урожай'
-      - '• Разведение животных'
-      - '• Удачная рыбалка'
   industry:
     name: '<italic:false><#85dfc4>Промышленность</color>'
-    summary: 'Переработка и производство'
-    details: 'Растёт за создание предметов и продукцию из печей.'
-    sources:
-      - '• Создание предметов и продукция из печей'
-      - '• Зачарование предметов'
-      - '• Кузнечные работы'
   trade:
     name: '<italic:false><#f4d87a>Торговля</color>'
-    summary: 'Оборот и крепкая экономика'
-    details: 'Считает ваш наибольший достигнутый баланс монет.'
-    sources:
-      - '• Завершённые сделки аукциона — основной способ'
-      - '• Торговля с жителями'
-      - '• Рекорд баланса — альтернативный результат'
   exploration:
     name: '<italic:false><#86dcf1>Исследование</color>'
-    summary: 'Дороги, открытия и путешествия'
-    details: 'Растёт за расстояние, пройденное в обычной игре.'
-    sources:
-      - '• Пройденное расстояние'
-      - '• Исследовательские достижения'
-      - '• Завершённые данжи EliteMobs'
   building:
     name: '<italic:false><#ffb277>Строительство</color>'
-    summary: 'Создание и развитие поселений'
-    details: 'Обычные блоки, рамки и картины дают по 1 баллу. Завершённая постройка строительным инструментом даёт до 128 баллов за операцию: используйте /builder fill, /builder replace или /builder paste, проверьте предпросмотр и подтвердите через /builder confirm. Отмена, снос и откат не засчитываются. Повтор в том же месте в течение 6 часов не даёт баллов.'
-    sources:
-      - '• Блоки, рамки и картины — по 1 баллу за каждый'
-      - '• Строительный инструмент — до 128 баллов за завершённую постройку'
   community:
     name: '<italic:false><#f3a2c9>Сообщество</color>'
-    summary: 'Общение, время рядом и общие дела'
-    details: 'Растёт за активную игру рядом, общие достижения и нормальное общение в чате.'
-    sources:
-      - '• Активная игра рядом с другими игроками'
-      - '• Достижения, полученные вместе'
-      - '• Общайтесь в чате — +1, не чаще раза в минуту'
 ranks:
   settler:
     name: 'Поселенец'
@@ -555,7 +411,7 @@ ranks:
       4: '<italic:false><#8c8c8c>•</color> <#fff0d8>Лоты аукциона: </color><#f4bd6a>5</color>'
       5: '<italic:false><#8c8c8c>•</color> <#fff0d8>Приваты: </color><#f4bd6a>1</color> <#8c8c8c>·</color> <#fff0d8>бесплатно </color><#f4bd6a>32 чанка</color> <#8c8c8c>·</color> <#fff0d8>максимум </color><#f4bd6a>64 чанка</color>'
       6: '<italic:false><#8c8c8c>•</color> <#fff0d8>NPC-контракты: лимит </color><#f4bd6a>100%</color> <#8c8c8c>·</color> <#fff0d8>выплата </color><#f4bd6a>100%</color>'
-      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Все пути и специализации открыты без ранговых стен</color>'
+      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Для досрочного повышения достаточно одной цели из /rank</color>'
   peasant:
     name: 'Крестьянин'
     benefits:
@@ -565,8 +421,8 @@ ranks:
       3: '<italic:false><#8c8c8c>•</color> <#fff0d8>Лоты аукциона: </color><#f4bd6a>7</color>'
       4: '<italic:false><#8c8c8c>•</color> <#fff0d8>Приваты: </color><#f4bd6a>2</color> <#8c8c8c>·</color> <#fff0d8>бесплатно </color><#f4bd6a>48 чанков</color> <#8c8c8c>·</color> <#fff0d8>максимум </color><#f4bd6a>96 чанков</color>'
       5: '<italic:false><#8c8c8c>•</color> <#fff0d8>NPC-контракты: лимит </color><#f4bd6a>110%</color> <#8c8c8c>·</color> <#fff0d8>выплата </color><#f4bd6a>102%</color>'
-      6: '<italic:false><#8c8c8c>•</color> <#fff0d8>Постоянный прогресс всех шести путей</color>'
-      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Свободный выбор основного пути без потери прогресса</color>'
+      6: '<italic:false><#8c8c8c>•</color> <#fff0d8>Открываются первые шесть перков в /perks</color>'
+      7: '<italic:false><#8c8c8c>•</color> <#fff0d8>Можно выбрать два перка и менять их бесплатно</color>'
   citizen:
     name: 'Горожанин'
     benefits:
@@ -701,8 +557,6 @@ weekly-kits:
     contents: {1: '<italic:false><#fff0d8>• Царский и мастерский SF-мешочки</color>', 2: '<italic:false><#fff0d8>• 14 ключей и 2 мешка монет</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 4 часа</color>'}
 gui:
   title: '<italic:false><#20252b><bold>Ранги и развитие</bold></color>'
-  paths:
-    title: '<italic:false><#20252b><bold>Пути развития</bold></color>'
   common:
     back:
       name: '<italic:false><#f4bd6a><bold>Назад</bold></color>'
@@ -718,15 +572,6 @@ gui:
         - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — обновить</color>'
   profile:
     name: '<italic:false><#f4bd6a><bold>Ваш ранг: <rank></bold></color>'
-    lore:
-      - '<italic:false><#fff0d8>Постоянный статус — он не сбрасывается.</color>'
-      - '<italic:false><#8c8c8c> </color>'
-      - '<italic:false><#f4bd6a><bold>Фокус: <focus></bold></color>'
-      - '<italic:false><#fff0d8><focus-description></color>'
-      - '<italic:false><#8c8c8c>Фокус влияет на подсказки и подбор ежедневных заданий.</color>'
-      - '<italic:false><#8c8c8c>Другие пути тоже получают прогресс от подходящих действий.</color>'
-      - '<italic:false><#8c8c8c> </color>'
-      - '<italic:false><#f4bd6a><bold>Ваш ранг уже даёт:</bold></color>'
     action:
       - '<italic:false><#8c8c8c> </color>'
       - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — обновить прогресс</color>'
@@ -739,52 +584,19 @@ gui:
         - '<italic:false><#8c8c8c>После выбора остальные два предложения исчезнут.</color>'
         - '<italic:false><#8c8c8c>Выполняйте действия, перечисленные на карточке задачи.</color>'
         - '<italic:false><#8c8c8c>Когда цель будет выполнена, нажмите сундук с наградой.</color>'
-        - '<italic:false><#8c8c8c>Вы сразу получите прогресс пути, монеты, жетоны и предмет.</color>'
-        - '<italic:false><#8c8c8c>После получения награды появится следующий контракт.</color>'
+        - '<italic:false><#8c8c8c>Вы получите монеты, жетоны и предмет.</color>'
+        - '<italic:false><#8c8c8c>Здесь доступны только ранее принятые контракты.</color>'
         - '<italic:false><#8c8c8c>Второй и третий контракты дают более ценные награды.</color>'
         - '<italic:false><#8c8c8c>После третьего новые задачи появятся в понедельник.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — открыть контракты</color>'
-    paths:
-      name: '<italic:false><#f4bd6a><bold>Пути развития</bold></color>'
-      lore:
-        - '<italic:false><#fff0d8>Пути — это шесть направлений постоянного прогресса.</color>'
-        - '<italic:false><#8c8c8c>Каждый растёт от своих действий: урожая, производства, торговли,</color>'
-        - '<italic:false><#8c8c8c>путешествий, строительства или общения в чате.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Зачем развивать пути:</bold></color>'
-        - '<italic:false><#fff0d8>Чтобы открыть ранг «<next-rank>», выполните цели <required-paths> путей из 6.</color>'
-        - '<italic:false><#8c8c8c>Сейчас выполнено: <completed-paths>/<required-paths>.</color>'
-        - '<italic:false><#8c8c8c>• Поднимайте ступени путей — открывайте пассивные усиления.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>Каждый путь растёт, когда вы выполняете подходящие для него действия.</color>'
-        - '<italic:false><#8c8c8c>Фокус меняет только подсказки и подбор ежедневных заданий.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — открыть пути</color>'
-      top-lore:
-        - '<italic:false><#fff0d8>Пути — это шесть направлений постоянного прогресса.</color>'
-        - '<italic:false><#8c8c8c>Каждый растёт от своих действий: урожая, производства, торговли,</color>'
-        - '<italic:false><#8c8c8c>путешествий, строительства или общения в чате.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Зачем развивать пути:</bold></color>'
-        - '<italic:false><#2bba43>Высший постоянный ранг уже открыт.</color>'
-        - '<italic:false><#8c8c8c>Поднимайте ступени путей, чтобы открывать пассивные усиления.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>Каждый путь растёт, когда вы выполняете подходящие для него действия.</color>'
-        - '<italic:false><#8c8c8c>Фокус меняет только подсказки и подбор ежедневных заданий.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — открыть пути</color>'
     perks:
-      name: '<italic:false><#f4bd6a><bold>Усиления путей</bold></color>'
+      name: '<italic:false><#c4abff>Усиления</color>'
       lore:
-        - '<italic:false><#fff0d8>Усиление — это пассивный бонус, который работает постоянно.</color>'
-        - '<italic:false><#8c8c8c>Усиление может улучшить урожай, прочность инструментов, XP, движение, защиту или прогресс пути.</color>'
-        - '<italic:false><#8c8c8c>Одинаковые эффекты используют только самое сильное выбранное значение, без сложения.</color>'
-        - '<italic:false><#8c8c8c>Новые усиления открываются на ступенях пути I, II и III.</color>'
-        - '<italic:false><#8c8c8c>Одновременно работают не больше двух усилений.</color>'
-        - '<italic:false><#8c8c8c>Их можно бесплатно менять или снимать в любой момент.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — выбрать усиления</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Две ячейки для пассивных эффектов.</color>'
+        - '<italic:false> '
+        - '<italic:false><#9bd48d>[▶] ЛКМ</color><italic:false><#b8b8b8> — открыть усиления</color>'
     weekly-kit:
       name: '<italic:false><#f4bd6a><bold>Недельный набор</bold></color>'
       lore:
@@ -795,28 +607,16 @@ gui:
         - '<italic:false><#8c8c8c>Следующий набор станет доступен в понедельник.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — посмотреть набор</color>'
-    guide:
-      name: '<italic:false><#f4bd6a><bold>Как устроено развитие</bold></color>'
-      lore:
-        - '<italic:false><#fff0d8>Обычные действия развивают шесть разных путей.</color>'
-        - '<italic:false><#8c8c8c>Урожай развивает фермерство, крафт — производство,</color>'
-        - '<italic:false><#8c8c8c>а сообщения в чате — путь сообщества.</color>'
-        - '<italic:false><#8c8c8c>Чтобы открыть следующий ранг, выполните нужное число целей путей.</color>'
-        - '<italic:false><#8c8c8c>Развивать все шесть путей для одного ранга не обязательно.</color>'
-        - '<italic:false><#8c8c8c>Звезда показывает ваш фокус: он меняет только подсказки</color>'
-        - '<italic:false><#8c8c8c>и подбор ежедневных заданий, но не ускоряет развитие.</color>'
-        - '<italic:false><#8c8c8c>Ежедневные задания дают монеты и дополнительный прогресс путей.</color>'
-        - '<italic:false><#8c8c8c>Ступени путей открывают пассивные усиления.</color>'
     admin:
       advance:
         name: '<italic:false><#c42323><bold>Админ: выполнить следующий шаг</bold></color>'
         lore:
-          - '<italic:false><#fff0d8>Текущий шаг: <step>.</color>'
-          - '<italic:false><#8c8c8c>Добавит ровно недостающий прогресс.</color>'
-          - '<italic:false><#c42323>Прогресс постоянный и не откатывается.</color>'
-          - '<italic:false><#8c8c8c>Ранг автоматически не выдаётся.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#c42323>▶</color><#8c8c8c>]</color> <#c42323>ЛКМ</color><#fff0d8> — выполнить шаг</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>Стаж игрока · <step></color>'
+          - '<italic:false><#b8b8b8>Добавит недостающий стаж для повышения.</color>'
+          - '<italic:false><#b8b8b8>Игрок оплачивает ранг отдельно.</color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] ЛКМ</color><italic:false><#b8b8b8> — добавить стаж</color>'
       analytics:
         name: '<italic:false><#c42323><bold>Админ: аналитика рангов</bold></color>'
         lore:
@@ -917,120 +717,9 @@ gui:
           - '<italic:false><#8c8c8c>Действие сохранится в журнале администратора.</color>'
           - '<italic:false><#8c8c8c> </color>'
           - '<italic:false><#8c8c8c>[</color><#c42323>▶</color><#8c8c8c>]</color> <#c42323>ЛКМ</color><#fff0d8> — сбросить получение</color>'
-  path:
-    available:
-      name: '<italic:false><#fff0d8><path></color> <#8c8c8c>• <value>/<goal></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Как растёт:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Ваш прогресс:</bold></color>'
-        - '<italic:false><#fff0d8>• <value>/<goal> до цели ранга</color>'
-        - '<italic:false><#fff0d8>• Ступень пути: <mastery></color>'
-        - '<italic:false><#8c8c8c>Когда шкала дойдёт до цели, путь будет засчитан для нового ранга.</color>'
-        - '<italic:false><#8c8c8c>Общий прогресс пути также открывает пассивные усиления I, II и III.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — выбрать фокус</color>'
-    complete:
-      name: '<italic:false><#2bba43>◆ <path></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Как растёт:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Ваш прогресс:</bold></color>'
-        - '<italic:false><#2bba43>• Цель следующего ранга выполнена</color>'
-        - '<italic:false><#fff0d8>• Ступень пути: <mastery></color>'
-        - '<italic:false><#8c8c8c>Этот путь уже считается одной выполненной целью для нового ранга.</color>'
-        - '<italic:false><#8c8c8c>Он продолжает расти и после цели ранга.</color>'
-        - '<italic:false><#8c8c8c>Следующая ступень откроет новое пассивное усиление.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — выбрать фокус</color>'
-    unavailable:
-      name: '<italic:false><#ff9f0f>! <path></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Как обычно растёт:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#ff9f0f>Источник этого прогресса сейчас недоступен.</color>'
-        - '<italic:false><#8c8c8c>Он не помешает повышению: система учтёт доступные пути.</color>'
-        - '<italic:false><#8c8c8c>Остальные пути продолжают расти.</color>'
-    selected:
-      name: '<italic:false><#f4bd6a><bold>★ <path></bold></color>'
-      lore:
-        - '<italic:false><#fff0d8><summary>.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Как растёт:</bold></color>'
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Ваш прогресс:</bold></color>'
-        - '<italic:false><#fff0d8>• <value>/<goal> до цели ранга</color>'
-        - '<italic:false><#fff0d8>• Ступень пути: <mastery></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a>★ Звезда означает: этот путь выбран как фокус.</color>'
-        - '<italic:false><#8c8c8c>Фокус меняет только подсказки и подбор ежедневных заданий.</color>'
-        - '<italic:false><#8c8c8c>Он не даёт ускорения и не останавливает другие пути.</color>'
-  recommendation:
-    active: '<italic:false><#fff0d8>Для повышения до «<rank>» сыграйте ещё <remaining> без AFK</color>'
-    path: '<italic:false><#fff0d8><path>: ещё <remaining></color>'
-    ready: '<italic:false><#2bba43>Все условия выполнены</color>'
-    top: '<italic:false><#f4bd6a>Все постоянные ранги пройдены</color>'
-    unavailable: '<italic:false><#ffb277>Часть путей временно недоступна. Проверьте условия повышения.</color>'
   promotion:
-    ready:
-      name: '<italic:false><#f4bd6a><bold>Повыситься до «<rank>»</bold></color>'
-      lore:
-        - '<italic:false><#2bba43>Все условия выполнены.</color>'
-        - '<italic:false><#8c8c8c>После повышения все прежние возможности сохранятся.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Новые возможности:</bold></color>'
-      action:
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — повысить ранг</color>'
-    blocked:
-      name: '<italic:false><#ff9f0f><bold>Следующий ранг: <rank></bold></color>'
-      lore:
-        - '<italic:false><#8c8c8c>Повышение откроется после выполнения условий.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Осталось:</bold></color>'
-        - '<italic:false><#fff0d8>• <reason></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#f4bd6a><bold>Следующий ранг добавит:</bold></color>'
-      action:
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — показать ближайший шаг</color>'
-    feedback:
-      blocked:
-        name: '<italic:false><#c42323><bold>Повышение ещё недоступно</bold></color>'
-        lore:
-          - '<italic:false><#8c8c8c>До ранга «<rank>» ещё есть незавершённые условия.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#c42323><bold>Ближайший шаг:</bold></color>'
-          - '<italic:false><#fff0d8>• <reason></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>Карточка вернётся через несколько секунд.</color>'
-    running:
-      name: '<italic:false><#f4bd6a>Завершаем повышение…</color>'
-      lore: ['<italic:false><#8c8c8c>Не закрывайте меню пару секунд</color>']
     top:
       name: '<italic:false><#f4bd6a><bold>Высший постоянный ранг</bold></color>'
-      lore:
-        - '<italic:false><#2bba43>Вы уже получили самый высокий постоянный ранг.</color>'
-        - '<italic:false><#8c8c8c>Пути всё ещё можно развивать и открывать их усиления.</color>'
-        - '<italic:false><#8c8c8c>Ежедневные и недельные задания остаются доступны.</color>'
   state:
     loading:
       name: '<italic:false><#f4bd6a>Загружаем прогресс…</color>'
@@ -1129,7 +818,7 @@ gui:
         - '<italic:false><#8c8c8c>Нужно набрать: <target></color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>Награда:</bold></color>'
-        - '<italic:false><#2bba43>+<reward> к пути • <money> монет</color>'
+        - '<italic:false><#2bba43>+<money> монет</color>'
         - '<italic:false><#2bba43>+<tokens> жет. • <item-amount> × <item></color>'
         - '<italic:false><#8c8c8c>После получения награды контракт будет засчитан как один из трёх.</color>'
         - '<italic:false><#8c8c8c>Тогда появится следующий контракт с более ценной наградой.</color>'
@@ -1150,7 +839,7 @@ gui:
         - '<italic:false><#fff0d8><value> из <target>; осталось <remaining>.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>После выполнения вы получите:</bold></color>'
-        - '<italic:false><#2bba43>+<reward> к пути «<path>» • <money> монет</color>'
+        - '<italic:false><#2bba43>+<money> монет</color>'
         - '<italic:false><#2bba43>+<tokens> жетонов • <item-amount> × <item></color>'
         - '<italic:false><#8c8c8c>Контракт засчитается только после получения награды справа.</color>'
     ready:
@@ -1162,7 +851,7 @@ gui:
         - '<italic:false><#8c8c8c>Чтобы завершить его, нажмите сундук «Забрать награду» справа.</color>'
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>Вы получите:</bold></color>'
-        - '<italic:false><#2bba43>+<reward> к пути «<path>» • <money> монет</color>'
+        - '<italic:false><#2bba43>+<money> монет</color>'
         - '<italic:false><#2bba43>+<tokens> жетонов • <item-amount> × <item></color>'
         - '<italic:false><#8c8c8c>После выдачи появится следующий контракт недели.</color>'
     progress:
@@ -1182,7 +871,6 @@ gui:
       active:
         name: '<italic:false><#8c8c8c>Награда контракта</color>'
         lore:
-          - '<italic:false><#2bba43>+<reward> к пути «<path>»</color>'
           - '<italic:false><#2bba43>+<money> монет • +<tokens> жетонов</color>'
           - '<italic:false><#2bba43><item-amount> × <item></color>'
           - '<italic:false><#8c8c8c>После выдачи контракт будет засчитан как один из трёх.</color>'
@@ -1190,7 +878,6 @@ gui:
       ready:
         name: '<italic:false><#2bba43><bold>Забрать награду</bold></color>'
         lore:
-          - '<italic:false><#2bba43>+<reward> прогресса пути «<path>»</color>'
           - '<italic:false><#2bba43>+<money> монет • +<tokens> жетонов</color>'
           - '<italic:false><#2bba43><item-amount> × <item></color>'
           - '<italic:false><#fff0d8>После выдачи контракт будет засчитан как один из трёх.</color>'
@@ -1208,7 +895,7 @@ gui:
         name: '<italic:false><#c42323><bold>Админ: завершить контракт</bold></color>'
         lore:
           - '<italic:false><#ff9f0f>Отметит цель как выполненную.</color>'
-          - '<italic:false><#8c8c8c>Очки пути и награда не выдаются.</color>'
+          - '<italic:false><#8c8c8c>Награду нужно забрать отдельно.</color>'
           - '<italic:false><#8c8c8c>После этого заберите награду обычным сундуком.</color>'
           - '<italic:false><#8c8c8c> </color>'
           - '<italic:false><#8c8c8c>[</color><#c42323>▶</color><#8c8c8c>]</color> <#c42323>ЛКМ</color><#fff0d8> — завершить как администратор</color>'
@@ -1223,7 +910,7 @@ gui:
         - '<italic:false><#2bba43>На этой неделе вы завершили все три доступных контракта.</color>'
         - '<italic:false><#8c8c8c>Награда за каждый контракт уже была выдана отдельно.</color>'
         - '<italic:false><#8c8c8c>Дополнительной четвёртой награды за весь список нет.</color>'
-        - '<italic:false><#8c8c8c>Прогресс путей, деньги, жетоны и предметы остаются у вас.</color>'
+        - '<italic:false><#8c8c8c>Деньги, жетоны и предметы остаются у вас.</color>'
         - '<italic:false><#8c8c8c>Новая последовательность из трёх задач появится в понедельник.</color>'
     reroll:
       name: '<italic:false><#f4bd6a>Бесплатно обновить предложения</color>'
@@ -1253,82 +940,71 @@ gui:
     overview:
       name: '<italic:false><#f4bd6a><bold>Как работают усиления</bold></color>'
       lore:
-        - '<italic:false><#fff0d8>Усиление — это пассивный бонус, который работает постоянно.</color>'
-        - '<italic:false><#8c8c8c>Одновременно можно включить не больше двух усилений.</color>'
-        - '<italic:false><#8c8c8c>У каждого из шести путей свой набор полезных усилений.</color>'
-        - '<italic:false><#8c8c8c>Новые усиления открываются на ступенях пути.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#fff0d8>Выбор можно бесплатно менять или снимать в любой момент.</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Выберите два пассивных усиления.</color>'
+        - '<italic:false><#b8b8b8>Новые ранги открывают новые эффекты.</color>'
+        - '<italic:false><#b8b8b8>Ранее открытые остаются доступны.</color>'
     selection:
       title: '<italic:false><#20252b><bold>Усиление для ячейки <slot></bold></color>'
       name: '<italic:false><#f4bd6a><bold>Выбор для ячейки <slot></bold></color>'
       page-status: '<italic:false><#f4bd6a>Страница <page>/<pages> · перейти к <next-page> ›</color>'
       lore:
-        - '<italic:false><#8c8c8c>У каждой ступени пути своё усиление.</color>'
-        - '<italic:false><#fff0d8>Нажмите здесь, чтобы сменить страницу списка.</color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#fff0d8>Выбор сразу заменит усиление только в этой ячейке.</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Выбор заменит усиление в ячейке <slot>.</color>'
+        - '<italic:false> '
+        - '<italic:false><#9bd48d>[▶] ЛКМ</color><italic:false><#b8b8b8> — сменить страницу</color>'
     path:
       name: '<italic:false><#f4bd6a><bold><path></bold></color>'
       lore:
-        - '<italic:false><#8c8c8c><source-1></color>'
-        - '<italic:false><#8c8c8c><source-2></color>'
-        - '<italic:false><#8c8c8c><source-3></color>'
-        - '<italic:false><#8c8c8c> </color>'
-        - '<italic:false><#fff0d8>Ваша ступень пути: <mastery>.</color>'
-        - '<italic:false><#8c8c8c>Развивайте путь указанными действиями, чтобы открыть усиления.</color>'
+        - '<italic:false> '
+        - '<italic:false><#b8b8b8>Категория усилений</color>'
     slot:
       empty:
         name: '<italic:false><#fff0d8><bold>Ячейка <slot>: свободна</bold></color>'
         lore:
-          - '<italic:false><#8c8c8c>Здесь можно включить одно усиление.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — выбрать усиление</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>Ячейка для одного пассивного эффекта.</color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] ЛКМ</color><italic:false><#b8b8b8> — выбрать усиление</color>'
       active:
         name: '<italic:false><#2bba43><bold>Ячейка <slot>: <perk></bold></color>'
         lore:
-          - '<italic:false><#fff0d8><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#f4bd6a><bold>Путь:</bold></color>'
-          - '<italic:false><#8c8c8c>• <path></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — изменить или снять</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] ЛКМ</color><italic:false><#b8b8b8> — изменить или снять</color>'
     card:
       available:
-        name: '<italic:false><#fff0d8><perk></color>'
+        name: '<italic:false><#c4abff><perk></color>'
         lore:
-          - '<italic:false><#8c8c8c><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#fff0d8>Требуется ступень <mastery>.</color>'
-          - '<italic:false><#8c8c8c>Ступень повышается, когда вы развиваете этот путь.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — поставить в ячейку</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] ЛКМ</color><italic:false><#b8b8b8> — выбрать усиление</color>'
       selected:
-        name: '<italic:false><#2bba43><bold>✓ <perk></bold></color>'
+        name: '<italic:false><#9bd48d><perk></color>'
         lore:
-          - '<italic:false><#fff0d8><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#2bba43>Работает в выбранной ячейке.</color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — снять усиление</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#9bd48d>[▶] ЛКМ</color><italic:false><#b8b8b8> — снять усиление</color>'
       other:
-        name: '<italic:false><#2bba43>★ <perk></color>'
+        name: '<italic:false><#9bd48d><perk></color>'
         lore:
-          - '<italic:false><#fff0d8><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#8c8c8c>Это усиление уже работает в другой ячейке.</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>Уже действует в другой ячейке.</color>'
       locked:
-        name: '<italic:false><#8c8c8c>◇ <perk></color>'
+        name: '<italic:false><#c4abff><perk></color>'
         lore:
-          - '<italic:false><#8c8c8c><description></color>'
-          - '<italic:false><#8c8c8c> </color>'
-          - '<italic:false><#ff9f0f>Нужна ступень <mastery> пути «<path>».</color>'
-          - '<italic:false><#8c8c8c>Ещё <remaining> очков до порога <target>.</color>'
-          - '<italic:false><#8c8c8c>Активная игра: ещё до <hours> ч.; всего нужно <required-hours> ч.</color>'
-          - '<italic:false><#8c8c8c>Обычная игровая механика доступна и без усиления.</color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8><description></color>'
+          - '<italic:false> '
+          - '<italic:false><#b8b8b8>Откроется с ранга «<rank>».</color>'
     loading:
       name: '<italic:false><#f4bd6a>Загружаем усиления…</color>'
-      lore: ['<italic:false><#8c8c8c>Проверяем ступени всех путей</color>']
+      lore: ['<italic:false><#8c8c8c>Загружаем доступные усиления</color>']
     running:
       name: '<italic:false><#f4bd6a>Сохраняем усиления…</color>'
       lore: ['<italic:false><#8c8c8c>Изменение применяется сразу</color>']
@@ -1404,22 +1080,22 @@ celebration:
 perks:
   farming_momentum:
     name: '<italic:false><bold><#9bd48d>Бережный урожай</color></bold>'
-    description: '<italic:false><#fff0d8><bold>5%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы; <bold>+10%</bold> к прогрессу земледелия'
+    description: '<italic:false><#fff0d8><bold>5%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы'
   farming_contract:
     name: '<italic:false><bold><#86dcf1>Крепкая мотыга</color></bold>'
     description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа мотыги'
   farming_mastery:
     name: '<italic:false><bold><#c4abff>Золотая жатва</color></bold>'
-    description: '<italic:false><#fff0d8><bold>10%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы; <bold>+15%</bold> к прогрессу земледелия'
+    description: '<italic:false><#fff0d8><bold>10%</bold></color> шанс получить ещё 1 предмет при сборе зрелой пшеницы, моркови, картофеля или свёклы'
   industry_momentum:
     name: '<italic:false><bold><#9bd48d>Отлаженная кирка</color></bold>'
-    description: '<italic:false><#fff0d8><bold>−10%</bold></color> износа кирки; <bold>+10%</bold> к прогрессу промышленности'
+    description: '<italic:false><#fff0d8><bold>−10%</bold></color> износа кирки'
   industry_contract:
     name: '<italic:false><bold><#86dcf1>Жаркая печь</color></bold>'
     description: '<italic:false><#fff0d8><bold>+15%</bold></color> к XP за переплавку'
   industry_mastery:
     name: '<italic:false><bold><#c4abff>Мастерская без простоя</color></bold>'
-    description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа кирки; <bold>+15%</bold> к прогрессу промышленности'
+    description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа кирки'
   trade_terms:
     name: '<italic:false><bold><#9bd48d>Опытный торговец</color></bold>'
     description: '<italic:false><#fff0d8><bold>+15%</bold></color> к XP за торговлю с жителями'
@@ -1431,31 +1107,31 @@ perks:
     description: '<italic:false><#fff0d8><bold>+30%</bold></color> к XP за торговлю с жителями'
   exploration_momentum:
     name: '<italic:false><bold><#9bd48d>Попутный ветер</color></bold>'
-    description: '<italic:false><#fff0d8><bold>−10%</bold></color> расхода сытости при беге, плавании и прыжках; <bold>+10%</bold> к прогрессу исследования'
+    description: '<italic:false><#fff0d8><bold>−10%</bold></color> расхода сытости при беге, плавании и прыжках'
   exploration_contract:
     name: '<italic:false><bold><#86dcf1>Верная опора</color></bold>'
     description: '<italic:false><#fff0d8><bold>−20%</bold></color> урона от падения'
   exploration_mastery:
     name: '<italic:false><bold><#c4abff>Зов горизонта</color></bold>'
-    description: '<italic:false><#fff0d8><bold>−20%</bold></color> расхода сытости при беге, плавании и прыжках; <bold>+15%</bold> к прогрессу исследования'
+    description: '<italic:false><#fff0d8><bold>−20%</bold></color> расхода сытости при беге, плавании и прыжках'
   building_momentum:
     name: '<italic:false><bold><#9bd48d>Уверенная рука</color></bold>'
-    description: '<italic:false><#fff0d8><bold>−10%</bold></color> износа топора и лопаты; <bold>+10%</bold> к прогрессу строительства'
+    description: '<italic:false><#fff0d8><bold>−10%</bold></color> износа топора и лопаты'
   building_contract:
     name: '<italic:false><bold><#86dcf1>Мягкая посадка</color></bold>'
     description: '<italic:false><#fff0d8><bold>−30%</bold></color> урона от падения'
   building_mastery:
     name: '<italic:false><bold><#c4abff>Великий замысел</color></bold>'
-    description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа топора и лопаты; <bold>+15%</bold> к прогрессу строительства'
+    description: '<italic:false><#fff0d8><bold>−20%</bold></color> износа топора и лопаты'
   community_momentum:
     name: '<italic:false><bold><#9bd48d>Общее дело</color></bold>'
-    description: '<italic:false><#fff0d8><bold>+5%</bold></color> к XP в радиусе 16 блоков от игрока: добыча, мобы, рыбалка, разведение, плавка или торговля; без бутылок, точила и XP после смерти игрока; <bold>+10%</bold> к прогрессу сообщества'
+    description: '<italic:false><#fff0d8><bold>+5%</bold></color> к XP в радиусе 16 блоков от игрока: добыча, мобы, рыбалка, разведение, плавка или торговля; без бутылок, точила и XP после смерти игрока'
   community_contract:
     name: '<italic:false><bold><#86dcf1>Защита товарищей</color></bold>'
     description: '<italic:false><#fff0d8><bold>−10%</bold></color> урона от враждебных мобов, если другой игрок в 16 блоках'
   community_mastery:
     name: '<italic:false><bold><#c4abff>Сердце общины</color></bold>'
-    description: '<italic:false><#fff0d8><bold>+10%</bold></color> к XP в радиусе 16 блоков от игрока: добыча, мобы, рыбалка, разведение, плавка или торговля; без бутылок, точила и XP после смерти игрока; <bold>+15%</bold> к прогрессу сообщества'
+    description: '<italic:false><#fff0d8><bold>+10%</bold></color> к XP в радиусе 16 блоков от игрока: добыча, мобы, рыбалка, разведение, плавка или торговля; без бутылок, точила и XP после смерти игрока'
 
   farming_angler:
     name: "<italic:false><bold><#c4abff>Бережный огород</color></bold>"
@@ -1518,17 +1194,10 @@ daily:
     legacy-title: '<italic:false><bold><#4ade80>✔ Награда за задание получена!</color></bold>'
     reward: '<italic:false><#e8dfd2>Награда:</color> <#4ade80>+<money></color><white>💰</white>'
     reward-rare: '<italic:false><#e8dfd2>Награда:</color> <#4ade80>+<money></color><white>💰</white> <#92bed8>·</color> <#c4abff>+<tokens> жет.</color>'
+    reward-tokens: '<italic:false><#e8dfd2>Награда:</color> <#c4abff>+<tokens></color><white></white>'
     item: '<italic:false><#4ade80><item-amount> × <item></color>'
     reward-label: '<italic:false><#e8dfd2>Награда:</color> '
     key: '<italic:false><#c4abff><key-amount> × ключ «<key-name>»</color>'
-    path: ' <#92bed8>·</color> <#22d3ee>+<bonus> к <path></color>'
-    paths:
-      farming: 'земледелию'
-      industry: 'промышленности'
-      trade: 'торговле'
-      exploration: 'исследованию'
-      building: 'строительству'
-      community: 'сообществу'
   paid: '<italic:false><prefix> <#6fce72>Задание выполнено: +<money><white>💰</white></color>'
   paid-rare: '<italic:false><prefix> <#f4bd6a>Редкое задание выполнено: +<money><white>💰</white> и <tokens> жетон(ов).</color>'
   title: '<italic:false><#20252b>Личные задания'
@@ -1571,7 +1240,7 @@ daily:
       - '<italic:false><#b8b8b8>Выполняйте то, что интересно: закрывать всё не нужно.'
   active:
     - '<italic:false>'
-    - '<italic:false><#b8b8b8>Прогресс пути и награды выдаются автоматически.'
+    - '<italic:false><#b8b8b8>Награда выдаётся после выполнения задания.'
     - '<italic:false><#b8b8b8>Условия зачёта указаны в описании задания.'
     - '<italic:false><#b8b8b8>Выдачи администратора и награды не считаются.'
   completed:
@@ -1740,6 +1409,7 @@ daily:
     compact-rare: '<italic:false><#c4abff>★ <step-name> <#4ade80><value>/<target>'
     reward: '<italic:false><#fbbf24><money><white>💰</white>'
     reward-rare: '<italic:false><#fbbf24><money><white>💰</white> <#c4abff>+<tokens> жет.'
+    reward-tokens: '<italic:false><#c4abff>+<tokens></color><white></white>'
     reward-item: '<italic:false> <#c4abff>· <item-amount> × <item>'
     reward-key: '<italic:false><#c4abff><key-amount> × ключ «<key-name>»</color>'
     reward-summary: '<italic:false><#fbbf24><total-money><white>💰</white> <#c4abff>· <total-tokens><white></white>'
@@ -1765,7 +1435,6 @@ daily:
       - '<italic:false><#b8b8b8>Если правая панель скрыта, включите её командой /sb.'
       - '<italic:false><#22d3ee>ЛКМ — сменить отображение'
   guidance:
-    path: '<italic:false><#b8b8b8>По вашему пути: <#22d3ee><path>'
     near: '<italic:false><#4ade80>Почти готово · в шаге осталось <remaining>'
     details-hint:
       - '<italic:false><#22d3ee>Shift+ЛКМ — условия и незачёт'
@@ -1807,7 +1476,6 @@ daily:
       - '<italic:false><#b8b8b8>Считаются сломанные растения, а не количество выпавших предметов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   fish:
     name: '<italic:false><#22d3ee>Ловить рыбу'
     short-name: '<italic:false>Ловить рыбу'
@@ -1820,7 +1488,6 @@ daily:
       - '<italic:false><#b8b8b8>Подойдёт любая рыба; сокровища и мусор тоже засчитываются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed:
     name: '<italic:false><#22d3ee>Развести животных'
     short-name: '<italic:false>Развести животных'
@@ -1833,7 +1500,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   craft:
     name: '<italic:false><#22d3ee>Изготовить любые предметы'
     short-name: '<italic:false>Изготовить предметы'
@@ -1846,7 +1512,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt:
     name: '<italic:false><#22d3ee>Приготовить предметы в печи'
     short-name: '<italic:false>Готовить в печи'
@@ -1859,7 +1524,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   enchant:
     name: '<italic:false><#22d3ee>Зачаровать любой предмет'
     short-name: '<italic:false>Зачаровать предмет'
@@ -1872,7 +1536,6 @@ daily:
       - '<italic:false><#b8b8b8>Засчитывается успешное зачарование на столе; объединение чар на наковальне не подходит.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smith:
     name: '<italic:false><#22d3ee>Использовать кузнечный стол'
     short-name: '<italic:false>Ковать снаряжение'
@@ -1885,7 +1548,6 @@ daily:
       - '<italic:false><#b8b8b8>Подойдут и улучшения, и украшения любого подходящего снаряжения.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   travel:
     name: '<italic:false><#22d3ee>Пройти расстояние по миру'
     short-name: '<italic:false>Пройти блоки'
@@ -1898,7 +1560,6 @@ daily:
       - '<italic:false><#b8b8b8>Телепорты не добавляют расстояние к заданию.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к исследованию'
     farm:
       name: '<italic:false><#92bed8>К ферме ›</color>'
       tooltip: '<italic:false><#e8dfd2>Переместиться к ферме на Спавне. Выбрать и начать работу можно на месте.</color>'
@@ -1944,7 +1605,6 @@ daily:
       - '<italic:false><#b8b8b8>Рецепты и начальные достижения, открывающие эти разделы, не засчитываются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к исследованию'
   dungeon:
     name: '<italic:false><#22d3ee>Пройти любое подземелье'
     short-name: '<italic:false>Пройти подземелье'
@@ -1957,7 +1617,6 @@ daily:
       - '<italic:false><#b8b8b8>Входы находятся в Гильдии искателей приключений на Спавне.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к исследованию'
   dungeon_mines:
     name: '<italic:false><#22d3ee>Пройти «Шахты»'
     short-name: '<italic:false>Пройти «Шахты»'
@@ -1970,7 +1629,6 @@ daily:
       - '<italic:false><#b8b8b8>Вход — в Гильдии искателей приключений на Спавне.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к исследованию'
   build:
     name: '<italic:false><#22d3ee>Поставить блоки вручную'
     short-name: '<italic:false>Поставить блоки'
@@ -1983,7 +1641,6 @@ daily:
       - '<italic:false><#b8b8b8>Повторная установка на то же место засчитывается только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   decorate:
     name: '<italic:false><#22d3ee>Разместить рамки или картины'
     short-name: '<italic:false>Разместить декор'
@@ -1996,7 +1653,6 @@ daily:
       - '<italic:false><#b8b8b8>Повторное размещение на том же месте засчитывается только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   builder_use:
     name: '<italic:false><#22d3ee>Построить с помощью инструмента'
     short-name: '<italic:false>Подтвердить стройку'
@@ -2011,7 +1667,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужны новые размещённые блоки. Пустое действие, снос и отмена не засчитываются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   builder_blocks:
     name: '<italic:false><#22d3ee>Поставить блоки инструментом'
     short-name: '<italic:false>Строить инструментом'
@@ -2026,7 +1681,6 @@ daily:
       - '<italic:false><#b8b8b8>За одно подтверждение засчитывается до 128 блоков. Повторное место — только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   trade:
     name: '<italic:false><#22d3ee>Торговать с жителями'
     short-name: '<italic:false>Торговать с жителями'
@@ -2039,7 +1693,6 @@ daily:
       - '<italic:false><#b8b8b8>Засчитывается торговля с обычными жителями, а не покупки у игроков или сдача заказов на Спавне.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к торговле'
   contract_items:
     name: '<italic:false><#22d3ee>Сдать ресурсы по заказам'
     short-name: '<italic:false>Сдать ресурсы'
@@ -2054,7 +1707,6 @@ daily:
       - '<italic:false><#b8b8b8>Нажмите ПКМ по заказчику, выберите открытый заказ и сдайте указанные в нём предметы.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к торговле'
   contract_deliveries:
     name: '<italic:false><#22d3ee>Сделать поставки заказчикам'
     short-name: '<italic:false>Сделать поставку'
@@ -2069,7 +1721,6 @@ daily:
       - '<italic:false><#b8b8b8>Найдите заказчика в кузнице, банке, гильдии или ресторане на Спавне. Нажмите ПКМ, выберите заказ и сдайте указанные в нём ресурсы.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к торговле'
   community:
     name: '<italic:false><#22d3ee>Играть в команде'
     short-name: '<italic:false>Играть в команде'
@@ -2082,7 +1733,6 @@ daily:
       - '<italic:false><#b8b8b8>Будьте в одном мире и не дальше 64 блоков друг от друга. Оба игрока должны быть активны; сообщения в чате не заменяют совместную игру.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к сообществу'
   play_active:
     name: '<italic:false><#22d3ee>Играть без AFK'
     short-name: '<italic:false>Играть без AFK'
@@ -2095,7 +1745,6 @@ daily:
       - '<italic:false><#b8b8b8>Подходят выживание, приключение и творческий режим. Время AFK не засчитывается.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к сообществу'
   farm_job:
     name: '<italic:false><#22d3ee>Завершить работу на ферме'
     short-name: '<italic:false>Работать на ферме'
@@ -2108,7 +1757,6 @@ daily:
       - '<italic:false><#b8b8b8>Успешно завершённых смен нужно: <target>. В каждой нужен ваш вклад.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   lumber_job:
     name: '<italic:false><#22d3ee>Завершить работу на лесопилке'
     short-name: '<italic:false>Работать на лесопилке'
@@ -2121,7 +1769,6 @@ daily:
       - '<italic:false><#b8b8b8>Успешно завершённых смен нужно: <target>. В каждой нужен ваш вклад.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   mine_job:
     name: '<italic:false><#22d3ee>Завершить работу в шахте'
     short-name: '<italic:false>Работать в шахте'
@@ -2134,7 +1781,6 @@ daily:
       - '<italic:false><#b8b8b8>Успешно завершённых смен нужно: <target>. В каждой нужен ваш вклад.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   long_walk:
     name: '<italic:false><#22d3ee>Пройти дальний маршрут'
     short-name: '<italic:false>Пройти блоки'
@@ -2147,7 +1793,6 @@ daily:
       - '<italic:false><#b8b8b8>Телепорты не добавляют расстояние к заданию.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к исследованию'
   weekly_harvest:
     name: '<italic:false><#c4abff>Урожайная неделя'
     short-name: '<italic:false>Собрать урожай'
@@ -2158,7 +1803,6 @@ daily:
       - '<italic:false><#b8b8b8>Соберите зрелую пшеницу, морковь, картофель и свёклу. Нужен каждый из четырёх видов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   weekly_angler:
     name: '<italic:false><#c4abff>Рыбацкая неделя'
     short-name: '<italic:false>Поймать рыбу'
@@ -2169,7 +1813,6 @@ daily:
       - '<italic:false><#b8b8b8>Поймайте удочкой треску и лосося. Для завершения нужны оба вида рыбы.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   weekly_workshop:
     name: '<italic:false><#c4abff>Дела мастерской'
     short-name: '<italic:false>Работать в мастерской'
@@ -2180,7 +1823,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите выплавленное железо из печи, создайте каменные кирпичи и зачаруйте предметы на столе зачарований.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   weekly_builder:
     name: '<italic:false><#c4abff>Большая стройка'
     short-name: '<italic:false>Строить и украшать'
@@ -2191,7 +1833,6 @@ daily:
       - '<italic:false><#b8b8b8>Ставьте блоки вручную, размещайте рамки или картины на новых местах и проводите время в активной игре.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   weekly_expedition:
     name: '<italic:false><#c4abff>Экспедиция недели'
     short-name: '<italic:false>Пойти в экспедицию'
@@ -2202,7 +1843,6 @@ daily:
       - '<italic:false><#b8b8b8>Путешествуйте по миру, завершайте подземелья и играйте активно. Телепорты не добавляют пройденное расстояние.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   weekly_town:
     name: '<italic:false><#c4abff>Помощь городу'
     short-name: '<italic:false>Помогать городу'
@@ -2213,7 +1853,6 @@ daily:
       - '<italic:false><#b8b8b8>Выполняйте заказы подработок, успешно завершайте смены на ферме и создавайте хлеб в сетке крафта.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   weekly_ranch:
     name: '<italic:false><#c4abff>Дела на ранчо'
     short-name: '<italic:false>Ухаживать за ранчо'
@@ -2224,7 +1863,6 @@ daily:
       - '<italic:false><#b8b8b8>Разводите животных, собирайте зрелый урожай и забирайте печёный картофель из печи.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   weekly_trail:
     name: '<italic:false><#c4abff>Дальние тропы'
     short-name: '<italic:false>Исследовать мир'
@@ -2235,7 +1873,6 @@ daily:
       - '<italic:false><#b8b8b8>Путешествуйте по миру, ловите добычу удочкой и играйте активно. Телепорты не добавляют пройденное расстояние.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   rare-name: '<italic:false><#c084fc>★ <quest-name>'
   money-reward:
     - '<italic:false><#b8b8b8>Награда: <#fbbf24><money><white>💰</white>'
@@ -2247,11 +1884,10 @@ daily:
   pending:
     - '<italic:false>'
     - '<italic:false><#fbbf24>Выполнено — награда выдаётся.'
-    - '<italic:false><#b8b8b8>Бонус к пути уже добавлен.'
   recovery:
     - '<italic:false>'
     - '<italic:false><#fb7185>Выполнено — награда требует проверки.'
-    - '<italic:false><#b8b8b8>Бонус к пути сохранён. Сообщите администрации.'
+    - '<italic:false><#b8b8b8>Сообщите администрации.'
   harvest_wheat:
     name: '<italic:false><#22d3ee>Собрать пшеницу'
     short-name: '<italic:false>Собрать пшеницу'
@@ -2264,7 +1900,6 @@ daily:
       - '<italic:false><#b8b8b8>Считаются сломанные блоки растений, а не количество выпавшего урожая.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   harvest_carrots:
     name: '<italic:false><#22d3ee>Собрать морковь'
     short-name: '<italic:false>Собрать морковь'
@@ -2277,7 +1912,6 @@ daily:
       - '<italic:false><#b8b8b8>Считаются сломанные блоки растений, а не количество выпавшего урожая.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   harvest_potatoes:
     name: '<italic:false><#22d3ee>Собрать картофель'
     short-name: '<italic:false>Собрать картофель'
@@ -2290,7 +1924,6 @@ daily:
       - '<italic:false><#b8b8b8>Считаются сломанные блоки растений, а не количество выпавшего урожая.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   harvest_beetroots:
     name: '<italic:false><#22d3ee>Собрать свёклу'
     short-name: '<italic:false>Собрать свёклу'
@@ -2303,7 +1936,6 @@ daily:
       - '<italic:false><#b8b8b8>Считаются сломанные блоки растений, а не количество выпавшего урожая.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_cow:
     name: '<italic:false><#22d3ee>Разведите коров'
     short-name: '<italic:false>Развести коров'
@@ -2316,7 +1948,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_sheep:
     name: '<italic:false><#22d3ee>Разведите овец'
     short-name: '<italic:false>Развести овец'
@@ -2329,7 +1960,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_pig:
     name: '<italic:false><#22d3ee>Разведите свиней'
     short-name: '<italic:false>Развести свиней'
@@ -2342,7 +1972,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_chicken:
     name: '<italic:false><#22d3ee>Разведите кур'
     short-name: '<italic:false>Развести кур'
@@ -2355,7 +1984,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_rabbit:
     name: '<italic:false><#22d3ee>Разведите кроликов'
     short-name: '<italic:false>Развести кроликов'
@@ -2368,7 +1996,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_horse:
     name: '<italic:false><#22d3ee>Разведите лошадей'
     short-name: '<italic:false>Развести лошадей'
@@ -2381,7 +2008,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_wolf:
     name: '<italic:false><#22d3ee>Разведите волков'
     short-name: '<italic:false>Развести волков'
@@ -2394,7 +2020,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   breed_cat:
     name: '<italic:false><#22d3ee>Разведите кошек'
     short-name: '<italic:false>Развести кошек'
@@ -2407,7 +2032,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно новых детёнышей: <target>. Засчитывается потомство после вашего кормления.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   fish_cod:
     name: '<italic:false><#22d3ee>Поймайте треску'
     short-name: '<italic:false>Поймать треску'
@@ -2420,7 +2044,6 @@ daily:
       - '<italic:false><#b8b8b8>Засчитывается только успешный улов указанного вида.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   fish_salmon:
     name: '<italic:false><#22d3ee>Поймайте лосося'
     short-name: '<italic:false>Поймать лосося'
@@ -2433,7 +2056,6 @@ daily:
       - '<italic:false><#b8b8b8>Засчитывается только успешный улов указанного вида.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   fish_pufferfish:
     name: '<italic:false><#22d3ee>Поймайте иглобрюха'
     short-name: '<italic:false>Поймать иглобрюха'
@@ -2446,7 +2068,6 @@ daily:
       - '<italic:false><#b8b8b8>Засчитывается только успешный улов указанного вида.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   fish_tropical_fish:
     name: '<italic:false><#22d3ee>Поймайте тропическую рыбу'
     short-name: '<italic:false>Поймать троп. рыбу'
@@ -2459,7 +2080,6 @@ daily:
       - '<italic:false><#b8b8b8>Засчитывается только успешный улов указанного вида.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к земледелию'
   smelt_iron_ingot:
     name: '<italic:false><#22d3ee>Выплавьте железо'
     short-name: '<italic:false>Выплавить железо'
@@ -2472,7 +2092,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt_gold_ingot:
     name: '<italic:false><#22d3ee>Выплавьте золото'
     short-name: '<italic:false>Выплавить золото'
@@ -2485,7 +2104,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt_copper_ingot:
     name: '<italic:false><#22d3ee>Выплавьте медь'
     short-name: '<italic:false>Выплавить медь'
@@ -2498,7 +2116,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt_glass:
     name: '<italic:false><#22d3ee>Выплавьте стекло'
     short-name: '<italic:false>Выплавить стекло'
@@ -2511,7 +2128,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt_stone:
     name: '<italic:false><#22d3ee>Обожгите камень'
     short-name: '<italic:false>Обжечь камень'
@@ -2524,7 +2140,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt_charcoal:
     name: '<italic:false><#22d3ee>Выжечь древесный уголь'
     short-name: '<italic:false>Выжечь уголь'
@@ -2537,7 +2152,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt_baked_potato:
     name: '<italic:false><#22d3ee>Испеките картофель'
     short-name: '<italic:false>Испечь картофель'
@@ -2550,7 +2164,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   smelt_cooked_beef:
     name: '<italic:false><#22d3ee>Приготовьте стейк'
     short-name: '<italic:false>Приготовить стейк'
@@ -2563,7 +2176,6 @@ daily:
       - '<italic:false><#b8b8b8>Заберите готовые предметы из печи вручную — тогда они засчитаются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_bread:
     name: '<italic:false><#22d3ee>Изготовьте хлеб'
     short-name: '<italic:false>Сделать хлеб'
@@ -2576,7 +2188,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_torch:
     name: '<italic:false><#22d3ee>Изготовьте факелы'
     short-name: '<italic:false>Сделать факелы'
@@ -2589,7 +2200,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_chest:
     name: '<italic:false><#22d3ee>Изготовьте сундуки'
     short-name: '<italic:false>Сделать сундуки'
@@ -2602,7 +2212,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_barrel:
     name: '<italic:false><#22d3ee>Изготовьте бочки'
     short-name: '<italic:false>Сделать бочки'
@@ -2615,7 +2224,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_ladder:
     name: '<italic:false><#22d3ee>Изготовьте лестницы'
     short-name: '<italic:false>Сделать лестницы'
@@ -2628,7 +2236,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_oak_fence:
     name: '<italic:false><#22d3ee>Изготовить дубовый забор'
     short-name: '<italic:false>Сделать дубовый забор'
@@ -2641,7 +2248,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_stone_bricks:
     name: '<italic:false><#22d3ee>Изготовить каменные кирпичи'
     short-name: '<italic:false>Крафт кам. кирпичей'
@@ -2654,7 +2260,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   craft_paper:
     name: '<italic:false><#22d3ee>Изготовьте бумагу'
     short-name: '<italic:false>Сделать бумагу'
@@ -2667,7 +2272,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный предмет, в том числе при крафте с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к производству'
   build_glass:
     name: '<italic:false><#22d3ee>Поставьте стеклянные блоки'
     short-name: '<italic:false>Поставить стекло'
@@ -2680,7 +2284,6 @@ daily:
       - '<italic:false><#b8b8b8>Стройте на новых местах. Повторная установка на то же место засчитывается только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   build_stone_bricks:
     name: '<italic:false><#22d3ee>Поставить каменные кирпичи'
     short-name: '<italic:false>Класть кам. кирпичи'
@@ -2693,7 +2296,6 @@ daily:
       - '<italic:false><#b8b8b8>Стройте на новых местах. Повторная установка на то же место засчитывается только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   build_bricks:
     name: '<italic:false><#22d3ee>Поставьте кирпичи'
     short-name: '<italic:false>Поставить кирпичи'
@@ -2706,7 +2308,6 @@ daily:
       - '<italic:false><#b8b8b8>Стройте на новых местах. Повторная установка на то же место засчитывается только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   build_oak_planks:
     name: '<italic:false><#22d3ee>Поставить дубовые доски'
     short-name: '<italic:false>Поставить дуб. доски'
@@ -2719,7 +2320,6 @@ daily:
       - '<italic:false><#b8b8b8>Стройте на новых местах. Повторная установка на то же место засчитывается только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Путь: <#4ade80>+<bonus> к строительству'
   bakery_order:
     name: '<italic:false><#f4bd6a>Сначала пшеница, затем хлеб'
     short-name: '<italic:false>Сделать хлеб'
@@ -2732,7 +2332,6 @@ daily:
       - '<italic:false><#b8b8b8>Считаются сломанные растения пшеницы и созданные предметы хлеба. При крафте с Shift учитывается весь результат.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   forge_route:
     name: '<italic:false><#f4bd6a>Смена, плавка и заказ кузницы'
     short-name: '<italic:false>Снабдить кузницу'
@@ -2745,7 +2344,6 @@ daily:
       - '<italic:false><#b8b8b8>Затем сдайте железные слитки заказчику в кузнице на Спавне по открытому заказу на железо. Количества указаны в шагах.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   expedition_supply:
     name: '<italic:false><#f4bd6a>Факелы, затем подземелье'
     short-name: '<italic:false>Подготовить поход'
@@ -2758,7 +2356,6 @@ daily:
       - '<italic:false><#b8b8b8>Считается каждый созданный факел. Входы в подземелья находятся в Гильдии искателей приключений на Спавне.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   work_choice:
     name: '<italic:false><#f4bd6a>Выбрать и завершить работу'
     short-name: '<italic:false>Завершить смену'
@@ -2771,7 +2368,6 @@ daily:
       - '<italic:false><#b8b8b8>Внесите вклад в работу и успешно завершите нужное число смен одного выбранного вида. Достаточно любого одного варианта из списка.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   builder_choice:
     name: '<italic:false><#f4bd6a>Строить вручную или инструментом'
     short-name: '<italic:false>Поставить блоки'
@@ -2784,7 +2380,6 @@ daily:
       - '<italic:false><#b8b8b8>Для инструмента проверьте предпросмотр и подтвердите /builder confirm. Засчитываются только новые размещённые блоки.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   harvest_basket:
     name: '<italic:false><#f4bd6a>Три вида урожая из четырёх'
     short-name: '<italic:false>Собрать три культуры'
@@ -2797,7 +2392,6 @@ daily:
       - '<italic:false><#b8b8b8>Количества указаны в шагах. Считаются сломанные блоки растений, а не выпавшие предметы.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   artisan_collection:
     name: '<italic:false><#f4bd6a>Три вида крафта из четырёх'
     short-name: '<italic:false>Изготовить три вида'
@@ -2810,7 +2404,6 @@ daily:
       - '<italic:false><#b8b8b8>Количества указаны в шагах. Считается каждый созданный предмет, включая весь результат крафта с Shift.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   angler_collection:
     name: '<italic:false><#f4bd6a>Два вида рыбы из четырёх'
     short-name: '<italic:false>Поймать два вида'
@@ -2823,7 +2416,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужное число уловов каждого вида указано в шагах.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   homestead:
     name: '<italic:false><#f4bd6a>Животные, урожай и стройка'
     short-name: '<italic:false>Развивать хозяйство'
@@ -2836,7 +2428,6 @@ daily:
       - '<italic:false><#b8b8b8>Для урожая считаются сломанные блоки растений. Стройте на новых местах: повторы учитываются только через 6 часов.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   dungeon_challenge:
     name: '<italic:false><#f4bd6a>Пройти подземелье с испытанием'
     short-name: '<italic:false>Пройти подземелье'
@@ -2851,7 +2442,6 @@ daily:
       - '<italic:false><#b8b8b8>После выполнения задания ещё одно прохождение уже не добавит этот бонус.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   town_iron:
     name: '<italic:false><#f4bd6a>Сдать железо в кузницу'
     short-name: '<italic:false>Сдать железо'
@@ -2864,7 +2454,6 @@ daily:
       - '<italic:false><#b8b8b8>Нажмите ПКМ по заказчику, выберите открытый заказ на железо и сдайте слитки.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   town_coal:
     name: '<italic:false><#f4bd6a>Сдать уголь в кузницу'
     short-name: '<italic:false>Сдать уголь'
@@ -2877,7 +2466,6 @@ daily:
       - '<italic:false><#b8b8b8>Нажмите ПКМ по заказчику, выберите открытый заказ на уголь и сдайте его.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   team_shift:
     name: '<italic:false><#f4bd6a>Завершить смену командой'
     short-name: '<italic:false>Работать командой'
@@ -2890,7 +2478,6 @@ daily:
       - '<italic:false><#b8b8b8>Нужно хотя бы двое участников, и каждый должен внести вклад в работу. Достаточно одного варианта из списка.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   vote:
     name: '<italic:false><#f4bd6a>Проголосовать за сервер'
     short-name: '<italic:false>Проголосовать'
@@ -2903,7 +2490,6 @@ daily:
       - '<italic:false><#b8b8b8>Задание засчитается после подтверждения голоса. Одного открытия сайта недостаточно.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   discord_link:
     name: '<italic:false><#f4bd6a>Привяжите Discord'
     short-name: '<italic:false>Связать Discord'
@@ -2916,7 +2502,6 @@ daily:
       - '<italic:false><#b8b8b8>Задание выполнится после подтверждения привязки.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   telegram_link:
     name: '<italic:false><#f4bd6a>Привяжите Telegram'
     short-name: '<italic:false>Связать Telegram'
@@ -2929,7 +2514,6 @@ daily:
       - '<italic:false><#b8b8b8>Задание выполнится после подтверждения привязки.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   mode:
     chain: '<italic:false><#f4bd6a>Этапы по порядку:'
     all: '<italic:false><#f4bd6a>Выполните все пункты:'
@@ -2968,7 +2552,6 @@ daily:
       - '<italic:false><#b8b8b8>Засчитывается готовый заказ; целую смену проходить не нужно.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   furniture_craft:
     name: '<italic:false><#22d3ee>Изготовить мебель в мастерской'
     short-name: '<italic:false>Изготовить мебель'
@@ -2981,7 +2564,6 @@ daily:
       - '<italic:false><#b8b8b8>Получите готовый предмет из мастерской. Покупка и размещение мебели не засчитываются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   casino_play:
     name: '<italic:false><#22d3ee>Завершить партию в казино'
     short-name: '<italic:false>Сыграть в казино'
@@ -2996,7 +2578,6 @@ daily:
       - '<italic:false><#b8b8b8>Отменённая партия или возвращённая ставка не засчитываются.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
   mount_ride:
     name: '<italic:false><#22d3ee>Проехать на своём маунте'
     short-name: '<italic:false>Проехать верхом'
@@ -3009,7 +2590,6 @@ daily:
       - '<italic:false><#b8b8b8>Подойдёт любой ваш маунт. Телепорты не добавляют расстояние к заданию.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
-      - '<italic:false><#b8b8b8>Бонус пути: <#4ade80>+<bonus>'
 
   clan_elite_kill:
     name: '<italic:false><#ffffff>Элитные противники</color>'
@@ -3140,15 +2720,13 @@ daily-dialog:
   period-weekly: '<italic:false><#c4abff><bold>На неделю</bold></color>'
   period-daily: '<italic:false><#22d3ee><bold>На сегодня</bold></color>'
   goals-heading: '<italic:false><#f4bd6a><bold>Ваши цели и сроки</bold></color>'
-  no-focus: '<#e8dfd2>Не выбран</color>'
   reward-heading: '<#f4bd6a><bold>Награда за задание</bold></color>'
   title: '<italic:false><#c4abff><bold>Личные задания</bold></color>'
   intro: '<italic:false><#92bed8>Наведите на задание: условия, оставшееся время и награда.</color>'
   summary: |-
     <italic:false><#ffb277><bold>Личные задания</bold></color> <#e8dfd2><completed>/<total> выполнено</color>
     <italic:false><#e8dfd2>Дата: <#d7b486><date></color> UTC  •  Страница: <page>/<pages></color>
-  auto-rewards: '<italic:false><#92bed8>Монеты и прогресс — автоматически. Жетоны — в редких целях.</color>'
-  selected-path: '<italic:false><#e8dfd2>Выбранный путь для подсказок: <#c4abff><path></color>'
+  auto-rewards: '<italic:false><#92bed8>Награда указана в каждом задании.</color>'
   goal: '<italic:false><#ffb277><quest-name></color> <#e8dfd2><value>/<target></color> <#c4abff>›</color>'
   goal-selected: '<italic:false><#9bd48d>✔ <quest-name></color> <#e8dfd2><value>/<target></color> <#c4abff>›</color>'
   goal-completed: '<italic:false><#9bd48d>✓ <quest-name></color> <#e8dfd2><value>/<target></color> <#c4abff>›</color>'
@@ -3172,11 +2750,9 @@ daily-dialog:
   current-step: '<italic:false><#ffb277>Текущий этап:</color> <#e8dfd2><step-name></color> — <#9bd48d><step-value>/<step-target></color>'
   rewards: |-
     <italic:false><#ffb277><bold>Награды</bold></color>
-    <italic:false><#e8dfd2>Путь:</color> <#c4abff><path></color>  <#e8dfd2>Бонус:</color> <#9bd48d>+<bonus></color>
     <italic:false><#e8dfd2>Монеты:</color> <#9bd48d>+<money><white>💰</white></color>
   rewards-rare: |-
     <italic:false><#ffb277><bold>Редкая награда</bold></color>
-    <italic:false><#e8dfd2>Путь:</color> <#c4abff><path></color>  <#e8dfd2>Бонус:</color> <#9bd48d>+<bonus></color>
     <italic:false><#e8dfd2>Монеты:</color> <#9bd48d>+<money><white>💰</white></color>
     <italic:false><#e8dfd2>Жетоны:</color> <#9bd48d>+<tokens></color>
   conditions-title: '<italic:false><#ffb277><bold>Условия и подсказки</bold></color>'
@@ -3213,8 +2789,6 @@ daily-dialog:
 
 dialog-table:
   rank: '<#92bed8>Ваш ранг</color>'
-  focus: '<#92bed8>Выбранный путь</color>'
-  paths: '<#92bed8>Цели путей</color>'
   next: '<#92bed8>Следующий ранг</color>'
   today: '<#92bed8>Сегодня</color>'
   daily-quests: '<#92bed8>На день</color>'
@@ -3225,23 +2799,18 @@ dialog-table:
   crate-key-value: '<#c4abff><key-amount> × <key-name></color>'
   page: '<#92bed8>Страница</color>'
   progress: '<#92bed8>Прогресс</color>'
-  path: '<#92bed8>Развитие пути</color>'
   coins: '<#92bed8>Монеты</color>'
   tokens: '<#92bed8>Жетоны</color>'
   item: '<#92bed8>Предмет</color>'
-  path-progress: '<#4ade80><completed> / <required></color>'
   recommendation: '<#e8dfd2><recommendation></color>'
   daily-progress: '<#4ade80><completed> / <total></color>'
   page-value: '<page> / <pages>'
   progress-value: '<#4ade80><value> / <target></color>  <bar>'
-  path-bonus: '<#c4abff><path></color> <#4ade80>+<bonus></color>'
   coin-value: '<#4ade80>+<money></color><white>💰</white>'
   token-value: '<#4ade80>+<tokens></color>'
   item-value: '<#4ade80><item-amount> × <item></color>'
-  mastery: '<#92bed8>Ступень пути</color>'
   state: '<#92bed8>Состояние</color>'
   free-slots: '<#92bed8>Свободных ячеек</color>'
-  path-value: '<#4ade80><current> / <target></color>  <bar>'
   perk-slot: '<#92bed8>Ячейка <slot></color>'
   analytics-days: '<#92bed8>Период, дней</color>'
   analytics-players: '<#92bed8>Игроков</color>'
@@ -3260,22 +2829,8 @@ reminders:
     action: 'Выбрать перк'
   rank:
     ready: |-
-      <newline>  <#4ade80>Доступен ранг «<next-rank>».</color>
-        <#fff0d8>Все условия выполнены. Получите его в меню <#fbbf24><action></color>.</color><newline>
-    progress: |-
-      <#fbbf24>Ранги</color> <#e8dfd2>· Следующий — <next-rank>.</color>
-        <recommendation>
-        <#fbbf24><action></color> <#e8dfd2>— условия и преимущества ранга.</color>
-        <#fbbf24><quests-action></color> <#e8dfd2>— ежедневные задания; награды выдаются автоматически.</color>
-    progress-no-quests: |-
-      <#fbbf24>Ранги</color> <#e8dfd2>· Следующий — <next-rank>.</color>
-        <recommendation>
-        <#fbbf24><action></color> <#e8dfd2>— условия и преимущества ранга.</color>
-  recommendation:
-    active: '<#e8dfd2>Осталось <remaining> активной игры.</color>'
-    path: '<#e8dfd2>Ближайшая цель: <path>, ещё <remaining>.</color>'
-    open: '<#e8dfd2>Проверьте доступные пути в <action>.</color>'
-
+      <newline>  <#4ade80>Вы выполнили условия для «<next-rank>».</color>
+        <#fff0d8>Стоимость и оплата в <#fbbf24><action></color>.</color><newline>
 playtime:
   label: '<italic:false><#92bed8>Отыграно без AFK</color>'
   total: '<italic:false><#f4bd6a><current></color>'

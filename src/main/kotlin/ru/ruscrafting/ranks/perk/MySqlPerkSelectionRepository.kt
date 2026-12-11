@@ -2,6 +2,8 @@ package ru.ruscrafting.ranks.perk
 
 import ru.arc.sql.MySqlMigrator
 import ru.arc.sql.SqlRuntime
+import ru.ruscrafting.ranks.domain.MasteryThresholds
+import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.storage.RankMigrations
 import ru.ruscrafting.ranks.storage.retryingTransaction
 import java.sql.Connection
@@ -13,6 +15,13 @@ class MySqlPerkSelectionRepository(private val runtime: SqlRuntime) : PerkSelect
     fun initialize(): CompletableFuture<Unit> = runtime.executor
         .submit { MySqlMigrator(runtime.dataSource, MIGRATION_NAMESPACE).migrate(RankMigrations.ALL) }
         .thenApply { Unit }
+
+    fun captureLegacyAccess(
+        thresholds: Map<SpecializationPath, MasteryThresholds>,
+        catalog: PerkCatalog,
+    ): CompletableFuture<Unit> = runtime.executor.retryingTransaction { connection ->
+        captureLegacyPerkLevels(connection, thresholds, catalog)
+    }
 
     override fun load(playerId: UUID): CompletableFuture<PerkSelection> = runtime.executor.read { connection ->
         load(connection, playerId)

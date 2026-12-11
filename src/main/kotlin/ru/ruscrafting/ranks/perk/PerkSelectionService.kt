@@ -56,10 +56,9 @@ class PerkSelectionService(
     ): CompletableFuture<PerkSelectionResult> {
         val catalog = catalogProvider()
         val perk = catalog.require(perkId)
-        val current = mastery[perk.path] ?: MasteryLevel.NONE
-        if (current.ordinal < perk.requiredMastery.ordinal) {
+        if (!perk.isUnlocked(mastery)) {
             telemetry?.record(ProductEvent.PERK_REJECTED, ProductDimension("locked:${perk.id.value}"))
-            return CompletableFuture.completedFuture(PerkSelectionResult.Locked(perk, current))
+            return CompletableFuture.completedFuture(PerkSelectionResult.Locked(perk, mastery[perk.path] ?: MasteryLevel.NONE))
         }
         return repository.equip(playerId, perkId).thenApply { result ->
             when (result) {
@@ -87,10 +86,9 @@ class PerkSelectionService(
         require(slot in 1..PerkSelection.MAX_SLOTS) { "Perk slot must be between one and two" }
         val catalog = catalogProvider()
         val perk = catalog.require(perkId)
-        val current = mastery[perk.path] ?: MasteryLevel.NONE
-        if (current.ordinal < perk.requiredMastery.ordinal) {
+        if (!perk.isUnlocked(mastery)) {
             telemetry?.record(ProductEvent.PERK_REJECTED, ProductDimension("locked:${perk.id.value}"))
-            return CompletableFuture.completedFuture(PerkSelectionResult.Locked(perk, current))
+            return CompletableFuture.completedFuture(PerkSelectionResult.Locked(perk, mastery[perk.path] ?: MasteryLevel.NONE))
         }
         return repository.assign(playerId, slot, perkId).thenApply { result ->
             when (result) {
@@ -138,9 +136,7 @@ class PerkSelectionService(
     ): CompletableFuture<PerkPresetApplyResult> {
         val catalog = catalogProvider()
         val allowedPerkIds = catalog.perks.asSequence()
-            .filter { perk ->
-                (mastery[perk.path] ?: MasteryLevel.NONE).ordinal >= perk.requiredMastery.ordinal
-            }
+            .filter { it.isUnlocked(mastery) }
             .map { it.id }
             .toSet()
         return repository.applyPreset(playerId, preset, allowedPerkIds).thenApply { result ->

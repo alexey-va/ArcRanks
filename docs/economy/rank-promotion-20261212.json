@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "title": "ArcRanks 0.23.0. Однократная стоимость повышения за монеты",
+  "assumptions": [
+    "Сценарии чувствительности для 5, 15 и 35 участников при 1, 2 и 4 активных часах в день. За весь цикл каждый по одному разу проходит восемь ступеней за 400, 380 и 360 часов. Это условная средняя нагрузка до достижения Кесаря. После неё расход прекращается.",
+    "Прямое списание только в Vault. Сбережения 250, 1 000, 4 000 монет в день до покупки ранга. Наблюдаемые выплаты за личные задания составляют 50–175 за обычные и 150–525 за редкие. Оборот, чистый доход и сроки из сервера не выводились.",
+    "Отдельно проверяются эффекты более раннего доступа к выплатам. Ускоренная и обычная покупка имеют одну цену. Выдачи предметов, монет и жетонов за саму покупку нет. SELL и автоматическая продажа в сбережения не заложены."
+  ],
+  "participants": [
+    5,
+    15,
+    35
+  ],
+  "currencies": {
+    "vault": {
+      "minor_per_unit": 100,
+      "disposable_per_player_day": {
+        "before": [
+          "250",
+          "1000",
+          "4000"
+        ],
+        "after": [
+          "250",
+          "1000",
+          "4000"
+        ]
+      },
+      "flows": [
+        {
+          "id": "promotion_cycle",
+          "kind": "burn",
+          "source": "ArcRanks/src/main/resources/ranks.yml + promotion/PromotionService.kt",
+          "basis": "Один полный проход в пересчёте на активный день. Эквивалентная частота 1/400, 2/380 или 4/360. Разовый пик для накопившего часы до обновления ограничен ценой оставшихся рангов, повторная покупка того же ранга не предусмотрена.",
+          "before": {
+            "enabled": false,
+            "amount_per_event": {
+              "value": "0",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              0,
+              0,
+              0
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "313750",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0.0025",
+              "0.005263157895",
+              "0.011111111111"
+            ]
+          }
+        }
+      ]
+    },
+    "tokens": {
+      "minor_per_unit": 1,
+      "flows": []
+    }
+  },
+  "prices": [
+    {
+      "id": "peasant",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "250",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "citizen",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "1500",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "artisan",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "5000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "knight",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "12000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "baron",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "25000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "count",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "45000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "prince",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "75000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "caesar",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "150000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "full_ladder",
+      "currency": "vault",
+      "before": {
+        "value": "0",
+        "unit": "major"
+      },
+      "after": {
+        "value": "313750",
+        "unit": "major"
+      }
+    }
+  ]
+}

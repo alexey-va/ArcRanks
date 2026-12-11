@@ -26,7 +26,6 @@ import ru.ruscrafting.ranks.contract.ContractId
 import ru.ruscrafting.ranks.contract.ContractOffer
 import ru.ruscrafting.ranks.contract.ContractService
 import ru.ruscrafting.ranks.domain.MasteryLevel
-import ru.ruscrafting.ranks.domain.PathAvailability
 import ru.ruscrafting.ranks.domain.PlayerProgressProfile
 import ru.ruscrafting.ranks.domain.ProgressSnapshot
 import ru.ruscrafting.ranks.domain.SpecializationPath
@@ -55,7 +54,6 @@ class ContractMenuAdminMockBukkitTest : StringSpec({
                     PlayerProgressProfile(ProgressSnapshot.EMPTY, SpecializationPath.FARMING),
                     null,
                     SpecializationPath.entries.associateWith { MasteryLevel.NONE },
-                    PathAvailability.allAvailable(),
                     emptySet(),
                 )
                 val cycle = ContractCycle.at(Instant.parse("2026-08-29T18:42:00Z"))
@@ -104,7 +102,6 @@ class ContractMenuAdminMockBukkitTest : StringSpec({
                     PlayerProgressProfile(ProgressSnapshot.EMPTY, SpecializationPath.FARMING),
                     null,
                     SpecializationPath.entries.associateWith { MasteryLevel.NONE },
-                    PathAvailability.allAvailable(),
                     emptySet(),
                 )
                 val cycle = ContractCycle.at(Instant.parse("2026-08-29T18:42:00Z"))
@@ -143,7 +140,7 @@ class ContractMenuAdminMockBukkitTest : StringSpec({
                         "Ловите рыбу — +5",
                         "Разводите животных — +8",
                         "Нужно набрать: 180",
-                        "+18 к пути • 2000 монет",
+                        "+2000 монет",
                         "+1 жет. • 1 × Токен зачарования",
                     ).forEach { expected ->
                         offerLore.any { expected in it } shouldBe true
@@ -164,7 +161,7 @@ class ContractMenuAdminMockBukkitTest : StringSpec({
                     notice.lineSequence().count { it.isNotBlank() } shouldBe 3
                     notice.contains("Контракт принят: Земледелие.") shouldBe true
                     notice.contains("Цель — набрать 180 очков.") shouldBe true
-                    notice.contains("Условия и награды: /rank → Контракты.") shouldBe true
+                    notice.contains("Условия и награды: /rank legacy-contracts.") shouldBe true
                 } finally {
                     tasks.close()
                 }
@@ -190,7 +187,6 @@ class ContractMenuAdminMockBukkitTest : StringSpec({
                     PlayerProgressProfile(ProgressSnapshot.EMPTY, SpecializationPath.COMMUNITY),
                     null,
                     SpecializationPath.entries.associateWith { MasteryLevel.NONE },
-                    PathAvailability.allAvailable(),
                     emptySet(),
                 )
                 val cycle = ContractCycle.at(Instant.parse("2026-08-29T18:42:00Z"))

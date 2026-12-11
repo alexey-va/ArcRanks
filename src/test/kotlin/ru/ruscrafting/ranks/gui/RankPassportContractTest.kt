@@ -6,11 +6,10 @@ import io.kotest.matchers.shouldBe
 import org.bukkit.Material
 import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.ranks.config.ArcRanksSettings
-import ru.ruscrafting.ranks.domain.SpecializationPath
 import java.nio.file.Files
 
 class RankPassportContractTest : StringSpec({
-    "rank overview stays compact and paths have their own symmetrical page" {
+    "rank overview keeps legacy inventory addresses for existing layout overrides" {
         MockBukkitTestRuntime.open().use {
             val layouts = ArcRanksMenuLayouts.loadConfiguration(Files.createTempDirectory("arcranks-passport-layout"))
             val passport = layouts.require(ArcRanksMenuLayouts.PASSPORT)
@@ -26,8 +25,6 @@ class RankPassportContractTest : StringSpec({
             paths.region("paths").map { slot -> slot.index }.shouldContainExactly(19, 20, 21, 23, 24, 25)
             paths.slot("guide").index shouldBe 22
             paths.slot("back").index shouldBe 36
-            RankPassportMenu.PATH_ITEMS.keys shouldBe SpecializationPath.entries.toSet()
-            RankPassportMenu.PATH_ITEMS.values.map { it.material }.toSet().size shouldBe SpecializationPath.entries.size
         }
     }
 
@@ -46,7 +43,6 @@ class RankPassportContractTest : StringSpec({
                 settings.gui.contracts,
                 settings.gui.perks,
                 settings.gui.analytics,
-                *RankPassportMenu.PATH_ITEMS.values.toTypedArray(),
             ).forEach { spec ->
                 Material.matchMaterial(spec.material) shouldBe Material.valueOf(spec.material)
             }

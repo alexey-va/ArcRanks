@@ -10,21 +10,52 @@ project = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--ops-root', type=Path, default=project.parent / 'ruscrafting-ops')
 parser.add_argument('--output', type=Path, default=project / 'build/reports/dialog-tables/rendered')
+parser.add_argument('--screens', nargs='+', help='Exported screen or sample names without .json')
 parser.add_argument('--client-jar', type=Path)
 parser.add_argument('--resource-pack', type=Path)
 args = parser.parse_args()
 exports = project / 'build/reports/dialog-tables/export'
 sources, dialogs = {}, []
-glyphs = set()
+glyphs = {}
+
+
+def collect_glyphs(node, inherited='minecraft:default'):
+    if isinstance(node, dict):
+        font = node.get('font', inherited)
+        text = node.get('text', '')
+        if isinstance(text, str):
+            for char in text:
+                if unicodedata.category(char) == 'Co' or char == '💰':
+                    glyphs[char] = font
+        for child in node.values():
+            if isinstance(child, (dict, list)):
+                collect_glyphs(child, font)
+    elif isinstance(node, list):
+        for child in node:
+            collect_glyphs(child, inherited)
+
 required = ('ranks.root', 'ranks.daily', 'ranks.daily.detail')
-optional = ('ranks.paths', 'ranks.path', 'ranks.perks', 'ranks.weekly-kit')
-for identifier in required + tuple(key for key in optional if (exports / f'{key}.json').is_file()):
+optional = ('rank-partial-ru', 'rank-full-ru', 'rank-short-ru', 'rank-confirm-ru', 'rank-confirm-en', 'ranks.perks')
+for identifier in (args.screens or required + tuple(key for key in optional if (exports / f'{key}.json').is_file())):
     path = exports / f'{identifier}.json'
     if not path.is_file():
         parser.error('Run the controller tests with -PdialogPreviewArcJar=/absolute/path/to/ARC.jar first')
     document = json.loads(path.read_text())
-    glyphs.update(char for text in document['content'].values() for char in text
-                  if unicodedata.category(char) == 'Co' or char == '💰')
+    for body in document['components']:
+        collect_glyphs(body['text'])
+    collect_glyphs(document.get('title-component', {}))
+    for button in document.get('button-components', []):
+        collect_glyphs(button['label'])
+        collect_glyphs(button['tooltip'])
+        # LegacyComponentSerializer leaves this vanilla callback label as a translation key.
+        # Use the shipped 1.21.11 client labels in the flat, locale-specific preview.
+        for field, suffix in (('label', ''), ('tooltip', '-tooltip')):
+            component = button[field]
+            if isinstance(component, dict) and component.get('translate') == 'mco.selectServer.close':
+                key = button['id'] + suffix
+                close = 'Close' if identifier.endswith('-en') else 'Закрыть'
+                document['content'][key] = document['content'][key].replace(component['translate'], close)
+    document['dialog'].update(id=identifier, source=identifier)
     normalized = exports.parent / f'{identifier}.preview.json'
     normalized.write_text(json.dumps(document, ensure_ascii=False))
     sources[identifier] = {'path': str(normalized.relative_to(project)), 'root': 'content', 'include': ['*']}
@@ -32,9 +63,10 @@ for identifier in required + tuple(key for key in optional if (exports / f'{key}
 manifest = {
     'schema': 1, 'plugin': 'ArcRanks — dialogue tables', 'minecraft-version': '1.21.11',
     'minecraft-client-sha1': 'ba2df812c2d12e0219c489c4cd9a5e1f0760f5bd',
+    'minecraft-asset-index-sha1': 'a2f0558bd140ae4f8f6a48d0ea6f1dbc16a84baa',
     'resource-pack': {'url': 'https://storage.yandexcloud.net/ruscraftinresources/RusCraftingResource.zip',
                       'sha256-url': 'https://storage.yandexcloud.net/ruscraftinresources/RusCraftingResource.zip.sha256'},
-    'glyphs': [{'character': char, 'provider': 'minecraft:default'} for char in sorted(glyphs)],
+    'glyphs': [{'character': char, 'provider': font} for char, font in sorted(glyphs.items())],
     'sources': sources, 'surfaces': {'dialogs': dialogs},
     'limitations': ['Actual presenter components with synthetic test progress; not a live Minecraft screenshot.'],
 }

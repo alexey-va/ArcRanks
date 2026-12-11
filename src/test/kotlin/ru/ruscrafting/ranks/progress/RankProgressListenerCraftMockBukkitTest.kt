@@ -15,16 +15,11 @@ import org.bukkit.inventory.CraftingInventory
 import org.bukkit.inventory.InventoryView
 import org.bukkit.inventory.ItemStack
 import org.bukkit.inventory.Recipe
-import ru.arc.config.Config
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.perk.FractionalProgressBonus
-import ru.ruscrafting.ranks.perk.PerkCatalogLoader
-import ru.ruscrafting.ranks.perk.PerkId
-import ru.ruscrafting.ranks.perk.PerkProgressModifier
 import java.nio.file.Files
 import java.util.concurrent.CompletableFuture
 
@@ -36,7 +31,7 @@ class RankProgressListenerCraftMockBukkitTest : StringSpec({
             repeat(4) { fixture.crafted(Material.BREAD, 1) }
             fixture.flush().single().also {
                 it.metric shouldBe ProgressMetric.PRODUCTION_ACTIONS
-                it.delta shouldBe 44L // Four configured 10-point actions, with the existing 10% perk.
+                it.delta shouldBe 40L
                 it.questDeltas shouldBe mapOf("craft:bread" to 4L)
                 it.questActions.sumOf(QuestAction::amount) shouldBe 4L
             }
@@ -59,7 +54,7 @@ class RankProgressListenerCraftMockBukkitTest : StringSpec({
             fixture.crafted(Material.OAK_PLANKS, 3)
 
             fixture.flush().single().also {
-                it.delta shouldBe 22L
+                it.delta shouldBe 20L
                 it.questDeltas shouldBe mapOf("craft:oak_planks" to 8L)
                 it.questActions.sumOf(QuestAction::amount) shouldBe 8L
             }
@@ -133,14 +128,9 @@ private class CraftProgressFixture : AutoCloseable {
 
     init {
         player.openInventory(view)
-        val catalog = PerkCatalogLoader(Config(root, "perks.yml")).load()
-        val modifier = PerkProgressModifier(buffer, catalog, FractionalProgressBonus()) {
-            listOf(PerkId("industry_momentum"))
-        }
         paper.server.pluginManager.registerEvents(RankProgressListener(
             buffer,
             MovementAccumulator { MovementTuning(16.0, true) },
-            modifier,
             { settings },
             tasks,
         ), plugin)

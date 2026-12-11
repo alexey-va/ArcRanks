@@ -24,13 +24,13 @@ class RankChatNoticeTest : FunSpec({
         try {
             for (language in listOf("ru", "en")) {
                 val locale = RankLocale(root, { language }, { false })
-                for (path in listOf("commands.promotion.success", "commands.focus.selected",
+                for (path in listOf("commands.promotion.success", "commands.why.ready",
                     "commands.contracts.accepted", "commands.weekly-kit.claimed", "commands.perks.selected",
                     "commands.storage-unavailable", "reminders.rank.ready")) {
                     val output = locale.chat(path, player, mapOf(
                         "rank" to locale.text("Ремесленник"), "next-rank" to locale.text("Ремесленник"),
                         "path" to locale.text("Промышленность"), "target" to locale.text(250),
-                        "perk" to locale.text("Быстрые руки"), "action" to locale.text("/rank"),
+                        "price" to locale.text(150000), "perk" to locale.text("Быстрые руки"), "action" to locale.text("/rank"),
                     ))
                     val rows = plain.serialize(output).trim('\n').split('\n')
                     rows.size shouldBe 3

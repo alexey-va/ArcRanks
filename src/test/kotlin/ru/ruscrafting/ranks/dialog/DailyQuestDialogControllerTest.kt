@@ -113,7 +113,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     val text = catalog.body.joinToString(" ") { plain.serialize(it.text) }.replace(Regex("\\p{Co}"), "").replace(Regex("\\s+"), " ")
                     text.contains(if (sample == "en") "Optional for promotion" else "Для ранга необязательны") shouldBe false
                     text.contains(if (sample == "en") "Hover over a quest" else "Наведите на задание") shouldBe false
-                    if (sample == "no-focus") text.contains("Не выбран") shouldBe true
+                    text.contains(if (sample == "en") "Selected path" else "Выбранный путь") shouldBe false
                     catalog.buttons.take(3).map { it.id.value } shouldBe listOf("rank", "clan", "goal_hierarchy")
                     exportDialogPreview(catalog, "daily-$sample")
                     click(capture, player, "goal_hierarchy")
@@ -124,6 +124,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     bodies[rewardHeading - 1].contains(if (sample == "en") "Progress" else "Прогресс") shouldBe true
                     bodies[rewardHeading - 1].contains("💰") shouldBe false
                     bodies[rewardHeading + 1].contains("💰") shouldBe true
+                    bodies[rewardHeading + 1].contains(if (sample == "en") "Path progress" else "Развитие пути") shouldBe false
                     detail.buttons.first().id.value shouldBe "track"
                     exportDialogPreview(detail, "daily-detail-$sample")
                     click(capture, player, "track")
@@ -217,6 +218,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                 tooltip.contains("💰") shouldBe true
                 tooltip.contains("Открыть подробности") shouldBe false
                 tooltip.contains("<target>") shouldBe false
+                tooltip.contains("Путь:") shouldBe false
+                tooltip.contains("<bonus>") shouldBe false
                 tooltip.startsWith("\n") shouldBe true
                 tooltip.endsWith("\n") shouldBe true
                 tooltip.contains("\n\n") shouldBe true
@@ -253,6 +256,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                 crateKey = "case_weekly", crateKeyAmount = 1)
             val mixed = DailyQuestBoard(LocalDate.parse("2026-10-28"), listOf(
                 DailyQuestProgress(daily, 5), DailyQuestProgress(weekly, 0, stepValues = listOf(12, 3)),
+                DailyQuestProgress(daily.copy(id = "tokens_only", money = 0, tokens = 3), 0),
+                DailyQuestProgress(daily.copy(id = "no_payout", money = 0), 0),
             ), replacementsLeft = 2)
             for (language in listOf("ru", "en")) {
                 val capture = PresenterCapture(export = false)
@@ -273,6 +278,9 @@ class DailyQuestDialogControllerTest : FunSpec({
                     catalogText.contains("2026") shouldBe false
                     val dailyCard = catalog.buttons.single { it.id.value == "goal_daily_crop" }
                     val weeklyCard = catalog.buttons.single { it.id.value == "goal_weekly_angler" }
+                    val tokenTooltip = plain.serialize(catalog.buttons.single { it.id.value == "goal_tokens_only" }.tooltip)
+                    tokenTooltip.contains("3") shouldBe true
+                    tokenTooltip.contains("💰") shouldBe false
                     plain.serialize(dailyCard.label).startsWith(if (language == "ru") "[День]" else "[Daily]") shouldBe true
                     plain.serialize(weeklyCard.label).startsWith(if (language == "ru") "[Неделя]" else "[Weekly]") shouldBe true
                     plain.serialize(dailyCard.tooltip).contains(if (language == "ru") "11 ч." else "11h") shouldBe true
@@ -281,6 +289,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     hover.contains(if (language == "ru") "продолжить завтра" else "continue tomorrow") shouldBe true
                     hover.contains(if (language == "ru") "1 × ключ «Недельная реликвия»" else "1 × Weekly Relic key") shouldBe true
                     hover.contains("💰") shouldBe false
+                    hover.contains(if (language == "ru") "Бонус пути" else "Path bonus") shouldBe false
                     hover.contains("2026") shouldBe false
                     hover.contains(if (language == "ru") "Осталось:" else "Remaining:") shouldBe true
                     exportDialogPreview(catalog, "mixed-periods-$language")
@@ -295,6 +304,11 @@ class DailyQuestDialogControllerTest : FunSpec({
                     body.contains(if (language == "ru") "4 дн. 11 ч." else "4d 11h") shouldBe true
                     body.contains("2026") shouldBe false
                     exportDialogPreview(detail, "mixed-periods-detail-$language")
+                    click(capture, player, "daily_footer")
+                    paper.performTicks(2)
+                    click(capture, player, "goal_no_payout")
+                    val noPayout = capture.screens.last().body.joinToString { plain.serialize(it.text) }
+                    noPayout.contains(if (language == "ru") "Награда за задание" else "Quest reward") shouldBe false
                     click(capture, player, "daily_footer")
                     paper.performTicks(2)
                     click(capture, player, "goal_daily_crop")

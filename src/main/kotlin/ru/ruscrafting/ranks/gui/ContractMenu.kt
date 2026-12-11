@@ -25,7 +25,7 @@ import ru.ruscrafting.ranks.contract.ContractPlayerContext
 import ru.ruscrafting.ranks.contract.ContractRerollResult
 import ru.ruscrafting.ranks.contract.ContractRewardDeliveryResult
 import ru.ruscrafting.ranks.contract.ContractService
-import ru.ruscrafting.ranks.domain.NextStep
+import ru.ruscrafting.ranks.domain.PathAvailability
 import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.service.RankPlayerService
 import ru.ruscrafting.ranks.service.RankPlayerSnapshot
@@ -488,9 +488,9 @@ private class ContractMenuHolder(
 private fun RankPlayerSnapshot.contractContext(): ContractPlayerContext = ContractPlayerContext(
     rankOrder = evaluation?.currentRank?.order ?: 1,
     selectedFocus = profile.selectedFocus,
-    nearestIncompletePath = (evaluation?.recommendation as? NextStep.PathGoal)?.path,
+    nearestIncompletePath = null,
     progress = profile.progress,
-    availability = availability,
+    availability = PathAvailability.allAvailable(),
     activePerks = activePerks,
 )
 

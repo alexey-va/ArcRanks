@@ -3,6 +3,7 @@ package ru.ruscrafting.ranks.gui
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import ru.ruscrafting.ranks.quest.DailyRewardState
+import ru.ruscrafting.ranks.quest.rewardLore
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
 import org.bukkit.event.inventory.InventoryClickEvent
@@ -98,9 +99,9 @@ class DailyQuestMenu(
             board.quests.forEachIndexed { index, state ->
                 val values = mapOf(
                     "value" to text.text(state.value), "target" to text.text(state.quest.target),
-                    "bonus" to text.text(state.quest.bonus),
                     "quest-name" to text.render("daily.${state.quest.textId}.name", player),
-                    "money" to text.text(state.quest.money), "tokens" to text.text(state.quest.tokens),
+                    "money" to text.text(state.quest.payoutMoneyIncludingEarnedChallenge(state.challengeValue)),
+                    "tokens" to text.text(state.quest.tokens),
                     "item-amount" to text.text(state.quest.itemAmount),
                     "item" to (state.quest.itemPreset?.let { text.render("gui.contracts.rewards.items.$it", player) } ?: text.text("")),
                     "key-amount" to text.text(state.quest.crateKeyAmount),
@@ -138,9 +139,6 @@ class DailyQuestMenu(
                 val next = if (!state.completed && !expanded && category != null) listOf(text.render("daily.next.$category", player)) else emptyList()
                 val reason = if (expanded && !state.completed) listOf(text.render(
                     diagnose(player.uniqueId, state)?.let { "daily.reason.$it" } ?: "daily.reason.check", player)) else emptyList()
-                val pathHint = board.selectedFocus?.takeIf { it.owns(state.quest.metric) }?.let { path ->
-                    listOf(text.render("daily.guidance.path", player, mapOf("path" to text.render("paths.${path.name.lowercase()}.name", player))))
-                }.orEmpty()
                 val suggestion = if (state.quest.id == suggestedId) listOf(text.render("daily.guidance.near", player,
                     mapOf("remaining" to text.text(view.target - view.value)))) else emptyList()
                 val trackingHint = if (!state.completed && trackingEnabled())
@@ -151,10 +149,8 @@ class DailyQuestMenu(
                     text.render("daily.period.remaining", player, mapOf("remaining" to text.renderQuestTimeRemaining(board.expiresAt(state.quest), player, shownAt))),
                     text.renderQuestPeriodHint(board, state, player),
                 ) + text.renderLines("daily.${state.quest.textId}.lore", player, values) +
-                    listOf(ContractProgressBar.render(view.value, view.target)) + pathHint + suggestion + next + hints + reason + unavailable + steps + challenge +
-                    (if (state.quest.money > 0 || state.quest.tokens > 0) text.renderLines(if (state.quest.tokens > 0) "daily.rare-reward" else "daily.money-reward", player, values) else emptyList()) +
-                    (if (state.quest.itemPreset != null) text.renderLines("daily.item-reward", player, values) else emptyList()) +
-                    (if (state.quest.crateKey != null) listOf(text.render("daily.key-reward", player, values), text.render("daily.key-delivery", player)) else emptyList()) +
+                    listOf(ContractProgressBar.render(view.value, view.target)) + suggestion + next + hints + reason + unavailable + steps + challenge +
+                    state.quest.rewardLore(text, player, values) +
                     (if (!state.completed) emptyList() else text.renderLines(when {
                         state.rewardState == DailyRewardState.GRANTED -> "daily.completed"
                         state.rewardState == DailyRewardState.RECOVERY -> "daily.recovery"

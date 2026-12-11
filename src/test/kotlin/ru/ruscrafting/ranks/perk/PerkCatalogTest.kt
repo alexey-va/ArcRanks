@@ -24,7 +24,7 @@ class PerkCatalogTest : StringSpec({
             .none { it.path == SpecializationPath.TRADE } shouldBe true
     }
 
-    "bundled catalog covers every gameplay effect and preserves path progress" {
+    "bundled catalog keeps the native effects without extra progress" {
         val catalog = PerkCatalogLoader(Config(Files.createTempDirectory("arcranks-perks-gameplay"), "perks.yml")).load()
         val expected = mapOf(
             "farming_momentum" to (PerkEffectKind.HARVEST_BONUS to 500),
@@ -50,8 +50,20 @@ class PerkCatalogTest : StringSpec({
             catalog.require(PerkId(id)).effect shouldBe effect.first
             catalog.require(PerkId(id)).basisPoints shouldBe effect.second
         }
-        catalog.effect(listOf(PerkId("farming_momentum")), SpecializationPath.FARMING, PerkEffectKind.PROGRESS_BONUS) shouldBe 1000
-        catalog.effect(listOf(PerkId("farming_mastery")), SpecializationPath.FARMING, PerkEffectKind.PROGRESS_BONUS) shouldBe 1500
+        catalog.effect(listOf(PerkId("farming_momentum")), SpecializationPath.FARMING, PerkEffectKind.PROGRESS_BONUS) shouldBe 0
+        catalog.effect(listOf(PerkId("farming_mastery")), SpecializationPath.FARMING, PerkEffectKind.PROGRESS_BONUS) shouldBe 0
+    }
+
+    "gameplay checks the equipped ids against current catalog and the same available tiers as selection" {
+        val catalog = PerkCatalogLoader(Config(Files.createTempDirectory("arcranks-perks-unlocks"), "perks.yml")).load()
+        val perk = catalog.require(PerkId("building_momentum"))
+        val selected = listOf(perk.id, PerkId("missing"))
+        val earned = mapOf(SpecializationPath.BUILDING to MasteryLevel.I)
+        catalog.eligibleForGameplay(selected, earned) shouldBe setOf(perk.id)
+        catalog.eligibleForGameplay(selected, emptyMap()) shouldBe emptySet()
+
+        val reloaded = PerkCatalog(catalog.perks.map { if (it.id == perk.id) it.copy(requiredMastery = MasteryLevel.II) else it })
+        reloaded.eligibleForGameplay(selected, earned) shouldBe emptySet()
     }
 
     "gameplay effects use strongest value, ignore unknown ids and enforce caps" {
@@ -62,10 +74,6 @@ class PerkCatalogTest : StringSpec({
         shouldThrow<IllegalArgumentException> {
             PerkDefinition(PerkId("too_much"), SpecializationPath.FARMING, MasteryLevel.I,
                 PerkEffectKind.HARVEST_BONUS, 1001, "perks.too_much.name", "perks.too_much.description")
-        }
-        shouldThrow<IllegalArgumentException> {
-            PerkDefinition(PerkId("trade_progress"), SpecializationPath.TRADE, MasteryLevel.I,
-                PerkEffectKind.TRADE_XP, 100, "perks.trade_progress.name", "perks.trade_progress.description", 1)
         }
     }
 

@@ -9,6 +9,20 @@ enum class ProgressMetric {
     TRAVEL_BLOCKS,
     BLOCKS_PLACED,
     COMMUNITY_MINUTES,
+    HARVEST_COUNT,
+    DELIVERY_COUNT,
+    ENCHANT_COUNT,
+    DUNGEON_COUNT,
+    FISH_COUNT,
+    QUEST_COUNT,
+    WEEKLY_QUEST_COUNT,
+    ;
+
+    companion object {
+        val EARLY_PROMOTION_ACTIVITY_METRICS: Set<ProgressMetric> = setOf(
+            HARVEST_COUNT, DELIVERY_COUNT, ENCHANT_COUNT, DUNGEON_COUNT, FISH_COUNT, QUEST_COUNT, WEEKLY_QUEST_COUNT,
+        )
+    }
 }
 
 enum class SpecializationPath(

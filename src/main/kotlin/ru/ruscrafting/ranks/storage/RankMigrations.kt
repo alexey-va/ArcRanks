@@ -478,11 +478,73 @@ object RankMigrations {
                 addColumnIfMissing("arc_ranks_daily_reward", "crate_key", "VARCHAR(64) NULL") +
                 addColumnIfMissing("arc_ranks_daily_reward", "crate_key_amount", "SMALLINT UNSIGNED NULL"),
         ),
+        SqlMigration(
+            version = 22,
+            description = "Charge rank promotions before exposing a recoverable LuckPerms grant",
+            statements = addColumnIfMissing("arc_ranks_promotion_state", "pending_price", "BIGINT UNSIGNED NULL") +
+                // Existing PREPARED generations retain their original terms. After the default flips,
+                // a v21 writer cannot commit the mandatory PREPARED history row before touching LuckPerms.
+                addColumnIfMissing(
+                    "arc_ranks_promotion_history", "terms_accepted", "BOOLEAN NOT NULL DEFAULT TRUE",
+                    ", ADD CONSTRAINT `chk_arc_ranks_promotion_terms` CHECK (`state` <> 'PREPARED' OR `terms_accepted` = TRUE)",
+                ) + "ALTER TABLE `arc_ranks_promotion_history` ALTER COLUMN `terms_accepted` SET DEFAULT FALSE",
+        ),
+        SqlMigration(
+            version = 23,
+            description = "Preserve earned perk levels at the rank progression cutover",
+            statements = listOf(
+                """
+                CREATE TABLE IF NOT EXISTS `arc_ranks_legacy_perk_capture` (
+                    `id` TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+                    `captured_at` TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """.trimIndent(),
+                """
+                CREATE TABLE IF NOT EXISTS `arc_ranks_legacy_perk_level` (
+                    `player_uuid` CHAR(36) NOT NULL,
+                    `path` VARCHAR(32) NOT NULL,
+                    `mastery` TINYINT UNSIGNED NOT NULL,
+                    PRIMARY KEY (`player_uuid`, `path`),
+                    CONSTRAINT `chk_arc_ranks_legacy_perk_mastery` CHECK (`mastery` BETWEEN 1 AND 6)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+                """.trimIndent(),
+            ),
+        ),
+        SqlMigration(
+            version = 24,
+            description = "Backfill confirmed lifetime promotion counters",
+            statements = listOf(
+                """INSERT INTO arc_ranks_progress (player_uuid, metric, `value`)
+                    SELECT player_uuid, 'DELIVERY_COUNT', COUNT(*) FROM arc_ranks_quest_event
+                    WHERE source = 'arc_contract_delivery' AND objective LIKE 'contract.delivery:%'
+                    GROUP BY player_uuid
+                    ON DUPLICATE KEY UPDATE `value` = GREATEST(arc_ranks_progress.`value`, VALUES(`value`))""",
+                """INSERT INTO arc_ranks_progress (player_uuid, metric, `value`)
+                    SELECT player_uuid, 'DUNGEON_COUNT', COUNT(*) FROM arc_ranks_progress_events
+                    WHERE source = 'elitemobs_dungeon' AND metric = 'TRAVEL_BLOCKS'
+                    GROUP BY player_uuid
+                    ON DUPLICATE KEY UPDATE `value` = GREATEST(arc_ranks_progress.`value`, VALUES(`value`))""",
+                """INSERT INTO arc_ranks_progress (player_uuid, metric, `value`)
+                    SELECT player_uuid, 'QUEST_COUNT', COUNT(*) FROM arc_ranks_daily_reward
+                    GROUP BY player_uuid
+                    ON DUPLICATE KEY UPDATE `value` = GREATEST(arc_ranks_progress.`value`, VALUES(`value`))""",
+                // Old outbox rows did not store their period. For expired assignments, only the
+                // original weekly catalog IDs with their original weekly key prove the period.
+                """INSERT INTO arc_ranks_progress (player_uuid, metric, `value`)
+                    SELECT r.player_uuid, 'WEEKLY_QUEST_COUNT', COUNT(*) FROM arc_ranks_daily_reward r
+                    LEFT JOIN arc_ranks_daily_goal g ON g.player_uuid = r.player_uuid AND g.reward_id = r.reward_id
+                    WHERE g.period = 'WEEKLY' OR (g.reward_id IS NULL AND r.crate_key = 'case_weekly'
+                        AND r.quest_id IN ('weekly_harvest', 'weekly_angler', 'weekly_workshop', 'weekly_builder',
+                            'weekly_expedition', 'weekly_town', 'weekly_ranch', 'weekly_trail'))
+                    GROUP BY r.player_uuid
+                    ON DUPLICATE KEY UPDATE `value` = GREATEST(arc_ranks_progress.`value`, VALUES(`value`))""",
+            ),
+        ),
     )
 
     // MySQL commits DDL before schema history: every column must tolerate partial retries.
-    private fun addColumnIfMissing(table: String, column: String, definition: String): List<String> {
-        val ddl = "ALTER TABLE `$table` ADD COLUMN `$column` $definition".replace("'", "''")
+    private fun addColumnIfMissing(table: String, column: String, definition: String, constraint: String = ""): List<String> {
+        val ddl = "ALTER TABLE `$table` ADD COLUMN `$column` $definition$constraint".replace("'", "''")
         return listOf(
             """SET @arcranks_ddl = IF(EXISTS(SELECT 1 FROM information_schema.COLUMNS
                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '$table' AND COLUMN_NAME = '$column'),

@@ -1,9 +1,6 @@
 package ru.ruscrafting.ranks.service
 
-import ru.ruscrafting.ranks.domain.MasteryEvaluator
 import ru.ruscrafting.ranks.domain.MasteryLevel
-import ru.ruscrafting.ranks.domain.MasteryThresholds
-import ru.ruscrafting.ranks.domain.PathAvailability
 import ru.ruscrafting.ranks.domain.PlayerProgressProfile
 import ru.ruscrafting.ranks.domain.RankEvaluation
 import ru.ruscrafting.ranks.domain.RankEvaluator
@@ -23,18 +20,12 @@ data class RankPlayerSnapshot(
     val profile: PlayerProgressProfile,
     val evaluation: RankEvaluation?,
     val mastery: Map<SpecializationPath, MasteryLevel>,
-    val availability: PathAvailability,
     val activePerks: Set<PerkId>,
     val perkSlots: Map<Int, PerkId> = activePerks.withIndex().associate { (index, perkId) -> index + 1 to perkId },
 )
 
-data class RankPlayerEvaluationConfiguration(
-    val evaluator: RankEvaluator,
-    val masteryThresholds: Map<SpecializationPath, MasteryThresholds>,
-)
-
 data class PerkProgressContext(
-    val profile: PlayerProgressProfile,
+    val mastery: Map<SpecializationPath, MasteryLevel>,
     val activePerks: Set<PerkId>,
 )
 
@@ -57,13 +48,15 @@ class RankSnapshotCache {
 
     fun perkProgress(playerId: UUID): PerkProgressContext? = perkProgress[playerId]
 
-    /** Captures the cache generation that an asynchronous player load belongs to. */
+    /** A later load of the same player may observe a newer LuckPerms rank. */
     internal fun captureToken(playerId: UUID): WriteToken = synchronized(generationMonitor) {
+        val generation = Any()
+        playerGenerations[playerId] = generation
         WriteToken(
             owner = this,
             playerId = playerId,
             globalGeneration = globalGeneration,
-            playerGeneration = playerGenerations.getOrPut(playerId) { Any() },
+            playerGeneration = generation,
         )
     }
 
@@ -99,7 +92,7 @@ class RankSnapshotCache {
         }
     }
 
-    /** Invalidates derived rank snapshots while preserving last-known perk/progress inputs. */
+    /** Invalidates rank snapshots while preserving the last known equipment and perk access during reload. */
     fun invalidateSnapshots() {
         synchronized(generationMonitor) {
             globalGeneration = Any()
@@ -143,74 +136,30 @@ class RankSnapshotCache {
 }
 
 private fun RankPlayerSnapshot.perkProgressContext(): PerkProgressContext =
-    PerkProgressContext(profile, activePerks.toSet())
+    PerkProgressContext(mastery, activePerks.toSet())
 
 class RankPlayerService(
     private val rankState: RankStateGateway,
     private val progress: ProgressRepository,
-    private val evaluationConfiguration: () -> RankPlayerEvaluationConfiguration,
-    private val availability: () -> PathAvailability,
+    private val evaluator: () -> RankEvaluator,
     private val cache: RankSnapshotCache,
     private val perks: (UUID) -> CompletableFuture<PerkSelection>,
 ) {
-    constructor(
-        rankState: RankStateGateway,
-        progress: ProgressRepository,
-        evaluator: RankEvaluator,
-        masteryThresholds: Map<SpecializationPath, MasteryThresholds>,
-        availability: () -> PathAvailability,
-        cache: RankSnapshotCache,
-        perks: (UUID) -> CompletableFuture<PerkSelection>,
-    ) : this(
-        rankState = rankState,
-        progress = progress,
-        evaluationConfiguration = { RankPlayerEvaluationConfiguration(evaluator, masteryThresholds) },
-        availability = availability,
-        cache = cache,
-        perks = perks,
-    )
-
     fun load(playerId: UUID): CompletableFuture<RankPlayerSnapshot> {
         val cacheToken = cache.captureToken(playerId)
-        val currentEvaluationConfiguration = evaluationConfiguration()
-        return load(playerId, cacheToken, currentEvaluationConfiguration)
-    }
-
-    private fun load(
-        playerId: UUID,
-        cacheToken: RankSnapshotCache.WriteToken,
-        evaluationConfiguration: RankPlayerEvaluationConfiguration,
-    ): CompletableFuture<RankPlayerSnapshot> {
-        val currentAvailability = availability()
+        val currentEvaluator = evaluator()
         return rankState.load(playerId).thenCombine(progress.load(playerId)) { state, profile -> state to profile }
             .thenCombine(perks(playerId)) { (state, profile), selection ->
-            val evaluation = (state as? RankState.Exact)?.let {
-                evaluationConfiguration.evaluator.evaluate(it.rankId, profile.progress, currentAvailability)
+                val evaluation = (state as? RankState.Exact)?.let { currentEvaluator.evaluate(it.rankId, profile.progress) }
+                RankPlayerSnapshot(
+                    rankState = state,
+                    profile = profile,
+                    evaluation = evaluation,
+                    mastery = profile.availablePerkLevels(evaluation?.currentRank?.order ?: 0),
+                    activePerks = selection.active.toSet(),
+                    perkSlots = selection.slots,
+                ).also { cache.putIfCurrent(playerId, cacheToken, it) }
             }
-            RankPlayerSnapshot(
-                rankState = state,
-                profile = profile,
-                evaluation = evaluation,
-                mastery = SpecializationPath.entries.associateWith { path ->
-                    MasteryEvaluator.level(
-                        profile,
-                        path,
-                        checkNotNull(evaluationConfiguration.masteryThresholds[path]),
-                    )
-                },
-                availability = currentAvailability,
-                activePerks = selection.active.toSet(),
-                perkSlots = selection.slots,
-            ).also { cache.putIfCurrent(playerId, cacheToken, it) }
-        }
-    }
-
-    fun selectFocus(playerId: UUID, path: SpecializationPath): CompletableFuture<RankPlayerSnapshot> {
-        val cacheToken = cache.captureToken(playerId)
-        val currentEvaluationConfiguration = evaluationConfiguration()
-        return progress.selectFocus(playerId, path).thenCompose {
-            load(playerId, cacheToken, currentEvaluationConfiguration)
-        }
     }
 
     /** Reloads committed active-time progress and fences off loads started before its write. */

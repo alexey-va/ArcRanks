@@ -13,15 +13,11 @@ import net.kyori.adventure.text.Component
 import org.bukkit.Material
 import org.bukkit.block.data.Ageable
 import org.bukkit.event.block.BlockBreakEvent
-import ru.arc.config.Config
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.perk.FractionalProgressBonus
-import ru.ruscrafting.ranks.perk.PerkCatalogLoader
-import ru.ruscrafting.ranks.perk.PerkProgressModifier
 import ru.ruscrafting.ranks.quest.QuestProgressDiagnostics
 import java.nio.file.Files
 
@@ -31,12 +27,11 @@ class RankProgressListenerChatMockBukkitTest : StringSpec({
             val plugin = paper.createSimplePlugin("ArcRanksChatProgressTest")
             val player = paper.addPlayer("CommunityPlayer")
             val settings = ArcRanksSettings.load(Files.createTempDirectory("arcranks-chat-settings")) { "test-secret" }
-            val modifier = mockk<PerkProgressModifier>()
-            every { modifier.recordCounter(player.uniqueId, ProgressMetric.COMMUNITY_MINUTES, 1) } returns true
+            val buffer = mockk<ProgressBuffer>()
+            every { buffer.recordCounter(player.uniqueId, ProgressMetric.COMMUNITY_MINUTES, 1) } returns true
             val listener = RankProgressListener(
-                mockk(relaxed = true),
+                buffer,
                 MovementAccumulator { MovementTuning(16.0, true) },
-                modifier,
                 { settings },
                 LifecycleTaskScope(BukkitTaskScheduler(plugin)),
                 CommunityChatProgressGate(),
@@ -47,7 +42,7 @@ class RankProgressListenerChatMockBukkitTest : StringSpec({
             paper.performTicks(1)
 
             verify(exactly = 1) {
-                modifier.recordCounter(player.uniqueId, ProgressMetric.COMMUNITY_MINUTES, 1)
+                buffer.recordCounter(player.uniqueId, ProgressMetric.COMMUNITY_MINUTES, 1)
             }
         }
     }
@@ -65,14 +60,11 @@ class RankProgressListenerChatMockBukkitTest : StringSpec({
                 }
                 java.util.concurrent.CompletableFuture.completedFuture(Unit)
             }
-            val catalog = PerkCatalogLoader(Config(root, "perks.yml")).load()
-            val modifier = PerkProgressModifier(buffer, catalog, FractionalProgressBonus()) { emptyList() }
             val diagnostics = QuestProgressDiagnostics()
             val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
             val listener = RankProgressListener(
                 buffer,
                 MovementAccumulator { MovementTuning(16.0, true) },
-                modifier,
                 { settings },
                 tasks,
                 diagnostics = diagnostics,

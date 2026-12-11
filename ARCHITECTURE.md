@@ -3,7 +3,7 @@
 ## Authority boundaries
 
 - LuckPerms owns the permanent main-rank group.
-- MySQL owns monotonic progress, selected focus, perk selection, contract
+- MySQL owns monotonic progress, historical access, perk selection, contract
   cycles and claims, idempotent external events, product rollups, and the
   promotion saga.
 - ArcRanks owns evaluation, commands, GUI, placeholders, and event sampling.
@@ -16,11 +16,43 @@ A healthy player is either on LuckPerms' implicit `default` group with no
 direct progression parent, or resolves to the highest direct parent from the
 configured progression set. Legacy CMI/ARC sync may leave cumulative lower-rank
 parents on a player; those are accepted as one linear rank history rather than
-misclassified as a conflict. Promotion first flushes local progress, reloads
-authoritative values, persists `PREPARED`, replaces only configured progression
-parents with the target group, verifies the resulting group, and persists
-`COMPLETED`. Retrying resumes the same generation; donor, staff, temporary, and
-other non-catalog groups are never cleared.
+misclassified as a conflict. Only catalog progression parents are replaced.
+Donor, staff, temporary and unrelated groups remain untouched.
+
+### Confirmed purchase and recovery (0.23.0)
+
+The native overview, inventory and `/rankup` share the same confirmation flow.
+The click binds target, whole-coin price and explicit permission to initiate
+a debit. A finish-only button can never authorize a new charge. Promotion
+flushes buffered activity, reloads rank and progress, then rechecks the
+current price, eligibility, ACTIVE mode and permission before withdrawing.
+
+Migration 22 serializes purchases by player and generation. A deterministic
+`rank_promotion` receipt covers a single player and target on both servers.
+During payment, SQL stores a closed state with a non-null `pending_price`.
+This keeps old readers from granting an unpaid rank. A check constraint
+prevents an old writer from committing a new free PREPARED history row.
+Existing in-flight grants retain their terms. A confirmed debit commits the
+receipt and PREPARED state in one transaction. LuckPerms replacement, readback
+and COMPLETED can then be retried without another charge. Login recovery only
+resumes an accepted operation. A completed rank removed by staff stays removed
+until the player actively qualifies and confirms again.
+
+A known refusal releases the reservation. An unknown provider result or lost
+acknowledgement blocks automatic retry. RedisEconomy uses the Vault currency,
+checks the quoted amount and compares local and persisted balances before and
+after the debit. The provider and MySQL are separate systems. For reconciliation
+wait for both workers to finish, match player UUID, exact amount, currency and
+`arc-rank:<claim UUID>` to the provider journal and the original CLAIMED row
+with scope `<target>.<coins>`. A balance snapshot alone proves nothing.
+Only with separate operator authority and conclusive debit evidence may that
+specific claim be marked COMMITTED. Recovery then continues the original
+grant. A proven non-debit permits releasing only that same claim and clearing
+its matching pending price together under the player lock. Uncertain cases
+remain pending. Preserve all committed receipts.
+
+Coordinate activation on both nodes so old activity has flushed before the
+one-time captures. Preserve both servers' original mastery thresholds.
 
 The plugin default remains `SHADOW`, which counts and renders progress without
 changing LuckPerms. The production ops profiles use `ACTIVE`; the managed base permission bundle
@@ -28,10 +60,14 @@ grants the ordinary player entry and promotion commands.
 
 ## Progress model
 
-Every target rank requires active minutes plus `N` completed goals selected
-from farming, industry, trade, exploration, building, and community. All paths
-advance simultaneously. Missing optional providers mark only their path as
-unavailable. The evaluator blocks only if fewer than `N` paths remain.
+Each step uses full active playtime or early playtime plus one lifetime
+goal. Both have the same price. Migration 24 restores known personal quest
+completions from the reward outbox, including weekly quests with verified
+period or historical key and ID. Deliveries and dungeon completions come
+from deduplicated provider events. Fish, harvest and enchant counters start
+at cutover because historical aggregates mixed actions and bonuses. One raw
+action counts once even if multiple cards advanced. Admin grants cannot
+write these activity metrics. See [the progression table](README.md#player-flow).
 
 Local high-frequency counters use a bounded coalescing buffer. A successful
 promotion always flushes that player's buffer before evaluation. External
@@ -58,7 +94,7 @@ marks the contract claimed. The ordinary claim transaction remains the only
 way to receive the reward, so an administrator can test the real player flow
 without manufacturing target progress or creating a second reward path.
 
-Every player has two perk slots. Six mastery levels unlock enhancements to existing play:
+Every player has two perk slots. Rank milestones unlock enhancements to existing play:
 manual mature crop yield, vanilla tool durability, source-filtered orb XP,
 movement exhaustion, fall damage and nearby-player PvE support. These never
 unlock base mechanics, mint currency directly, change PvP damage or bypass
@@ -70,13 +106,14 @@ unknown/custom sources; it modifies collected XP after native Mending.
 Gameplay effects use the strongest equipped value per effect, with explicit
 caps; overlapping source/nearby XP bonuses also use the strongest value.
 Integer percentage changes use unbiased stochastic rounding, without a saved
-bonus bank. World/mode, feature and current mastery gates share cached selection
-with progress. Counter bonuses retain the fractional accumulator; wealth keeps
-its high-water semantics. Existing perk IDs remain stable. I–III retain their original numeric thresholds;
-IV–VI also require configured total non-idle playtime. Advanced trade uses actual
-trade progress rather than wealth peak. Evaluation is derived from existing
-monotonic counters; no player data is reset and no new persistence is introduced.
-Old three-tier catalogs remain readable. New native effects preserve drowning,
+bonus bank. World, mode, feature and access gates use cached selections.
+Migration 23 freezes each player's highest historical tier per category, including
+saved selections and presets. A single transaction commits the marker and all
+captured grants. Effective access is the greater of this frozen tier and the
+current rank entitlement (orders 2, 3, 4, 5, 7 and 9). Old counters remain
+available for compatibility and no longer unlock perks. Gameplay perks do
+not increase activity counters. IDs, selections and preset slots stay stable.
+New native effects preserve drowning,
 anvil minimum/maximum-cost boundaries and custom-equipment exclusions.
 
 Five advanced perk slots now expose deterministic conveniences rather than
@@ -122,7 +159,8 @@ JDBC runs exclusively through `SqlRuntime`. Bukkit inventory, title, sound,
 and command callbacks return through the arc-core lifecycle task scope. The
 runtime owns SQL, repeating telemetry flushes, and health reporting. Startup
 fails closed if MySQL or LuckPerms is unavailable; Vault and PlaceholderAPI
-are optional.
+are optional at startup. A missing wallet blocks a new purchase and leaves
+previously paid grants recoverable.
 
 ## Localization and GUI
 
@@ -151,8 +189,8 @@ feed both a matching specific goal and an assigned generic goal; unrelated
 variants never receive credit. Ordinary collectors emit actual Bukkit material
 or entity identifiers; the bounded buffer accommodates them during an outage.
 A promotion or reload changes the next assignment; today's quantities remain frozen.
-A deliberate unfinished-card replacement keeps the original money and rarity. Quests assist existing permanent paths; promotion requirements and
-active-time gates stay authoritative. Non-AFK active minutes include creative
+A deliberate unfinished-card replacement keeps the original money and rarity. Completion updates lifetime rank goals in the same transaction.
+Historical point values are retained only for compatibility. Non-AFK active minutes include creative
 play, while resource actions and community progress retain their configured
 survival/adventure eligibility; spectator and excluded worlds never earn active time.
 
@@ -315,7 +353,7 @@ until the normal UTC rollover, or migrate its assignments explicitly before
 activation. The gate never deletes those rows or resets permanent progress.
 
 
-## Quest guidance and focus (0.11.1)
+## Quest guidance
 
 Left click toggles one tracked unfinished daily quest; right click retains replacement.
 Migration 14 stores its UTC day and quest ID in `arc_ranks_quest_tracking`.
@@ -326,12 +364,8 @@ an unfinished step and its partial progress. `tracking.enabled` and
 
 `DailyQuestHints` maps objective sources to RU/EN action hints, including server
 work, contracts and confirmed social actions. The menu does not add passport slots.
-New boards read saved `selected_focus` inside the assignment transaction.
-`selection.focus-percent` (default 35) reserves part of the eligible selection for
-that path, retaining other paths and existing family/advanced limits with fallback.
-Existing boards and replacements are not rerolled by changing focus. Payouts,
-rank scaling, rarity chances, token limits and daily counts are unchanged.
-
+New assignments ignore saved focus. Existing boards retain their frozen terms.
+Reward scaling, rarity, token limits and daily counts are unchanged.
 
 ## Compact quest HUD and diagnostics (0.12.1)
 
@@ -352,8 +386,7 @@ line. Scoreboard mode suppresses ordinary action-bar progress, retaining stage
 transitions and completion. Off suppresses all quest HUD notifications.
 
 Daily-board assignment is single-flight per player/day. It batches goal and history
-inserts, and the board query carries `selected_focus`, so menus no longer wait for a
-second full profile read. Explicitly stopping a pin still leaves the HUD empty for
+inserts. Menus no longer wait for a second profile read. Explicitly stopping a pin still leaves the HUD empty for
 that session; cycling back to scoreboard restores the default selection.
 
 Shift-left-click expands a card's conditions and a recent confirmed collector
@@ -379,22 +412,17 @@ never a command that bypasses visiting the NPC.
 When no pin is chosen, the menu suggests one eligible unfinished goal at least
 80% complete. Composite suggestions compare completion of the full plan, with
 ANY/DISTINCT respecting their required alternatives; raw quantities from different
-activities are never compared. A path label means the quest contributes to the
-player's current selected specialization, not proof of why it was assigned.
-No new quest slots, reward components, multipliers or currency quantities exist.
+activities are never compared.
 
 ### Dialogue-first rank interface (0.13.0)
 
 `/rank` and `/rank dialog` start the shared native Paper dialogue flow.
-The concise overview links to daily quests, paths, benefits, perks and the weekly
-kit. `/rank chest` keeps the inventory alternative. Native daily quests use
+The overview links to personal quests, benefits, perks and confirmation. `/rank chest` keeps the inventory alternative. Native daily quests use
 six entries per page and a separate detail screen; tracking, replacement and
 reward state share the same service callbacks as the chest board. No reward
 calculation or progress authority belongs to the presenter.
 
-The new overview uses `dialogs.overview` locale keys so an older operator locale
-can retain its legacy `dialogs.root` overrides without inserting the old long
-composition into the new screen. The chest board centres partial rows, uses
+The overview uses `dialogs.overview` and `dialogs.purchase` strings. The chest board centres partial rows, uses
 action-specific icons for existing and new quests and the configured shared Back
 item, and expands conditions without duplicating the next-action hint.
 
@@ -457,9 +485,8 @@ tasks and entities.
 
 ### Completion notification (0.13.7)
 
-Confirmed daily reward delivery emits one framed chat component: a leading and
-trailing blank line, two-space insets, quest title, actual currency components
-and the already-committed path bonus. Migration 16 retains text ID, metric and
+Confirmed daily reward delivery shows the quest title and the actual currency,
+item or key components. Migration 16 retains text ID, metric and
 bonus in the daily reward outbox, so next-day delivery does not depend on the
 current board. Old pending rows with matching goals are backfilled; older rows
 without a recoverable title show a truthful generic payout notice. Presentation

@@ -109,7 +109,6 @@ class RankReminderService(
                         RankReminderObservation(
                             nextRankId = evaluation.nextRank?.id,
                             ready = evaluation.eligibility == RankEligibility.READY,
-                            preserveReadyRank = evaluation.eligibility == RankEligibility.INSUFFICIENT_AVAILABLE_PATHS,
                         )
                     } else null,
                     success = true,
@@ -219,7 +218,7 @@ internal class RankReminderSchedule(
                 notifyRank = readyTransition || session.lastMessageAtMillis?.let {
                     now - it >= cooldownMillis()
                 } == true
-            } else if (!current.preserveReadyRank) {
+            } else {
                 session.lastReadyRank = null
             }
         }
@@ -266,14 +265,12 @@ internal class RankReminderSchedule(
 internal data class RankReminderObservation(
     val nextRankId: RankId?,
     val ready: Boolean,
-    val preserveReadyRank: Boolean = false,
 )
 
 internal fun hasPerkReminderOpportunity(snapshot: RankPlayerSnapshot, catalog: PerkCatalog): Boolean {
     if (snapshot.perkSlots.size >= PerkSelection.MAX_SLOTS) return false
     return catalog.perks.any { perk ->
-        perk.id !in snapshot.activePerks &&
-            snapshot.mastery[perk.path]?.ordinal?.let { it >= perk.requiredMastery.ordinal } == true
+        perk.id !in snapshot.activePerks && perk.isUnlocked(snapshot.mastery)
     }
 }
 

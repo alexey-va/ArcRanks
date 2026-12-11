@@ -1,5 +1,7 @@
 package ru.ruscrafting.ranks.domain
 
+const val MAX_RANK_PRICE_COINS = 1_000_000_000L
+
 @JvmInline
 value class RankId(val value: String) {
     init {
@@ -15,8 +17,9 @@ data class RankDefinition(
     val order: Int,
     val displayNameKey: String,
     val activeMinutesRequired: Long,
-    val requiredChoices: Int,
-    val pathGoals: Map<SpecializationPath, Long>,
+    val priceCoins: Long,
+    val earlyMinutes: Long,
+    val earlyGoals: Map<ProgressMetric, Long>,
     val benefitKeys: List<String>,
     val benefitSections: List<RankBenefitSection> = emptyList(),
 ) {
@@ -24,10 +27,23 @@ data class RankDefinition(
         require(luckPermsGroup.matches(Regex("[a-z0-9_-]{1,64}"))) { "Unsafe LuckPerms group: $luckPermsGroup" }
         require(order > 0) { "Rank order must be positive" }
         require(displayNameKey.isNotBlank()) { "Rank display name key must not be blank" }
-        require(activeMinutesRequired >= 0) { "Active minutes requirement must not be negative" }
-        require(pathGoals.keys == SpecializationPath.entries.toSet()) { "Every rank must define all progress paths" }
-        require(pathGoals.values.none { it < 0 }) { "Path goals must not be negative" }
-        require(requiredChoices in 0..pathGoals.size) { "Required choices must fit the progress path count" }
+        if (order == 1) {
+            require(activeMinutesRequired == 0L && earlyMinutes == 0L) {
+                "Rank $id must have zero active-minutes and early-minutes"
+            }
+            require(priceCoins == 0L) { "Rank $id must have zero price-coins" }
+            require(earlyGoals.isEmpty()) { "Rank $id must have empty early-goals" }
+        } else {
+            require(priceCoins in 1..MAX_RANK_PRICE_COINS) { "Rank $id price-coins must be in 1..$MAX_RANK_PRICE_COINS" }
+            require(earlyMinutes > 0 && earlyMinutes < activeMinutesRequired) {
+                "Rank $id early-minutes must be positive and below active-minutes"
+            }
+            require(earlyGoals.size in 1..3) { "Rank $id must have one to three early-goals" }
+            require(earlyGoals.keys.all { it in ProgressMetric.EARLY_PROMOTION_ACTIVITY_METRICS }) {
+                "Rank $id early-goals must use promotion activity counters"
+            }
+            require(earlyGoals.values.all { it > 0 }) { "Rank $id early-goals must be positive" }
+        }
         require(benefitKeys.isNotEmpty() && benefitKeys.none(String::isBlank)) { "Every rank needs player-facing benefits" }
         require(benefitSections.map(RankBenefitSection::startIndex) == benefitSections.map(RankBenefitSection::startIndex).sorted()) {
             "Rank benefit sections must be ordered"
@@ -61,11 +77,8 @@ class RankCatalog(definitions: List<RankDefinition>) {
         }
         require(ranks.map(RankDefinition::order) == (1..ranks.size).toList()) { "Rank order must be contiguous from one" }
         ranks.zipWithNext().forEach { (previous, next) ->
-            require(next.activeMinutesRequired >= previous.activeMinutesRequired) { "Active time requirements must not decrease" }
-            SpecializationPath.entries.forEach { path ->
-                require(checkNotNull(next.pathGoals[path]) >= checkNotNull(previous.pathGoals[path])) {
-                    "Path requirement ${path.name} must not decrease"
-                }
+            require(next.earlyMinutes > previous.activeMinutesRequired) {
+                "Rank ${next.id} early-minutes must exceed rank ${previous.id} active-minutes"
             }
         }
     }

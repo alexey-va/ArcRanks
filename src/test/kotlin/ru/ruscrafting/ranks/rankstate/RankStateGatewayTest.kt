@@ -10,7 +10,7 @@ import net.luckperms.api.node.types.InheritanceNode
 import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.RankDefinition
 import ru.ruscrafting.ranks.domain.RankId
-import ru.ruscrafting.ranks.domain.SpecializationPath
+import ru.ruscrafting.ranks.domain.ProgressMetric
 
 class RankStateGatewayTest : StringSpec({
     val catalog = testCatalog()
@@ -114,8 +114,9 @@ private fun stateRank(id: String, group: String, order: Int): RankDefinition = R
     luckPermsGroup = group,
     order = order,
     displayNameKey = "ranks.$id.name",
-    activeMinutesRequired = order.toLong(),
-    requiredChoices = 0,
-    pathGoals = SpecializationPath.entries.associateWith { 0L },
+    activeMinutesRequired = (order - 1) * 120L,
+    priceCoins = (order - 1) * 100L,
+    earlyMinutes = if (order == 1) 0L else (order - 1) * 120L - 60L,
+    earlyGoals = if (order == 1) emptyMap() else mapOf(ProgressMetric.QUEST_COUNT to 1L),
     benefitKeys = listOf("ranks.$id.benefit"),
 )

@@ -1,13 +1,18 @@
 package ru.ruscrafting.ranks.domain
 
-enum class MasteryLevel {
-    NONE,
-    I,
-    II,
-    III,
-    IV,
-    V,
-    VI,
+enum class MasteryLevel(val requiredRankOrder: Int) {
+    NONE(1),
+    I(2),
+    II(3),
+    III(4),
+    IV(5),
+    V(7),
+    VI(9),
+    ;
+
+    companion object {
+        fun forRank(order: Int): MasteryLevel = entries.lastOrNull { it.requiredRankOrder <= order } ?: NONE
+    }
 }
 
 data class MasteryThresholds(
@@ -28,35 +33,33 @@ data class MasteryThresholds(
             activeMinutes.zipWithNext().all { (a, b) -> a <= b }) { "Invalid mastery active-time requirements" }
         require(activeMinutes.take(3).all { it == 0L }) { "Existing mastery levels must retain their eligibility" }
     }
-
-    fun requiredValue(level: MasteryLevel): Long = values[level.ordinal - 1]
-    fun requiredActiveMinutes(level: MasteryLevel): Long = activeMinutes[level.ordinal - 1]
 }
 
 data class PlayerProgressProfile(
     val progress: ProgressSnapshot,
     val selectedFocus: SpecializationPath,
+    val legacyPerkLevels: Map<SpecializationPath, MasteryLevel> = emptyMap(),
 ) {
     fun selectFocus(path: SpecializationPath): PlayerProgressProfile = copy(selectedFocus = path)
+
+    fun availablePerkLevels(rankOrder: Int): Map<SpecializationPath, MasteryLevel> {
+        val rankLevel = MasteryLevel.forRank(rankOrder)
+        return SpecializationPath.entries.associateWith { path ->
+            maxOf(rankLevel, legacyPerkLevels[path] ?: MasteryLevel.NONE)
+        }
+    }
 }
 
+/** Historical progression used only when capturing the perks earned before ranks opened them. */
 object MasteryEvaluator {
-    fun level(value: Long, thresholds: MasteryThresholds): MasteryLevel =
-        MasteryLevel.entries[thresholds.values.indices.takeWhile {
-            value >= thresholds.values[it] && thresholds.activeMinutes[it] == 0L
-        }.size]
-
-    fun progressValue(profile: PlayerProgressProfile, path: SpecializationPath, level: MasteryLevel): Long =
-        if (path == SpecializationPath.TRADE && level.ordinal >= MasteryLevel.IV.ordinal) {
-            profile.progress.value(ProgressMetric.TRADE_ACTIONS)
-        } else path.progressValue(profile.progress)
-
     fun level(
-        profile: PlayerProgressProfile,
+        progress: ProgressSnapshot,
         path: SpecializationPath,
         thresholds: MasteryThresholds,
     ): MasteryLevel = MasteryLevel.entries[thresholds.values.indices.takeWhile { index ->
-        progressValue(profile, path, MasteryLevel.entries[index + 1]) >= thresholds.values[index] &&
-            profile.progress.value(ProgressMetric.ACTIVE_MINUTES) >= thresholds.activeMinutes[index]
+        val value = if (path == SpecializationPath.TRADE && index + 1 >= MasteryLevel.IV.ordinal) {
+            progress.value(ProgressMetric.TRADE_ACTIONS)
+        } else path.progressValue(progress)
+        value >= thresholds.values[index] && progress.value(ProgressMetric.ACTIVE_MINUTES) >= thresholds.activeMinutes[index]
     }.size]
 }

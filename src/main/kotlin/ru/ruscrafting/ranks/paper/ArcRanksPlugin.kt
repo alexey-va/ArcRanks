@@ -45,9 +45,7 @@ import ru.ruscrafting.ranks.contract.ContractService
 import ru.ruscrafting.ranks.contract.ContractRewardDeliveryService
 import ru.ruscrafting.ranks.contract.PaperContractRewardProvider
 import ru.ruscrafting.ranks.contract.MySqlContractRepository
-import ru.ruscrafting.ranks.domain.PathAvailability
 import ru.ruscrafting.ranks.domain.ProgressMetric
-import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.dialog.RankDialogController
 import ru.ruscrafting.ranks.gui.AnalyticsMenu
 import ru.ruscrafting.ranks.gui.ArcRanksMenuSessions
@@ -57,11 +55,8 @@ import ru.ruscrafting.ranks.gui.ContractMenu
 import ru.ruscrafting.ranks.gui.PerkMenu
 import ru.ruscrafting.ranks.gui.RankPassportMenu
 import ru.ruscrafting.ranks.gui.WeeklyKitMenu
-import ru.ruscrafting.ranks.perk.FractionalProgressBonus
 import ru.ruscrafting.ranks.perk.MySqlPerkSelectionRepository
-import ru.ruscrafting.ranks.perk.PerkProgressModifier
 import ru.ruscrafting.ranks.perk.PerkSelectionService
-import ru.ruscrafting.ranks.perk.eligibleForProgress
 import ru.ruscrafting.ranks.placeholder.ArcRanksPlaceholderExpansion
 import ru.ruscrafting.ranks.presentation.PromotionCelebration
 import ru.ruscrafting.ranks.progress.MovementAccumulator
@@ -77,13 +72,13 @@ import ru.ruscrafting.ranks.progress.RankProgressListener
 import ru.ruscrafting.ranks.promotion.MySqlPromotionRepository
 import ru.ruscrafting.ranks.promotion.PromotionConfiguration
 import ru.ruscrafting.ranks.promotion.PromotionService
+import ru.ruscrafting.ranks.promotion.VaultPromotionWallet
 import ru.ruscrafting.ranks.rankstate.LuckPermsRankStateGateway
 import ru.ruscrafting.ranks.reload.ArcRanksReloadCoordinator
 import ru.ruscrafting.ranks.reload.ArcRanksReloadResult
 import ru.ruscrafting.ranks.reload.ArcRanksLoggingReloader
 import ru.ruscrafting.ranks.reload.ArcRanksLoggingReloadResult
 import ru.ruscrafting.ranks.service.PlayerSnapshotListener
-import ru.ruscrafting.ranks.service.RankPlayerEvaluationConfiguration
 import ru.ruscrafting.ranks.service.RankPlayerService
 import ru.ruscrafting.ranks.service.RankReminderService
 import ru.ruscrafting.ranks.service.RankSnapshotCache
@@ -157,6 +152,8 @@ open class ArcRanksPlugin : JavaPlugin() {
                 installLogging(initial.settings)
                 val sql = SqlRuntime.create(initial.settings.sql, "arc-ranks-${initial.settings.serverId}").also { sqlRuntime = it }
                 MySqlProgressRepository(sql).initialize().get(initial.settings.runtime.startupTimeoutSeconds, TimeUnit.SECONDS)
+                MySqlPerkSelectionRepository(sql).captureLegacyAccess(initial.ranks.mastery, initial.perks)
+                    .get(initial.settings.runtime.startupTimeoutSeconds, TimeUnit.SECONDS)
                 Triple(loader, initial, layouts)
             }.get()
             finishEnable(runtime, prepared.first, prepared.second, prepared.third, requireNotNull(sqlRuntime))
@@ -225,12 +222,6 @@ open class ArcRanksPlugin : JavaPlugin() {
 
             val economy = server.servicesManager.getRegistration(Economy::class.java)?.provider
             val auctionAvailable = AtomicBoolean(false)
-            val availability = {
-                val collection = configuration.current().settings.collection
-                val tradeAvailable = economy != null || collection.villagerTrade.enabled ||
-                    (collection.auctionDeal.enabled && auctionAvailable.get())
-                PathAvailability(if (tradeAvailable) emptySet() else setOf(SpecializationPath.TRADE))
-            }
             val cache = RankSnapshotCache().also(cachedPlayers::set)
             val perkService = PerkSelectionService(
                 catalogProvider = { configuration.current().perks },
@@ -241,11 +232,7 @@ open class ArcRanksPlugin : JavaPlugin() {
             val playerService = RankPlayerService(
                 rankState = rankState,
                 progress = progress,
-                evaluationConfiguration = {
-                    val snapshot = configuration.current()
-                    RankPlayerEvaluationConfiguration(snapshot.evaluator, snapshot.ranks.mastery)
-                },
-                availability = availability,
+                evaluator = { configuration.current().evaluator },
                 cache = cache,
                 perks = perkService::load,
             )
@@ -278,15 +265,8 @@ open class ArcRanksPlugin : JavaPlugin() {
                 val source = cache.perkProgress(playerId)
                 val snapshot = configuration.current()
                 if (source == null || !snapshot.settings.features.perks) emptySet()
-                else snapshot.perks.eligibleForProgress(source.activePerks, source.profile, snapshot.ranks.mastery)
+                else snapshot.perks.eligibleForGameplay(source.activePerks, source.mastery)
             }
-            val progressModifier = PerkProgressModifier(
-                buffer = progressBuffer,
-                catalogProvider = { configuration.current().perks },
-                fractionalBonus = FractionalProgressBonus(),
-                telemetry = productTelemetry,
-                selectedPerks = eligiblePerks,
-            )
             val api = RepositoryRankProgressApi(progress)
             val contractService = ContractService(
                 contractRepository,
@@ -401,7 +381,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 back = { player -> menu.open(player) },
                 layouts = menuLayouts,
                 configGeneration = generation,
-                masteryThresholds = { configuration.current().ranks.mastery },
+                ranks = { configuration.current().ranks.catalog },
             )
             val analyticsMenu = AnalyticsMenu(
                 settings, locale, analyticsService, healthSnapshot, callbackTasks, productTelemetry,
@@ -424,14 +404,25 @@ open class ArcRanksPlugin : JavaPlugin() {
             val promotionService = PromotionService(
                 configuration = {
                     val snapshot = configuration.current()
-                    PromotionConfiguration(snapshot.ranks.catalog, snapshot.evaluator)
+                    PromotionConfiguration(snapshot.ranks.catalog, snapshot.evaluator, snapshot.settings.promotionMode)
                 },
                 progress = progress,
                 buffer = progressBuffer,
                 rankState = rankState,
                 promotions = promotionRepository,
-                availability = availability,
-                celebrate = celebration::celebrate,
+                wallet = VaultPromotionWallet(server, callbackTasks, storage),
+                logger = logger,
+                celebrate = { id, rank ->
+                    celebration.celebrate(id, rank)
+                    callbackTasks.runLater(1) {
+                        if (server.getPlayer(id)?.isOnline == true) {
+                            cache.invalidateSnapshot(id)
+                            playerService.load(id).whenComplete { _, failure ->
+                                if (failure != null) logger.log(Level.WARNING, "Could not refresh rank after promotion for $id", failure)
+                            }
+                        }
+                    }
+                },
                 telemetry = productTelemetry,
             )
             val questDiagnostics = ru.ruscrafting.ranks.quest.QuestProgressDiagnostics()
@@ -514,6 +505,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 tasks = callbackTasks, layouts = menuLayouts, generation = generation,
                 back = { player -> menu.open(player) },
             )
+            lateinit var dialogs: RankDialogController
             menu = RankPassportMenu(
                 settings = settings,
                 catalog = { configuration.current().ranks.catalog },
@@ -524,13 +516,12 @@ open class ArcRanksPlugin : JavaPlugin() {
                 tasks = callbackTasks,
                 telemetry = productTelemetry,
                 openDailyQuests = dailyQuestMenu::open,
-                openContracts = contractMenu::open,
+                beginPromotion = { player -> dialogs.beginPromotion(player) },
                 openPerks = perkMenu::open,
                 openAnalytics = analyticsMenu::open,
                 layouts = menuLayouts,
                 configGeneration = generation,
             )
-            lateinit var dialogs: RankDialogController
             val questDialogs = ru.ruscrafting.ranks.dialog.DailyQuestDialogController(
                 runtime = dialogRuntime,
                 load = loadQuestBoard,
@@ -569,8 +560,6 @@ open class ArcRanksPlugin : JavaPlugin() {
                 players = playerService,
                 promotions = promotionService,
                 adminProgress = adminProgressService,
-                contracts = contractService,
-                rewardDelivery = contractRewardDelivery::deliver,
                 perksCatalog = { configuration.current().perks },
                 perks = perkService,
                 analytics = analyticsService,
@@ -579,7 +568,6 @@ open class ArcRanksPlugin : JavaPlugin() {
                 openHelp = { player -> if (!player.performCommand("menu")) menu.open(player) },
                 openDailyQuests = questJournal::open,
                 loadQuestSummary = dailyQuests::existingBoard,
-                masteryThresholds = { configuration.current().ranks.mastery },
                 closeOnEscape = dialogCloseOnEscape,
                 diagnostic = { line -> logger.info(line) },
             )
@@ -597,7 +585,6 @@ open class ArcRanksPlugin : JavaPlugin() {
             val command = RankCommand(
                 server,
                 settings,
-                { configuration.current().ranks.catalog },
                 locale,
                 playerService,
                 api,
@@ -655,14 +642,15 @@ open class ArcRanksPlugin : JavaPlugin() {
             server.pluginManager.registerEvents(weeklyKitMenu, this)
             server.pluginManager.registerEvents(celebration, this)
             server.pluginManager.registerEvents(analyticsMenu, this)
-            server.pluginManager.registerEvents(PlayerSnapshotListener(playerService, cache, productTelemetry), this)
+            val snapshots = PlayerSnapshotListener(playerService, cache, productTelemetry, promotionService, callbackTasks)
+            server.pluginManager.registerEvents(snapshots, this)
             val movement = MovementAccumulator {
                 val current = configuration.current().settings
                 MovementTuning(current.maximumMovementStepBlocks, current.collection.travelIncludeVertical)
             }
             val buildingProgress = BuildingProgressGate()
             server.pluginManager.registerEvents(
-                RankProgressListener(progressBuffer, movement, progressModifier, settings, callbackTasks, building = buildingProgress, diagnostics = questDiagnostics,
+                RankProgressListener(progressBuffer, movement, settings, callbackTasks, building = buildingProgress, diagnostics = questDiagnostics,
                     fishDiagnostic = { line -> logger.info(line) }),
                 this,
             )
@@ -684,7 +672,7 @@ open class ArcRanksPlugin : JavaPlugin() {
             val samplingWorker = runtime.own(ru.arc.core.BoundedAsyncExecutor("arc-ranks-sampling"))
                 .also { samplingStorage = it }
             val sampler = PeriodicProgressSampler(
-                server, settings, progressBuffer, progressModifier, economy, callbackTasks, nativeWork, samplingWorker,
+                server, settings, progressBuffer, economy, callbackTasks, nativeWork, samplingWorker,
                 { failure -> logger.log(Level.WARNING, "Could not sample ArcRanks player progress", failure) },
             )
 
@@ -694,6 +682,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 if (!recoveringPlayers.hasNext()) true else {
                     val player = recoveringPlayers.next()
                     if (player.isOnline) {
+                        snapshots.warm(player)
                         contractRewardDelivery.deliverPending(player)
                         dailyRewardDelivery.deliverPending(player)
                     }
@@ -938,11 +927,11 @@ open class ArcRanksPlugin : JavaPlugin() {
                 },
                 recoveryBacklog = progressBuffer.pendingCount(),
                 schemas = mapOf(
-                    "progress" to 1,
-                    "promotion" to 2,
+                    "progress" to 24,
+                    "promotion" to 22,
                     "external_events" to 1,
                     "analytics" to 3,
-                    "perks" to 4,
+                    "perks" to 23,
                     "contracts" to 5,
                     "weekly_kits" to 6,
                     "daily_quests" to 12,
@@ -950,7 +939,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 dependencies = mapOf(
                     "mysql" to sqlReady.get(),
                     "luckperms" to luckPermsReady.get(),
-                    "vault_trade_path" to vaultAvailable,
+                    "vault_promotion" to vaultAvailable,
                     "auction_trade_source" to auctionAvailable(),
                     "elitemobs_dungeon_source" to eliteMobsAvailable,
                     "progress_buffer_no_rejections" to (rejected == 0L),
@@ -969,7 +958,6 @@ open class ArcRanksPlugin : JavaPlugin() {
             this,
             { configuration.current().ranks.catalog },
             { configuration.current().locale },
-            { configuration.current().ranks.mastery },
             cache,
             currentRank = rankState::current,
             questPlaceholder = questPlaceholder,

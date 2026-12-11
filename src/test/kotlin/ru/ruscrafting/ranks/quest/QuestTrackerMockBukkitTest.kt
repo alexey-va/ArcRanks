@@ -463,6 +463,9 @@ class QuestTrackerMockBukkitTest : StringSpec({
                 )
                 hud.placeholder("quest_board_reward_2") shouldBe hud.boardRewards[1]
                 hud.placeholder("quest_reward") shouldBe hud.boardRewards[0]
+                val tokenQuest = normal.copy(money = 0, tokens = 3)
+                val tokensOnly = board.copy(quests = listOf(DailyQuestProgress(tokenQuest, 1)))
+                plain(QuestHudSnapshot.render(tokensOnly, normal.id, player, locale).reward) shouldBe "+3"
                 plain(hud.compact).contains("1/100") shouldBe true
                 val completed = QuestHudSnapshot.render(board.copy(quests = board.quests.map { it.copy(value = it.quest.target) }), normal.id, player, locale)
                 completed.boardRewards shouldBe emptyList()

@@ -36,24 +36,15 @@ class RankMenuVisualContractTest : StringSpec({
         }
     }
 
-    "rank overview exposes only three branches and paths move to their own page" {
+    "rank overview keeps quests perks and a separate promotion card" {
         val inventories = previewInventories()
         val overview = inventories.single { it.id == "rank-overview-current" }
-        val paths = inventories.single { it.id == "rank-paths-current" }
-
         overview.rows shouldBe 5
-        overview.items.size shouldBe 15
-        overview.items.filter { (it["slot"] as Int) in 27..35 }.map { it["slot"] } shouldBe listOf(30, 31, 32)
-        overview.items.single { it["slot"] == 31 }["material"] shouldBe "COMPASS"
-        overview.items.filter { (it["slot"] as Int) in 36..44 }.map { it["slot"] } shouldBe listOf(39, 40)
-        overview.items.filter { (it["slot"] as Int) in 13..17 }
-            .all { it["name"] == "ranks:gui.rank.locked.name" && it["itemsadder"] == null } shouldBe true
-        paths.rows shouldBe 5
-        paths.items.count { it["material"] == "COMPASS" } shouldBe 1
-        paths.items.filter { (it["slot"] as Int) in 19..25 }.map { it["slot"] } shouldBe (19..25).toList()
-        paths.items.none { (it["slot"] as Int) in 9..17 } shouldBe true
-        paths.items.none { (it["slot"] as Int) in 27..35 } shouldBe true
-        paths.items.single { it["name"] == "ranks:gui.common.back.name" }["slot"] shouldBe 36
+        overview.items.filter { (it["slot"] as Int) in 27..35 }.map { it["slot"] } shouldBe listOf(30, 32)
+        overview.items.single { it["slot"] == 40 }["name"] shouldBe "ranks:dialogs.purchase.chest-next"
+        inventories.single { it.id == "rank-overview-ready" }.items.single { it["slot"] == 40 }["name"] shouldBe
+            "ranks:dialogs.purchase.chest-buy"
+        inventories.none { it.id.startsWith("rank-paths-") } shouldBe true
     }
 
     "weekly kit preview is five-row symmetric and has one back action" {
@@ -136,7 +127,7 @@ class RankMenuVisualContractTest : StringSpec({
         slots.items.filter { it["name"] in setOf("ranks:gui.perks.slot.empty.name", "ranks:gui.perks.slot.active.name") }
             .map { it["slot"] } shouldBe listOf(21, 23)
         selection.rows shouldBe 6
-        selection.items.count { it["name"] == "ranks:gui.perks.path.name" } shouldBe 6
+        selection.items.count { (it["name"] as? String)?.startsWith("ranks:dialogs.perk-categories.") == true } shouldBe 6
         selection.items.count { (it["name"] as? String)?.startsWith("ranks:gui.perks.card.") == true } shouldBe 18
     }
 })

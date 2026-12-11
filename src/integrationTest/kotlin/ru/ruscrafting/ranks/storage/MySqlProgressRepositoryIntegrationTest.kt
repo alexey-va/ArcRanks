@@ -177,7 +177,6 @@ class MySqlProgressRepositoryIntegrationTest : StringSpec({
                         DailyQuest("focus_industry", ProgressMetric.PRODUCTION_ACTIONS, 18, 3, "CRAFTING_TABLE", objective = "focus.industry", family = "focus_industry"),
                     ),
                     rareChancePercent = 0,
-                    focusPercent = 100,
                 )
                 val focusDaily = MySqlDailyQuestRepository(
                     runtime,
@@ -189,9 +188,7 @@ class MySqlProgressRepositoryIntegrationTest : StringSpec({
                 MySqlProgressRepository(runtime, focusDaily).selectFocus(focusPlayer, SpecializationPath.BUILDING).join()
                 val focusBoard = focusDaily.board(focusPlayer).join()
                 focusBoard.selectedFocus shouldBe SpecializationPath.BUILDING
-                focusBoard.quests.count { SpecializationPath.BUILDING.owns(it.quest.metric) } shouldBe 1
-                focusBoard.quests.size shouldBe 2
-                focusBoard.quests.count { !SpecializationPath.BUILDING.owns(it.quest.metric) } shouldBe 1
+                focusBoard.quests.map { it.quest } shouldBe focusCatalog.select(focusPlayer, focusBoard.day, "settler")
 
                 val rolloverPlayer = UUID.randomUUID()
                 val rolloverQuest = repository.dailyQuests.board(rolloverPlayer).join().quests.first().quest

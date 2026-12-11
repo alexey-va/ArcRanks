@@ -1,11 +1,13 @@
 package ru.ruscrafting.ranks.config
 
-import io.kotest.core.spec.style.StringSpec
 import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContainExactly
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
 import ru.arc.config.Config
 import ru.arc.config.ConfigManager
+import ru.ruscrafting.ranks.domain.MAX_RANK_PRICE_COINS
 import ru.ruscrafting.ranks.domain.RankId
 import ru.ruscrafting.ranks.domain.SpecializationPath
 import java.nio.file.Files
@@ -55,14 +57,69 @@ class RankCatalogLoaderTest : StringSpec({
         shouldThrow<IllegalArgumentException> { RankCatalogLoader(config).load() }
     }
 
-    "decreasing path requirement is rejected" {
-        val root = Files.createTempDirectory("arcranks-decreasing")
+    "a legacy rank without an explicit configured price fails closed" {
+        val root = Files.createTempDirectory("arcranks-missing-price")
         copyBundledRanks(root)
-        val config = Config(root, "ranks.yml")
-        config.setLong("ranks.citizen.goals.farming", 1)
-        config.saveStrict()
+        Config(root, "ranks.yml").apply {
+            removeKey("ranks.peasant.price-coins")
+            removeKey("ranks.peasant.early-minutes")
+            removeKey("ranks.peasant.early-goals")
+            setInt("ranks.peasant.required-paths", 1)
+            setLong("ranks.peasant.goals.farming", 1)
+            saveStrict()
+        }
 
-        shouldThrow<IllegalArgumentException> { RankCatalogLoader(config).load() }
+        val failure = shouldThrow<IllegalArgumentException> { RankCatalogLoader(Config(root, "ranks.yml")).load() }
+        failure.message.orEmpty() shouldContain "ranks.peasant.price-coins"
+    }
+
+    "the first rank accepts omitted goals and retired path settings are ignored" {
+        val root = Files.createTempDirectory("arcranks-base-rank")
+        copyBundledRanks(root)
+        Config(root, "ranks.yml").apply {
+            removeKey("ranks.settler.early-goals")
+            setInt("ranks.peasant.required-paths", -1)
+            setLong("ranks.peasant.goals.farming", -1)
+            saveStrict()
+        }
+
+        val catalog = RankCatalogLoader(Config(root, "ranks.yml")).load()
+        catalog.ranks.first().earlyGoals shouldBe emptyMap()
+        catalog.ranks.first().priceCoins shouldBe 0L
+    }
+
+    "unsafe promotion prices, thresholds and goal definitions are rejected" {
+        val bundledRoot = Files.createTempDirectory("arcranks-promotion-rules")
+        val bundled = RankCatalogLoader(Config(bundledRoot, "ranks.yml")).load()
+        val fullPeasantMinutes = bundled.require(RankId("peasant")).activeMinutesRequired
+        val invalidSettings: List<Pair<String, Any>> = listOf(
+            "ranks.settler.price-coins" to 1L,
+            "ranks.peasant.price-coins" to 0L,
+            "ranks.peasant.price-coins" to MAX_RANK_PRICE_COINS + 1,
+            "ranks.peasant.price-coins" to 12.5,
+            "ranks.peasant.early-minutes" to fullPeasantMinutes,
+            "ranks.citizen.early-minutes" to fullPeasantMinutes,
+            "ranks.peasant.early-goals" to emptyMap<String, Long>(),
+            "ranks.peasant.early-goals" to mapOf("fish_count" to 0L),
+            "ranks.peasant.early-goals" to mapOf("FISH_COUNT" to 1L),
+            "ranks.peasant.early-goals" to mapOf("crops_harvested" to 1L),
+            "ranks.peasant.early-goals" to mapOf("fish_count" to 1.5),
+            "ranks.peasant.early-goals" to mapOf(
+                "fish_count" to 1L, "harvest_count" to 1L, "quest_count" to 1L, "dungeon_count" to 1L,
+            ),
+            "ranks.settler.early-goals" to listOf("fish_count"),
+        )
+        for ((path, value) in invalidSettings) {
+            val root = Files.createTempDirectory("arcranks-invalid-promotion")
+            copyBundledRanks(root)
+            Config(root, "ranks.yml").apply {
+                setStructured(path, value)
+                saveStrict()
+            }
+
+            val failure = shouldThrow<IllegalArgumentException> { RankCatalogLoader(Config(root, "ranks.yml")).load() }
+            failure.message.orEmpty() shouldContain path.substringAfterLast('.')
+        }
     }
 
     "legacy three-level mastery configuration remains valid" {

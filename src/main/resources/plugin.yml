@@ -3,25 +3,25 @@ version: '${version}'
 main: ru.ruscrafting.ranks.paper.ArcRanksPlugin
 api-version: '1.21.11'
 authors: [RusCrafting]
-description: Cross-server rank progression and specializations
+description: Cross-server ranks, quests and perks
 depend: [LuckPerms, ARC, ArcCore, packetevents]
 softdepend: [Vault, PlaceholderAPI, CMI, EliteMobs, zAuctionHouse, zAuctionHouseV3, RedisEconomy, ArcBuilder, ArcFarms, ArcVotes, Lands, WorldGuard, ExcellentCrates]
 commands:
   rank:
     description: Open ranks and progression or inspect details
     aliases: [ranks, rang]
-    usage: /rank [quests|dialog|why|benefits|focus|contracts|perks|admin]
+    usage: /rank [quests|dialog|why|benefits|contracts|perks|admin]
     permission: arcranks.use
   quests:
     description: Open the story, personal and clan quest journal
     usage: /quests [daily|weekly|clan]
     permission: arcranks.use
   perks:
-    description: Open path perks
+    description: Choose rank perks
     usage: /perks
     permission: arcranks.use
   rankup:
-    description: Advance to the next permanent rank
+    description: Review the price and confirm a rank upgrade
     usage: /rankup
     permission: arcranks.rankup
 permissions:
