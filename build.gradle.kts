@@ -11,6 +11,7 @@ description = "Cross-server rank progression for RusCrafting"
 
 val e2eArcJar = providers.gradleProperty("e2eArcJar")
     .orElse(layout.projectDirectory.file("e2e-arc/build/libs/ARC.jar").asFile.absolutePath)
+val e2eRedisEconomyJar = providers.gradleProperty("e2eRedisEconomyJar").map { file(it) }
 val e2eArcCoreJar = providers.gradleProperty("e2eArcCoreJar")
     .orElse(layout.buildDirectory.file("e2e-dependencies/ArcCore-0.1.28.jar").map { it.asFile.absolutePath })
 
@@ -175,7 +176,9 @@ plugwright {
         url("https://github.com/retrooper/packetevents/releases/download/v2.12.1/packetevents-spigot-2.12.1.jar")
         url("https://cdn.modrinth.com/data/Vebnzrzj/versions/OrIs0S6b/LuckPerms-Bukkit-5.5.17.jar")
         url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
-        url("https://repo.rus-crafting.ru/grocermc/ru/ruscrafting/thirdparty/rediseconomy/4.5.12/rediseconomy-4.5.12.jar")
+        if (!e2eRedisEconomyJar.isPresent) {
+            url("https://repo.rus-crafting.ru/grocermc/ru/ruscrafting/thirdparty/rediseconomy/4.5.12/rediseconomy-4.5.12.jar")
+        }
     }
     writeFiles {
         file("server.properties", projectDir.resolve("src/test/e2e/fixtures/server.properties"))
@@ -186,6 +189,7 @@ plugwright {
         file("plugins/ARC/modules/ops-http.yml", projectDir.resolve("src/test/e2e/fixtures/arc-ops-http.yml"))
         file("plugins/ARC/modules/command-hide.yml", projectDir.resolve("src/test/e2e/fixtures/arc-command-hide.yml"))
         file("plugins/ARC/modules/redis.yml", projectDir.resolve("src/test/e2e/fixtures/arc-redis.yml"))
+        e2eRedisEconomyJar.orNull?.let { file("plugins/rediseconomy-4.5.12.jar", it) }
         file("plugins/RedisEconomy/config.yml", projectDir.resolve("src/test/e2e/fixtures/rediseconomy.yml"))
         file("plugins/ArcRanks/config.yml", projectDir.resolve("src/test/e2e/fixtures/config.yml").readText())
         file("plugins/ArcRanks/daily-quests.yml", projectDir.resolve("src/test/e2e/fixtures/daily-quests.yml").readText())
