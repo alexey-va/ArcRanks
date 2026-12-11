@@ -5,12 +5,83 @@ import io.kotest.matchers.shouldBe
 import io.mockk.every
 import io.mockk.mockk
 import org.bukkit.plugin.Plugin
+import org.bukkit.plugin.ServicePriority
+import ru.arc.contracts.api.ArcContractsService
+import ru.arc.contracts.api.ArcContractsService.ContractBoardSnapshot
+import ru.arc.contracts.api.ArcContractsService.ContractMode
+import ru.arc.contracts.api.ArcContractsService.ContractView
+import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.ScheduledTask
 import ru.arc.core.TaskScheduler
+import ru.arc.paper.testing.MockBukkitTestRuntime
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 
 class QuestAvailabilityTest : StringSpec({
+    "Survival assignments use only viable open contracts from the Spawn catalog" {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestAssignmentEligibility")
+            val contractsPlugin = paper.createSimplePlugin("ArcContracts")
+            val player = paper.addPlayer("QuestAssignment")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val social = mockk<SocialQuestIntegration>()
+            every { social.status(player.uniqueId) } returns CompletableFuture.completedFuture(emptyMap())
+            val availability = QuestAvailability(plugin, tasks, social)
+            try {
+                fun assignedKeys(): Set<String> {
+                    val result = availability.forAssignment(player.uniqueId)
+                    paper.performTicks(2)
+                    return result.join()
+                }
+                assignedKeys() shouldBe emptySet()
+
+                val now = Instant.now()
+                val dayEnd = LocalDate.ofInstant(now, ZoneOffset.UTC).plusDays(1)
+                    .atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+                fun view(
+                    id: String,
+                    status: String = "open",
+                    endsAt: Long = dayEnd + 86_400_000L,
+                    remaining: Long = 64L,
+                    reserved: Long = 0L,
+                    payout: Long = 64L,
+                ) = ContractView(
+                    id, id, "minecraft:coal", "server_envelope", status, now.toEpochMilli() - 60_000L, endsAt,
+                    4L, 500L, 0L, reserved, 64L, 0L, 0L, remaining, 0, "forge_orders", 4L, 16, payout,
+                )
+                val views = listOf(
+                    view("forge_coal"),
+                    view("forge_closed", status = "completed"),
+                    view("forge_short", endsAt = dayEnd - 1L),
+                    view("forge_quantity", remaining = 15L),
+                    view("forge_reserved", reserved = 437L),
+                    view("forge_unaffordable", payout = 101L),
+                )
+
+                val provider = mockk<ArcContractsService>()
+                var board = ContractBoardSnapshot(ContractMode.OBSERVE, true, false, false, 500L, 100L, views)
+                every { provider.isAvailable } returns true
+                every { provider.boardSnapshot() } answers { board }
+                plugin.server.servicesManager.register(ArcContractsService::class.java, provider, contractsPlugin, ServicePriority.Normal)
+                assignedKeys() shouldBe setOf("contract.open:forge_coal")
+
+                board = ContractBoardSnapshot(ContractMode.ENFORCE, true, true, false, 500L, 100L, views)
+                assignedKeys() shouldBe emptySet()
+                board = ContractBoardSnapshot(ContractMode.ENFORCE, true, true, true, 500L, 100L, views)
+                assignedKeys() shouldBe setOf("contract.open:forge_coal")
+                every { provider.isAvailable } returns false
+                assignedKeys() shouldBe emptySet()
+            } finally {
+                availability.close()
+                tasks.close()
+            }
+        }
+    }
+
     "mount quests require confirmed cached ownership and tolerate an absent provider" {
         ru.arc.paper.testing.MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("MountQuestAssignment")

@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ru.ruscrafting"
-version = "0.23.0"
+version = "0.23.1"
 description = "Cross-server rank progression for RusCrafting"
 
 val e2eArcJar = providers.gradleProperty("e2eArcJar")
@@ -73,6 +73,7 @@ dependencies {
     implementation("ru.ruscrafting.arc:arc-core-sql:2.7.81")
     implementation("ru.ruscrafting.arc:arc-core-redis:2.7.81")
     compileOnly("ru.ruscrafting.arc:arc-core-paper-api:2.7.81")
+    compileOnly("ru.ruscrafting.arc:arc-contracts-api:0.1.1")
     compileOnly("ru.ruscrafting.arc:arc-dungeons-api:0.1.1")
     compileOnly("ru.ruscrafting.arc:arc-onboarding-api:0.1.5")
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
@@ -97,6 +98,7 @@ dependencies {
     testImplementation("ru.ruscrafting.arc:arc-core-paper-testing:2.7.81")
     testImplementation("ru.ruscrafting.arc:arc-core-paper-api:2.7.81")
     testImplementation("com.github.retrooper:packetevents-spigot:2.12.1") { exclude(group = "io.netty") }
+    testImplementation("ru.ruscrafting.arc:arc-contracts-api:0.1.1")
     testImplementation("ru.ruscrafting.arc:arc-dungeons-api:0.1.1")
     testImplementation("ru.ruscrafting.arc:arc-onboarding-api:0.1.5")
     testImplementation("net.luckperms:api:5.5")

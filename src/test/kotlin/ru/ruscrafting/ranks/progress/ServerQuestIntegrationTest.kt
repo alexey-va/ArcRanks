@@ -5,6 +5,7 @@ import io.kotest.matchers.shouldBe
 import org.bukkit.configuration.file.YamlConfiguration
 import org.bukkit.event.Event
 import org.bukkit.event.HandlerList
+import ru.arc.contracts.api.ResourceContractCommittedEvent
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.testing.MockBukkitTestRuntime
@@ -26,6 +27,32 @@ class ServerQuestIntegrationTest : StringSpec({
         config.set("mine-zones.quarry", null)
         config.set("network.enabled", false)
         isFarmRelay(config) shouldBe false
+    }
+
+    "ARC-owned event class records exactly one delivery per committed event" {
+        MockBukkitTestRuntime.open().use { paper ->
+            paper.createSimplePlugin("ARC")
+            val plugin = paper.createSimplePlugin("ContractQuestBridge")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val playerId = UUID.randomUUID()
+            val calls = mutableListOf<Triple<String, String, Long>>()
+            val api = RankQuestApi { source, id, player, objective, amount ->
+                id shouldBe "arc-submission"
+                player shouldBe playerId
+                calls += Triple(source, objective, amount)
+                CompletableFuture.completedFuture(ExternalProgressResult.APPLIED)
+            }
+            try {
+                ServerQuestIntegration(plugin, api, tasks).install()
+                paper.callEvent(ResourceContractCommittedEvent("arc-submission", playerId, "forge_coal", 48L))
+                calls shouldBe listOf(
+                    Triple("arc_contract_items", "contract.items:forge_coal", 48L),
+                    Triple("arc_contract_delivery", "contract.delivery:forge_coal", 1L),
+                )
+            } finally {
+                tasks.close()
+            }
+        }
     }
 
     "shift completion preserves per-player identity and team objectives across retries" {
