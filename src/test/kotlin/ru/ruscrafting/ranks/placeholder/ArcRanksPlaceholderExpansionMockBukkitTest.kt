@@ -59,9 +59,9 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                 expansion.onRequest(english, "next_rank") shouldBe "Peasant"
                 val incompleteEvaluation = checkNotNull(incomplete.evaluation)
                 expansion.onRequest(russian, "next_rank_progress_compact") shouldBe
-                    "0/${incompleteEvaluation.activeMinutesRequired} мин · ${checkNotNull(incompleteEvaluation.nextRank).priceCoins}💰"
+                    "0/${incompleteEvaluation.activeMinutesRequired / 60} ч"
                 expansion.onRequest(english, "next_rank_progress_compact") shouldBe
-                    "0/${incompleteEvaluation.activeMinutesRequired} min · ${checkNotNull(incompleteEvaluation.nextRank).priceCoins}💰"
+                    "0/${incompleteEvaluation.activeMinutesRequired / 60}h"
                 expansion.onRequest(null, "next_rank_progress_compact") shouldBe ""
                 cache.clear()
                 expansion.onRequest(russian, "rank_name") shouldBe "…"
@@ -101,14 +101,22 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                 cache.put(russian.uniqueId, ready)
                 cache.put(english.uniqueId, ready)
                 expansion.onRequest(russian, "next_rank_progress_compact") shouldBe
-                    "${nextRank.activeMinutesRequired}/${nextRank.activeMinutesRequired} мин · ${nextRank.priceCoins}💰"
+                    "2/2 ч"
                 expansion.onRequest(english, "next_rank_progress_compact") shouldBe
-                    "${nextRank.activeMinutesRequired}/${nextRank.activeMinutesRequired} min · ${nextRank.priceCoins}💰"
+                    "2/2h"
+                expansion.onRequest(russian, "next_rank_progress_sidebar") shouldBe "§a✔ 2/2 ч"
+                val artisan = loaded.catalog.ranks.single { it.id.value == "artisan" }
+                val knight = checkNotNull(loaded.catalog.next(artisan.id))
+                for ((minutes, line) in listOf(2159L to "§635,98/36 ч", 2160L to "§a✔ 36/36 ч")) {
+                    cache.put(russian.uniqueId, placeholderSnapshot(loaded, SpecializationPath.FARMING, rankId = artisan.id,
+                        progress = ProgressSnapshot(knight.earlyGoals + (ProgressMetric.ACTIVE_MINUTES to minutes))))
+                    expansion.onRequest(russian, "next_rank_progress_sidebar") shouldBe line
+                }
                 val early = placeholderSnapshot(loaded, SpecializationPath.FARMING,
                     progress = ProgressSnapshot(nextRank.earlyGoals + (ProgressMetric.ACTIVE_MINUTES to nextRank.earlyMinutes)))
                 cache.put(russian.uniqueId, early)
                 expansion.onRequest(russian, "next_rank_progress_compact") shouldBe
-                    "${nextRank.earlyMinutes}/${nextRank.earlyMinutes} мин · ${nextRank.priceCoins}💰"
+                    "1/1 ч"
                 cache.clear()
                 expansion.onRequest(russian, "quest_active") shouldBe "false"
                 expansion.onRequest(russian, "quest_line_1") shouldBe ""

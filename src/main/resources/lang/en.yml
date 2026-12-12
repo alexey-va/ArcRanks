@@ -1,6 +1,6 @@
 prefix: '<#f4bd6a>Ranks</color> <#8c8c8c>•</color>'
 placeholders:
-  next-rank-progress-compact: '<minutes-current>/<minutes-required> min · <price><white>💰</white>'
+  next-rank-progress-compact: '<hours-current>/<hours-required>h'
 chat:
   heading: '<#ffd66a>RusCrafting Ranks</color>'
   quest-completed: '<#4ade80>Quest completed!</color>'
@@ -1319,8 +1319,8 @@ daily:
       - '<italic:false><#b8b8b8>Inspect it and confirm the build with /builder confirm.'
       - '<italic:false><#b8b8b8>Only new placed blocks count; cancellation, removal and undo do not.'
     dungeon:
-      - '<italic:false><#b8b8b8>Complete an EliteMobs dungeon from start to victory.'
-      - '<italic:false><#b8b8b8>Entrances are in the Adventurers Guild on Spawn.'
+      - '<italic:false><#b8b8b8>Start any EliteMobs dungeon and stay until victory.'
+      - '<italic:false><#b8b8b8>“To the dungeons” takes you to the Guild on Spawn.'
     contract:
       - '<italic:false><#b8b8b8>Customers at the forge, bank, guild and restaurant on Spawn request specific resources.'
       - '<italic:false><#b8b8b8>Right-click a customer, choose an open order and submit the items it requests.'
@@ -1374,7 +1374,7 @@ daily:
     lumber-job: '<italic:false><#b8b8b8>/arcfarms → lumbermill'
     mine-job: '<italic:false><#b8b8b8>/arcfarms → mine'
     builder: '<italic:false><#b8b8b8>Inspect the preview and confirm with /builder confirm.'
-    dungeon: '<italic:false><#b8b8b8>Complete a dungeon from start to victory.'
+    dungeon: '<italic:false><#b8b8b8>Clear any EliteMobs dungeon from start to finish.'
     contract: '<italic:false><#b8b8b8>Deliver the requested resources to a customer on Spawn.'
     vote: '<italic:false><#b8b8b8>/vote → website → confirm vote'
     discord: '<italic:false><#b8b8b8>/discord → link account'
@@ -1461,9 +1461,9 @@ daily:
     name: '<italic:false><#22d3ee>Harvest mature crops'
     short-name: '<italic:false>Harvest crops'
     description:
-      - '<italic:false><#e8dfd2>Harvest mature crops: <target> plants.'
-      - '<italic:false><#e8dfd2>For example, wheat, carrots, potatoes, beetroot, cocoa and sweet berry bushes count.'
-      - '<italic:false><#e8dfd2>Progress counts broken plants, not the number of dropped items.'
+      - '<italic:false><#fff2da>Harvest <target> mature crop blocks.'
+      - '<italic:false><#d7e5ef>Wheat, carrots, potatoes, beetroot, cocoa and sweet berries all qualify.'
+      - '<italic:false><#d7e5ef>Break a mature plant. Each block counts once regardless of how many items it drops.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Harvest mature crops: <target> plants.'
@@ -1602,10 +1602,10 @@ daily:
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   dungeon:
     name: '<italic:false><#22d3ee>Complete any dungeon'
-    short-name: '<italic:false>Complete a dungeon'
+    short-name: '<italic:false>Any dungeon'
     description:
-      - '<italic:false><#e8dfd2>Complete any EliteMobs dungeon from start to victory.'
-      - '<italic:false><#e8dfd2>Dungeon entrances are in the Adventurers Guild on Spawn.'
+      - '<italic:false><#fff2da>Choose <#85dfc4>any EliteMobs dungeon</color> at the Adventurers Guild on Spawn.'
+      - '<italic:false><#d7e5ef>Select “To the dungeons”, start a run with the NPC and stay until victory. Joining midway does not count.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Complete any EliteMobs dungeon from start to victory.'
@@ -1616,8 +1616,8 @@ daily:
     name: '<italic:false><#22d3ee>Complete The Mines'
     short-name: '<italic:false>Complete The Mines'
     description:
-      - '<italic:false><#e8dfd2>Complete The Mines dungeon once.'
-      - '<italic:false><#e8dfd2>The entrance is in the Adventurers Guild on Spawn.'
+      - '<italic:false><#fff2da>Clear <#85dfc4>The Mines</color> at the Adventurers Guild on Spawn.'
+      - '<italic:false><#d7e5ef>Select “To dungeon entrance”. Start the run with the NPC and stay until victory.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Complete The Mines dungeon once.'
@@ -1680,8 +1680,8 @@ daily:
     name: '<italic:false><#22d3ee>Trade with villagers'
     short-name: '<italic:false>Trade with villagers'
     description:
-      - '<italic:false><#e8dfd2>Complete <target> successful trades of any kind with villagers.'
-      - '<italic:false><#e8dfd2>Trade with ordinary villagers; player purchases and Spawn resource orders do not count.'
+      - '<italic:false><#fff2da>Make <target> trades with villagers.'
+      - '<italic:false><#d7e5ef>Take the result of a normal villager trade. Purchases from other players do not count.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Complete <target> successful trades of any kind with villagers.'
@@ -1692,9 +1692,9 @@ daily:
     name: '<italic:false><#22d3ee>Supply resources for orders'
     short-name: '<italic:false>Deliver resources'
     description:
-      - '<italic:false><#e8dfd2>Deliver <target> items for any open resource orders.'
-      - '<italic:false><#e8dfd2>An order requests specific resources. Customers are at the forge, bank, guild and restaurant on Spawn.'
-      - '<italic:false><#e8dfd2>Right-click a customer, choose an open order and submit the items it requests.'
+      - '<italic:false><#fff2da>Deliver <target> items for open orders.'
+      - '<italic:false><#d7e5ef>Choose a resource in the order book to find its customer on Spawn.'
+      - '<italic:false><#d7e5ef>Right-click the customer and deliver the resources. Each accepted item counts.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Deliver <target> items for any open resource orders.'
@@ -1706,9 +1706,9 @@ daily:
     name: '<italic:false><#22d3ee>Make deliveries for orders'
     short-name: '<italic:false>Make a delivery'
     description:
-      - '<italic:false><#e8dfd2>Make <target> successful deliveries for any open resource orders.'
-      - '<italic:false><#e8dfd2>Submitting the requested resources counts as one delivery, regardless of the number of items.'
-      - '<italic:false><#e8dfd2>Find a customer at the forge, bank, guild or restaurant on Spawn. Right-click, choose an order and submit the resources it requests.'
+      - '<italic:false><#fff2da>Make <target> deliveries for open orders.'
+      - '<italic:false><#d7e5ef>Find the customer on Spawn in the order book, then right-click to deliver the resources.'
+      - '<italic:false><#d7e5ef>Each successful hand-in counts once, regardless of the number of items.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Make <target> successful deliveries for any open resource orders.'
@@ -1720,8 +1720,8 @@ daily:
     name: '<italic:false><#22d3ee>Play together'
     short-name: '<italic:false>Play together'
     description:
-      - '<italic:false><#e8dfd2>Spend <target> active minutes together with another player.'
-      - '<italic:false><#e8dfd2>Stay in the same world and within 64 blocks of each other. Both players must be active; chat messages do not replace playing together.'
+      - '<italic:false><#fff2da>Play near another player for <target> min.'
+      - '<italic:false><#d7e5ef>Stay in the same world within 64 blocks of each other. Only time when both players are active counts.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Spend <target> active minutes together with another player.'
@@ -1744,8 +1744,8 @@ daily:
     name: '<italic:false><#22d3ee>Complete a farm shift'
     short-name: '<italic:false>Finish a farm shift'
     description:
-      - '<italic:false><#e8dfd2>Open /arcfarms, choose the farm and contribute to the work.'
-      - '<italic:false><#e8dfd2>Successfully complete <target> shifts. You must contribute to each shift.'
+      - '<italic:false><#fff2da>Open <#85dfc4>/arcfarms</color> and choose the farm.'
+      - '<italic:false><#d7e5ef>Finish <target> successful shifts. Contribute to the work on each shift.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Open /arcfarms, choose the farm and contribute to the work.'
@@ -1756,8 +1756,8 @@ daily:
     name: '<italic:false><#22d3ee>Complete a lumbermill shift'
     short-name: '<italic:false>Finish a mill shift'
     description:
-      - '<italic:false><#e8dfd2>Open /arcfarms, choose the lumbermill and contribute to the work.'
-      - '<italic:false><#e8dfd2>Successfully complete <target> shifts. You must contribute to each shift.'
+      - '<italic:false><#fff2da>Open <#85dfc4>/arcfarms</color> and choose the sawmill.'
+      - '<italic:false><#d7e5ef>Finish <target> successful shifts. Contribute to the work on each shift.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Open /arcfarms, choose the lumbermill and contribute to the work.'
@@ -1768,8 +1768,8 @@ daily:
     name: '<italic:false><#22d3ee>Complete a mine shift'
     short-name: '<italic:false>Finish a mine shift'
     description:
-      - '<italic:false><#e8dfd2>Open /arcfarms, choose the mine and contribute to the work.'
-      - '<italic:false><#e8dfd2>Successfully complete <target> shifts. You must contribute to each shift.'
+      - '<italic:false><#fff2da>Open <#85dfc4>/arcfarms</color> and choose the mine.'
+      - '<italic:false><#d7e5ef>Finish <target> successful shifts. Contribute to the work on each shift.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Open /arcfarms, choose the mine and contribute to the work.'
@@ -1832,7 +1832,7 @@ daily:
     name: '<italic:false><#c4abff>Weekly expedition'
     short-name: '<italic:false>Go on an expedition'
     description:
-      - '<italic:false><#e8dfd2>Travel across the world, complete dungeons and play actively. Teleports do not add travel distance.'
+      - '<italic:false><#fff2da>Travel without teleporting, stay active and clear any EliteMobs dungeons from start to finish. Find the entrances at the Guild on Spawn.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Travel across the world, complete dungeons and play actively. Teleports do not add travel distance.'
@@ -1842,7 +1842,7 @@ daily:
     name: '<italic:false><#c4abff>Helping the town'
     short-name: '<italic:false>Help the town'
     description:
-      - '<italic:false><#e8dfd2>Complete side-job orders, successfully finish farm shifts and craft bread in the crafting grid.'
+      - '<italic:false><#fff2da>Complete side job orders on Spawn, contribute to successful farm shifts and craft bread. Do the steps in any order.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Complete side-job orders, successfully finish farm shifts and craft bread in the crafting grid.'
@@ -2343,8 +2343,8 @@ daily:
     name: '<italic:false><#f4bd6a>Torches first, then a dungeon'
     short-name: '<italic:false>Prepare for a dungeon'
     description:
-      - '<italic:false><#e8dfd2>First craft the required number of torches, then complete any EliteMobs dungeon from start to victory.'
-      - '<italic:false><#e8dfd2>Each torch produced counts. Dungeon entrances are in the Adventurers Guild on Spawn.'
+      - '<italic:false><#fff2da>Craft torches first, then clear any EliteMobs dungeon.'
+      - '<italic:false><#d7e5ef>A win before the crafting step is complete does not count. Find the entrances at the Guild on Spawn.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>First craft the required number of torches, then complete any EliteMobs dungeon from start to victory.'
@@ -2424,12 +2424,12 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   dungeon_challenge:
-    name: '<italic:false><#f4bd6a>Complete a dungeon challenge'
-    short-name: '<italic:false>Complete a dungeon'
+    name: '<italic:false><#f4bd6a>Clear any dungeon for a bonus'
+    short-name: '<italic:false>Any dungeon'
     description:
-      - '<italic:false><#e8dfd2>Complete any EliteMobs dungeon from start to victory. Wins required: <target>; deaths during the run do not prevent quest completion.'
-      - '<italic:false><#e8dfd2>If you never die during the winning run, you receive an extra reward.'
-      - '<italic:false><#e8dfd2>Another run after the quest is complete cannot add this bonus.'
+      - '<italic:false><#fff2da>Choose <#85dfc4>any EliteMobs dungeon</color>. Wins needed — <target>.'
+      - '<italic:false><#d7e5ef>Select “To the dungeons” and start at the Guild on Spawn. Stay from the start until victory.'
+      - '<italic:false><#d7e5ef>Victory still counts if you die. Only deathless wins before the quest closes earn the bonus.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Complete any EliteMobs dungeon from start to victory. Wins required: <target>; deaths during the run do not prevent quest completion.'
@@ -2537,9 +2537,9 @@ daily:
     name: '<italic:false><#22d3ee>Complete a side-job order'
     short-name: '<italic:false>Finish a side job'
     description:
-      - '<italic:false><#e8dfd2>Complete orders from any side job: <target>.'
-      - '<italic:false><#e8dfd2>Eligible orders are waiter work with Mateo, forge work with Savva, stable work with Senya, or auction work with Viktor on Spawn.'
-      - '<italic:false><#e8dfd2>A finished order counts; you do not need to complete an entire shift.'
+      - '<italic:false><#fff2da>Complete <target> side job orders on Spawn.'
+      - '<italic:false><#d7e5ef>Pick up an order at the bar, forge, stable or auction house.'
+      - '<italic:false><#d7e5ef>Every completed order counts. You can leave before the shift ends.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Complete orders from any side job: <target>.'
@@ -2551,8 +2551,8 @@ daily:
     name: '<italic:false><#22d3ee>Make furniture in the workshop'
     short-name: '<italic:false>Make furniture'
     description:
-      - '<italic:false><#e8dfd2>Make furniture at carpenter Evan’s workshop on Spawn.'
-      - '<italic:false><#e8dfd2>Collect the finished furniture. Items required: <target>. Buying or placing furniture does not count.'
+      - '<italic:false><#fff2da>Make <target> pieces of furniture at Evan’s workshop on Spawn.'
+      - '<italic:false><#d7e5ef>Collect the finished pieces from the carpenter. Buying or placing furniture does not count.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Make furniture at carpenter Evan’s workshop on Spawn.'
@@ -2577,8 +2577,8 @@ daily:
     name: '<italic:false><#22d3ee>Ride your own mount'
     short-name: '<italic:false>Ride your mount'
     description:
-      - '<italic:false><#e8dfd2>Ride <target> blocks on your own mount.'
-      - '<italic:false><#e8dfd2>Any mount you own counts. Teleportation does not add distance to this quest.'
+      - '<italic:false><#fff2da>Ride your own mount for <target> blocks.'
+      - '<italic:false><#d7e5ef>Summon any mount you own and ride it. Teleporting adds no distance.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Ride <target> blocks on your own mount.'
@@ -2752,7 +2752,7 @@ daily-dialog:
     <italic:false><#e8dfd2>Tokens:</color> <#9bd48d>+<tokens></color>
   conditions-title: '<italic:false><#ffb277><bold>Conditions and hints</bold></color>'
   step: '<italic:false><#e8dfd2><number>. <step-name> — <step-value>/<step-target></color>'
-  step-done: '<italic:false><#9bd48d>✓ <step-name> — <step-value>/<step-target></color>'
+  step-done: '<italic:false><#9bd48d>✔ <step-name> — <step-value>/<step-target></color>'
   step-optional: '<italic:false><#92bed8><step-name> — not required</color>'
   distinct: '<italic:false><#f4bd6a>Complete any <required> of <total> options.</color>'
   choice-completed: '<italic:false><#9bd48d>Requirements met. The other options are optional.</color>'

@@ -380,6 +380,39 @@ class DailyQuestDialogControllerTest : FunSpec({
         }
     }
 
+    test("a generic dungeon step explains the start, entrance and win on the first panel") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("DungeonGoalDetails")
+            val player = paper.addPlayer("DungeonVisitor")
+            val capture = PresenterCapture(export = false)
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val plan = QuestPlan(QuestMode.CHAIN, listOf(QuestStep("craft:torch", 2, "craft_torch"),
+                QuestStep("dungeon.complete", 1, "dungeon")))
+            val quest = DailyQuest.ALL.first().copy(id = "expedition_supply", textId = "expedition_supply",
+                plan = plan, target = 2)
+            val board = DailyQuestBoard(LocalDate.parse("2026-10-20"),
+                listOf(DailyQuestProgress(quest, 1, stepValues = listOf(2, 0))))
+            try {
+                for (language in listOf("ru", "en")) {
+                    val text = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { language }, { false })
+                    controller(plugin, CompletableFuture.completedFuture(board), capture, tasks, ActionState(), text)
+                        .beginFlowAndOpen(player)
+                    paper.performTicks(2)
+                    click(capture, player, "goal_expedition_supply")
+                    val detail = capture.screens.last()
+                    val first = PlainTextComponentSerializer.plainText().serialize(detail.body.first().text)
+                        .replace(Regex("\\p{Co}"), "").replace(Regex("\\s+"), " ")
+                    first.contains(if (language == "ru") "любое подземелье" else "any EliteMobs dungeon") shouldBe true
+                    first.contains(if (language == "ru") "К подземельям" else "To the dungeons") shouldBe true
+                    first.contains("0/1") shouldBe true
+                    first.contains("daily.") shouldBe false
+                    detail.buttons.any { it.id.value == "dungeon_travel" } shouldBe true
+                    exportDialogPreview(detail, "expedition-supply-$language")
+                }
+            } finally { tasks.close() }
+        }
+    }
+
     test("a concrete dungeon goal offers entrance travel and closes the dialog before dispatch") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("DailyQuestDungeonTravelTest")
@@ -481,8 +514,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                     body.contains("Условия выполнены.") shouldBe completed
                     if (completed) {
                         body.contains("Текущий этап:") shouldBe false
-                        body.contains("✓ Поймайте треску — 2/2") shouldBe true
-                        body.contains("✓ Поймайте лосося — 2/2") shouldBe true
+                        body.contains("✔ Поймайте треску — 2/2") shouldBe true
+                        body.contains("✔ Поймайте лосося — 2/2") shouldBe true
                         body.contains("Поймайте иглобрюха — не требуется") shouldBe true
                         body.contains("Поймайте тропическую рыбу — не требуется") shouldBe true
                         body.contains("0/1") shouldBe false

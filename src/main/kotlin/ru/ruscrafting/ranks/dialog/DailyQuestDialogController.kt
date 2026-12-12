@@ -190,9 +190,24 @@ class DailyQuestDialogController(
         val values = questValues(player, state, board)
         val detail = buildList {
             notice?.let { add(PaperDialogBody(it, BODY_WIDTH)) }
-            addAll(locale().renderLines("daily.${quest.textId}.description", player, values)
-                .map { PaperDialogBody(it, BODY_WIDTH) })
-            add(PaperDialogBody(locale().renderQuestPeriodHint(board, state, player), BODY_WIDTH))
+            val objective = buildList {
+                val text = locale()
+                // A chain has one actionable step. A choice must still explain all the alternatives.
+                val step = view.stepTextId?.takeIf { quest.plan?.mode == QuestMode.CHAIN }
+                if (step != null) add(tr("daily-dialog.current-step", player, values))
+                val target = if (step != null) view.target else quest.target
+                val objectiveValues = values + mapOf(
+                    "target" to text.text(target).color(TextColor.color(0xffcc78)),
+                    "value" to text.text(if (step != null) view.value else state.value),
+                )
+                addAll(text.renderLines("daily.${step ?: quest.textId}.description", player, objectiveValues))
+            }
+            if (objective.isNotEmpty()) add(DialogTables.filledBody(
+                listOf(listOf(objective.joinLines())), null, BODY_WIDTH, listOf(1), DialogTables.PanelSkin.NAVY,
+            ))
+            if (state.completed || quest.period != QuestPeriod.DAILY) {
+                add(PaperDialogBody(locale().renderQuestPeriodHint(board, state, player), BODY_WIDTH))
+            }
             add(DialogTables.filledBody(rows = listOf(
                 listOf(tr("dialog-table.quest-period", player), tr("daily.period.${quest.period.name.lowercase()}.label", player)),
                 listOf(tr("dialog-table.quest-remaining", player), locale().renderQuestTimeRemaining(board.expiresAt(quest), player, shownAt)),
@@ -209,7 +224,6 @@ class DailyQuestDialogController(
                 add(DialogTables.body(rewards, headers = null, frame = DialogTables.Frame.LEGENDARY, width = 320, columns = DialogTables.Columns.BALANCED))
             }
             if (quest.crateKey != null) add(body("daily.key-delivery", player))
-            if (view.stepTextId != null) add(body("daily-dialog.current-step", player, values))
             if (quest.challengePercent > 0) addAll(locale().renderLines(
                 "daily.challenge", player, values + mapOf("target" to locale().text(quest.target)),
             ).map { PaperDialogBody(it, BODY_WIDTH) })
@@ -328,25 +342,14 @@ class DailyQuestDialogController(
     private fun conditionLines(player: Player, state: DailyQuestProgress, values: Map<String, Component>): List<PaperDialogBody> {
         val text = locale()
         val lines = mutableListOf<PaperDialogBody>()
-        lines += body("daily-dialog.conditions-title", player)
-        lines += planLines(player, state, values).map { PaperDialogBody(it, BODY_WIDTH) }
-        DailyQuestHints.categories(state).forEach { category ->
-            lines += PaperDialogBody(text.renderLines("daily.hints.$category", player, values).joinLines(), BODY_WIDTH)
-        }
+        val plan = planLines(player, state, values)
+        if (plan.isNotEmpty()) lines += DialogTables.filledBody(
+            listOf(listOf(plan.joinLines())), null, BODY_WIDTH, listOf(1), DialogTables.PanelSkin.NAVY,
+        )
         diagnose(player.uniqueId, state)?.let { reason ->
             lines += body("daily-dialog.diagnostic", player, mapOf(
                 "reason" to text.render("daily.reason.$reason", player),
             ))
-        }
-        if (!state.completed) {
-            val view = QuestTrackingView.of(state)
-            DailyQuestHints.category(view.objective)?.let { category ->
-                if (category !in DailyQuestHints.categories(state)) {
-                    lines += body("daily-dialog.next-step", player, mapOf(
-                        "next" to text.render("daily.next.$category", player),
-                    ))
-                }
-            }
         }
         return lines.map { it.copy(text = ru.ruscrafting.ranks.text.TooltipLayout.adaptNativeColors(it.text)) }
     }

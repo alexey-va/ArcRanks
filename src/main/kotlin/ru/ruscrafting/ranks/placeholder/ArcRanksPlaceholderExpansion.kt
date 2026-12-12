@@ -32,20 +32,15 @@ class ArcRanksPlaceholderExpansion(
     override fun onRequest(player: OfflinePlayer?, params: String): String? {
         if (params.startsWith("quest_")) return player?.uniqueId?.let { questPlaceholder(it, params) }
             ?: ru.ruscrafting.ranks.quest.QuestHudSnapshot.emptyPlaceholder(params)
-        if (params == "next_rank_progress_compact") {
-            val snapshot = player?.uniqueId?.let(cache::get) ?: return ""
-            val evaluation = snapshot.evaluation ?: return ""
+        if (params == "next_rank_progress_compact" || params == "next_rank_progress_sidebar") {
+            val evaluation = player?.uniqueId?.let(cache::get)?.evaluation ?: return ""
             val next = evaluation.nextRank ?: return ""
             val required = if (evaluation.earlyGoals.any { it.completed }) next.earlyMinutes else next.activeMinutesRequired
-            return plain(locale().render(
-                "placeholders.next-rank-progress-compact",
-                player as? Player,
-                mapOf(
-                    "minutes-current" to locale().text(evaluation.activeMinutesCurrent.coerceAtMost(required)),
-                    "minutes-required" to locale().text(required),
-                    "price" to locale().text(next.priceCoins),
-                ),
-            ))
+            val current = evaluation.activeMinutesCurrent.coerceAtMost(required)
+            val summary = plain(locale().compactPlaytime(current, required, player as? Player))
+            // The tab list consumes plain text. The sidebar accepts legacy formatting and retains a non-colour cue.
+            if (params == "next_rank_progress_compact") return summary
+            return if (current >= required) "§a✔ $summary" else "§6$summary"
         }
         val playerId = player?.uniqueId ?: return "…"
         val snapshot = cache.get(playerId)

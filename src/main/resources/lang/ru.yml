@@ -1,6 +1,6 @@
 prefix: '<#f4bd6a>Ранги</color> <#8c8c8c>•</color>'
 placeholders:
-  next-rank-progress-compact: '<minutes-current>/<minutes-required> мин · <price><white>💰</white>'
+  next-rank-progress-compact: '<hours-current>/<hours-required> ч'
 chat:
   heading: '<#ffd66a>Ранги RusCrafting</color>'
   quest-completed: '<#4ade80>Задание выполнено!</color>'
@@ -1323,8 +1323,8 @@ daily:
       - '<italic:false><#b8b8b8>Проверьте его и подтвердите постройку командой /builder confirm.'
       - '<italic:false><#b8b8b8>Засчитываются новые размещённые блоки; отмена, снос и откат не учитываются.'
     dungeon:
-      - '<italic:false><#b8b8b8>Пройдите подземелье EliteMobs от начала до победы.'
-      - '<italic:false><#b8b8b8>Входы находятся в Гильдии искателей приключений на Спавне.'
+      - '<italic:false><#b8b8b8>Начните поход в любом подземелье EliteMobs и останьтесь до победы.'
+      - '<italic:false><#b8b8b8>Кнопка «К подземельям» ведёт в Гильдию на Спавне.'
     contract:
       - '<italic:false><#b8b8b8>Заказчики в кузнице, банке, гильдии и ресторане на Спавне принимают нужные им ресурсы.'
       - '<italic:false><#b8b8b8>Нажмите ПКМ по заказчику, выберите открытый заказ и сдайте указанные в нём предметы.'
@@ -1379,7 +1379,7 @@ daily:
     lumber-job: '<italic:false><#b8b8b8>/arcfarms → лесопилка'
     mine-job: '<italic:false><#b8b8b8>/arcfarms → шахта'
     builder: '<italic:false><#b8b8b8>Проверьте предпросмотр и подтвердите /builder confirm.'
-    dungeon: '<italic:false><#b8b8b8>Пройдите подземелье от начала до победы.'
+    dungeon: '<italic:false><#b8b8b8>Пройдите любое подземелье EliteMobs от старта до победы.'
     contract: '<italic:false><#b8b8b8>Сдайте нужные ресурсы заказчику на Спавне.'
     vote: '<italic:false><#b8b8b8>/vote → сайт → подтвердите голос'
     discord: '<italic:false><#b8b8b8>/discord → привязка аккаунта'
@@ -1468,9 +1468,9 @@ daily:
     name: '<italic:false><#22d3ee>Собрать зрелый урожай'
     short-name: '<italic:false>Собрать урожай'
     description:
-      - '<italic:false><#e8dfd2>Соберите зрелый урожай: <target> растений.'
-      - '<italic:false><#e8dfd2>Подойдут, например, пшеница, морковь, картофель, свёкла, какао и кусты сладких ягод.'
-      - '<italic:false><#e8dfd2>Считаются сломанные растения, а не количество выпавших предметов.'
+      - '<italic:false><#fff2da>Соберите зрелые растения. Нужно блоков — <target>.'
+      - '<italic:false><#d7e5ef>Подойдут пшеница, морковь, картофель, свёкла, какао и сладкие ягоды.'
+      - '<italic:false><#d7e5ef>Сломайте созревшее растение. Один блок даёт один шаг прогресса при любом количестве добычи.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Соберите зрелый урожай: <target> растений.'
@@ -1609,10 +1609,10 @@ daily:
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   dungeon:
     name: '<italic:false><#22d3ee>Пройти любое подземелье'
-    short-name: '<italic:false>Пройти подземелье'
+    short-name: '<italic:false>Любое подземелье'
     description:
-      - '<italic:false><#e8dfd2>Пройдите любое подземелье EliteMobs от начала до победы.'
-      - '<italic:false><#e8dfd2>Входы находятся в Гильдии искателей приключений на Спавне.'
+      - '<italic:false><#fff2da>Выберите <#85dfc4>любое подземелье EliteMobs</color> в Гильдии на Спавне.'
+      - '<italic:false><#d7e5ef>Нажмите «К подземельям» и начните поход у NPC. Участвуйте от старта до победы. Если войти позже, победа не засчитается.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Пройдите любое подземелье EliteMobs от начала до победы.'
@@ -1623,8 +1623,8 @@ daily:
     name: '<italic:false><#22d3ee>Пройти «Шахты»'
     short-name: '<italic:false>Пройти «Шахты»'
     description:
-      - '<italic:false><#e8dfd2>Пройдите подземелье «Шахты» (The Mines) один раз.'
-      - '<italic:false><#e8dfd2>Вход — в Гильдии искателей приключений на Спавне.'
+      - '<italic:false><#fff2da>Вам нужны <#85dfc4>«Шахты» (The Mines)</color> в Гильдии искателей приключений на Спавне.'
+      - '<italic:false><#d7e5ef>Нажмите «Ко входу в подземелье». Начните поход у NPC и пройдите его до победы.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Пройдите подземелье «Шахты» (The Mines) один раз.'
@@ -1687,8 +1687,8 @@ daily:
     name: '<italic:false><#22d3ee>Торговать с жителями'
     short-name: '<italic:false>Торговать с жителями'
     description:
-      - '<italic:false><#e8dfd2>Совершите любые успешные сделки с жителями: <target>.'
-      - '<italic:false><#e8dfd2>Засчитывается торговля с обычными жителями, а не покупки у игроков или сдача заказов на Спавне.'
+      - '<italic:false><#fff2da>Заключите <target> сделок с жителями.'
+      - '<italic:false><#d7e5ef>Заберите результат обмена у обычного жителя. Покупки у других игроков не учитываются.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Совершите любые успешные сделки с жителями: <target>.'
@@ -1699,9 +1699,9 @@ daily:
     name: '<italic:false><#22d3ee>Сдать ресурсы по заказам'
     short-name: '<italic:false>Сдать ресурсы'
     description:
-      - '<italic:false><#e8dfd2>Сдайте предметы по любым открытым заказам: <target> шт.'
-      - '<italic:false><#e8dfd2>Заказ — просьба доставить определённые ресурсы. Заказчики находятся в кузнице, банке, гильдии и ресторане на Спавне.'
-      - '<italic:false><#e8dfd2>Нажмите ПКМ по заказчику, выберите открытый заказ и сдайте указанные в нём предметы.'
+      - '<italic:false><#fff2da>Сдайте по открытым заказам <target> ед. ресурсов.'
+      - '<italic:false><#d7e5ef>В Книге заказов выберите ресурс и посмотрите, кто его принимает на Спавне.'
+      - '<italic:false><#d7e5ef>Нажмите ПКМ по заказчику и передайте ресурсы. Каждый принятый предмет идёт в зачёт.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Сдайте предметы по любым открытым заказам: <target> шт.'
@@ -1713,9 +1713,9 @@ daily:
     name: '<italic:false><#22d3ee>Сделать поставки заказчикам'
     short-name: '<italic:false>Сделать поставку'
     description:
-      - '<italic:false><#e8dfd2>Сделайте успешные поставки по любым открытым заказам: <target>.'
-      - '<italic:false><#e8dfd2>Одна сдача нужных ресурсов считается одной поставкой, независимо от количества предметов.'
-      - '<italic:false><#e8dfd2>Найдите заказчика в кузнице, банке, гильдии или ресторане на Спавне. Нажмите ПКМ, выберите заказ и сдайте указанные в нём ресурсы.'
+      - '<italic:false><#fff2da>Выполните поставки по открытым заказам. Нужно сдач — <target>.'
+      - '<italic:false><#d7e5ef>В Книге заказов найдите заказчика на Спавне и передайте ему ресурсы по ПКМ.'
+      - '<italic:false><#d7e5ef>Одна успешная сдача даёт одну поставку при любом размере партии.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Сделайте успешные поставки по любым открытым заказам: <target>.'
@@ -1727,8 +1727,8 @@ daily:
     name: '<italic:false><#22d3ee>Играть в команде'
     short-name: '<italic:false>Играть в команде'
     description:
-      - '<italic:false><#e8dfd2>Проведите <target> активных минут вместе с другим игроком.'
-      - '<italic:false><#e8dfd2>Будьте в одном мире и не дальше 64 блоков друг от друга. Оба игрока должны быть активны; сообщения в чате не заменяют совместную игру.'
+      - '<italic:false><#fff2da>Играйте рядом с другим игроком <target> мин.'
+      - '<italic:false><#d7e5ef>Оставайтесь в одном мире в пределах 64 блоков друг от друга. Засчитывается время, когда вы оба активны.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Проведите <target> активных минут вместе с другим игроком.'
@@ -1751,8 +1751,8 @@ daily:
     name: '<italic:false><#22d3ee>Завершить работу на ферме'
     short-name: '<italic:false>Работать на ферме'
     description:
-      - '<italic:false><#e8dfd2>Откройте /arcfarms, выберите ферму и примите участие в работе.'
-      - '<italic:false><#e8dfd2>Успешно завершённых смен нужно: <target>. В каждой нужен ваш вклад.'
+      - '<italic:false><#fff2da>Откройте <#85dfc4>/arcfarms</color> и выберите ферму.'
+      - '<italic:false><#d7e5ef>Завершите смены с личным вкладом. Нужно успешных смен — <target>.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Откройте /arcfarms, выберите ферму и примите участие в работе.'
@@ -1763,8 +1763,8 @@ daily:
     name: '<italic:false><#22d3ee>Завершить работу на лесопилке'
     short-name: '<italic:false>Работать на лесопилке'
     description:
-      - '<italic:false><#e8dfd2>Откройте /arcfarms, выберите лесопилку и примите участие в работе.'
-      - '<italic:false><#e8dfd2>Успешно завершённых смен нужно: <target>. В каждой нужен ваш вклад.'
+      - '<italic:false><#fff2da>Откройте <#85dfc4>/arcfarms</color> и выберите лесопилку.'
+      - '<italic:false><#d7e5ef>Завершите смены с личным вкладом. Нужно успешных смен — <target>.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Откройте /arcfarms, выберите лесопилку и примите участие в работе.'
@@ -1775,8 +1775,8 @@ daily:
     name: '<italic:false><#22d3ee>Завершить работу в шахте'
     short-name: '<italic:false>Работать в шахте'
     description:
-      - '<italic:false><#e8dfd2>Откройте /arcfarms, выберите шахту и примите участие в работе.'
-      - '<italic:false><#e8dfd2>Успешно завершённых смен нужно: <target>. В каждой нужен ваш вклад.'
+      - '<italic:false><#fff2da>Откройте <#85dfc4>/arcfarms</color> и выберите шахту.'
+      - '<italic:false><#d7e5ef>Завершите смены с личным вкладом. Нужно успешных смен — <target>.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Откройте /arcfarms, выберите шахту и примите участие в работе.'
@@ -1839,7 +1839,7 @@ daily:
     name: '<italic:false><#c4abff>Экспедиция недели'
     short-name: '<italic:false>Пойти в экспедицию'
     description:
-      - '<italic:false><#e8dfd2>Путешествуйте по миру, завершайте подземелья и играйте активно. Телепорты не добавляют пройденное расстояние.'
+      - '<italic:false><#fff2da>Преодолейте расстояние без телепортов, играйте активно и пройдите любые подземелья EliteMobs от старта до победы. Входы в Гильдии на Спавне.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Путешествуйте по миру, завершайте подземелья и играйте активно. Телепорты не добавляют пройденное расстояние.'
@@ -1849,7 +1849,7 @@ daily:
     name: '<italic:false><#c4abff>Помощь городу'
     short-name: '<italic:false>Помогать городу'
     description:
-      - '<italic:false><#e8dfd2>Выполняйте заказы подработок, успешно завершайте смены на ферме и создавайте хлеб в сетке крафта.'
+      - '<italic:false><#fff2da>Выполните заказы на подработках Спавна, завершите смены на ферме с личным вкладом и изготовьте хлеб. Порядок любой.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Выполняйте заказы подработок, успешно завершайте смены на ферме и создавайте хлеб в сетке крафта.'
@@ -2350,8 +2350,8 @@ daily:
     name: '<italic:false><#f4bd6a>Факелы, затем подземелье'
     short-name: '<italic:false>Подготовить поход'
     description:
-      - '<italic:false><#e8dfd2>Сначала изготовьте нужное число факелов в сетке крафта, затем пройдите любое подземелье EliteMobs от начала до победы.'
-      - '<italic:false><#e8dfd2>Считается каждый созданный факел. Входы в подземелья находятся в Гильдии искателей приключений на Спавне.'
+      - '<italic:false><#fff2da>Сначала изготовьте факелы, затем пройдите любое подземелье EliteMobs.'
+      - '<italic:false><#d7e5ef>Победа до завершения крафта не засчитается. Входы в Гильдии на Спавне.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Сначала изготовьте нужное число факелов в сетке крафта, затем пройдите любое подземелье EliteMobs от начала до победы.'
@@ -2431,12 +2431,12 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   dungeon_challenge:
-    name: '<italic:false><#f4bd6a>Пройти подземелье с испытанием'
-    short-name: '<italic:false>Пройти подземелье'
+    name: '<italic:false><#f4bd6a>Пройти любое подземелье с бонусом'
+    short-name: '<italic:false>Любое подземелье'
     description:
-      - '<italic:false><#e8dfd2>Пройдите любое подземелье EliteMobs от начала до победы <target> раз. Победа закроет задание, даже если вы погибали в этом прохождении.'
-      - '<italic:false><#e8dfd2>Если в победном прохождении вы ни разу не погибнете, получите дополнительную награду.'
-      - '<italic:false><#e8dfd2>После выполнения задания ещё одно прохождение уже не добавит этот бонус.'
+      - '<italic:false><#fff2da>Подойдёт <#85dfc4>любое подземелье EliteMobs</color>. Нужно побед — <target>.'
+      - '<italic:false><#d7e5ef>Нажмите «К подземельям» и начните поход в Гильдии на Спавне. Участвуйте от старта до победы.'
+      - '<italic:false><#d7e5ef>Победа засчитается и после гибели. Бонус можно получить только за прохождение без смертей до закрытия задания.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Пройдите любое подземелье EliteMobs от начала до победы <target> раз. Победа закроет задание, даже если вы погибали в этом прохождении.'
@@ -2544,9 +2544,9 @@ daily:
     name: '<italic:false><#22d3ee>Выполнить заказ подработки'
     short-name: '<italic:false>Завершить подработку'
     description:
-      - '<italic:false><#e8dfd2>Выполните заказы любой подработки: <target>.'
-      - '<italic:false><#e8dfd2>Подойдут отдельные заказы официанта у Матео, кузницы у Саввы, конюшни у Сени или аукциона у Виктора на Спавне.'
-      - '<italic:false><#e8dfd2>Засчитывается готовый заказ; целую смену проходить не нужно.'
+      - '<italic:false><#fff2da>Выполните <target> заказов на подработках Спавна.'
+      - '<italic:false><#d7e5ef>Возьмите заказ в баре, кузнице, конюшне или на аукционе.'
+      - '<italic:false><#d7e5ef>Считается каждый выполненный заказ. Заканчивать всю смену не обязательно.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Выполните заказы любой подработки: <target>.'
@@ -2558,8 +2558,8 @@ daily:
     name: '<italic:false><#22d3ee>Изготовить мебель в мастерской'
     short-name: '<italic:false>Изготовить мебель'
     description:
-      - '<italic:false><#e8dfd2>Изготовьте мебель в мастерской у столяра Эвана на Спавне: <target> шт.'
-      - '<italic:false><#e8dfd2>Получите готовый предмет из мастерской. Покупка и размещение мебели не засчитываются.'
+      - '<italic:false><#fff2da>Сделайте мебель в мастерской Эвана на Спавне. Нужно предметов — <target>.'
+      - '<italic:false><#d7e5ef>Заберите готовую мебель у столяра. Покупка и установка мебели не засчитываются.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Изготовьте мебель в мастерской у столяра Эвана на Спавне: <target> шт.'
@@ -2584,8 +2584,8 @@ daily:
     name: '<italic:false><#22d3ee>Проехать на своём маунте'
     short-name: '<italic:false>Проехать верхом'
     description:
-      - '<italic:false><#e8dfd2>Проедьте <target> блоков верхом на своём маунте.'
-      - '<italic:false><#e8dfd2>Подойдёт любой ваш маунт. Телепорты не добавляют расстояние к заданию.'
+      - '<italic:false><#fff2da>Проедьте <target> блоков на своём маунте.'
+      - '<italic:false><#d7e5ef>Вызовите любого своего маунта и отправляйтесь в путь верхом. Телепорты не прибавляют расстояние.'
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Проедьте <target> блоков верхом на своём маунте.'
@@ -2759,7 +2759,7 @@ daily-dialog:
     <italic:false><#e8dfd2>Жетоны:</color> <#9bd48d>+<tokens></color>
   conditions-title: '<italic:false><#ffb277><bold>Условия и подсказки</bold></color>'
   step: '<italic:false><#e8dfd2><number>. <step-name> — <step-value>/<step-target></color>'
-  step-done: '<italic:false><#9bd48d>✓ <step-name> — <step-value>/<step-target></color>'
+  step-done: '<italic:false><#9bd48d>✔ <step-name> — <step-value>/<step-target></color>'
   step-optional: '<italic:false><#92bed8><step-name> — не требуется</color>'
   distinct: '<italic:false><#f4bd6a>Достаточно любых <required> из <total> вариантов.</color>'
   choice-completed: '<italic:false><#9bd48d>Условия выполнены. Остальные варианты не обязательны.</color>'
