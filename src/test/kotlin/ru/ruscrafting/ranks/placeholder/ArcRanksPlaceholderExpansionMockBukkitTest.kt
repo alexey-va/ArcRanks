@@ -107,11 +107,17 @@ class ArcRanksPlaceholderExpansionMockBukkitTest : StringSpec({
                 expansion.onRequest(russian, "next_rank_progress_sidebar") shouldBe "§a✔ 2/2 ч"
                 val artisan = loaded.catalog.ranks.single { it.id.value == "artisan" }
                 val knight = checkNotNull(loaded.catalog.next(artisan.id))
-                for ((minutes, line) in listOf(2159L to "§635,98/36 ч", 2160L to "§a✔ 36/36 ч")) {
-                    cache.put(russian.uniqueId, placeholderSnapshot(loaded, SpecializationPath.FARMING, rankId = artisan.id,
-                        progress = ProgressSnapshot(knight.earlyGoals + (ProgressMetric.ACTIVE_MINUTES to minutes))))
-                    expansion.onRequest(russian, "next_rank_progress_sidebar") shouldBe line
+                for ((minutes, hours) in listOf(59L to 0, 60L to 1, 2159L to 35, 2160L to 36, 2161L to 36)) {
+                    val snapshot = placeholderSnapshot(loaded, SpecializationPath.FARMING, rankId = artisan.id,
+                        progress = ProgressSnapshot(knight.earlyGoals + (ProgressMetric.ACTIVE_MINUTES to minutes)))
+                    cache.put(russian.uniqueId, snapshot)
+                    cache.put(english.uniqueId, snapshot)
+                    val status = if (minutes >= 2160L) "§a✔ " else "§6"
+                    expansion.onRequest(russian, "next_rank_progress_sidebar") shouldBe "$status$hours/36 ч"
+                    expansion.onRequest(english, "next_rank_progress_sidebar") shouldBe "$status$hours/36h"
+                    expansion.onRequest(russian, "next_rank_progress_compact") shouldBe "$hours/36 ч"
                 }
+                locale.compactPlaytime(89, 90, russian) shouldBe locale.text("89/90 мин.")
                 val early = placeholderSnapshot(loaded, SpecializationPath.FARMING,
                     progress = ProgressSnapshot(nextRank.earlyGoals + (ProgressMetric.ACTIVE_MINUTES to nextRank.earlyMinutes)))
                 cache.put(russian.uniqueId, early)

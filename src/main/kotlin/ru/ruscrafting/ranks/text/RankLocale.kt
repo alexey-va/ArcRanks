@@ -98,17 +98,14 @@ class RankLocale private constructor(
         return render(if (requiredMinutes == null) "playtime.total" else "playtime.progress", audience, values)
     }
 
-    /** Never round a nearly complete hour up to the requirement. */
+    /** Count only completed hours. Keep non-hour goals exact if configured. */
     fun compactPlaytime(current: Long, required: Long, audience: CommandSender?): Component {
-        val decimal = if (localeTag(audience).startsWith("ru", ignoreCase = true)) ',' else '.'
-        fun hours(minutes: Long): String {
-            val whole = minutes / MINUTES_PER_HOUR
-            val fraction = (minutes % MINUTES_PER_HOUR) * 100 / MINUTES_PER_HOUR
-            return if (fraction == 0L) whole.toString()
-                else "$whole$decimal" + fraction.toString().padStart(2, '0').trimEnd('0')
+        if (required % MINUTES_PER_HOUR != 0L) {
+            return render("duration.minutes", audience, mapOf("minutes" to text("$current/$required")))
         }
         return render("placeholders.next-rank-progress-compact", audience, mapOf(
-            "hours-current" to text(hours(current)), "hours-required" to text(hours(required)),
+            "hours-current" to text(current / MINUTES_PER_HOUR),
+            "hours-required" to text(required / MINUTES_PER_HOUR),
         ))
     }
 
