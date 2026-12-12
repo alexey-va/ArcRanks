@@ -1,7 +1,6 @@
 package ru.ruscrafting.ranks.dialog
 
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.format.TextColor
 import org.bukkit.entity.Player
@@ -142,7 +141,6 @@ class RankDialogController(
             }
         }
         val rows = buildList {
-            add(offer.label("current") to tr(evaluation.currentRank.displayNameKey, player))
             if (offer.target == null) {
                 add(offer.label("played") to locale().renderPlaytime(evaluation.activeMinutesCurrent, null, player))
             } else {
@@ -156,26 +154,25 @@ class RankDialogController(
             title = offer.label("title"),
             body = buildList {
                 feedback?.let { add(PaperDialogBody(it, 365)) }
+                add(RankEmblems.heading(evaluation.currentRank.id,
+                    tr(evaluation.currentRank.displayNameKey, player).colorIfAbsent(TextColor.color(0xf4d87a))))
                 add(factTable(rows))
                 addAll(earlyRequirements(offer))
                 if (offer.blocked != "incomplete" && offer.blocked != "insufficient") {
                     add(PaperDialogBody(offer.label(offer.blocked ?: if (offer.authorized) "finish-note" else "ready"), 365))
                 }
             },
-            buttons = buttons,
+            buttons = buttons.map { action ->
+                val compact = action.copy(width = 164)
+                if (action.id.value == "promote") promotionButton(compact, confirm = false) else compact
+            },
             columns = 2,
         ))
     }
 
-    private fun factTable(rows: List<Pair<Component, Component>>): PaperDialogBody {
-        val cells = rows.map { (label, value) -> listOf(label, value) }
-        val weights = (0..1).map { column ->
-            cells.maxOf { DialogTextLayout.naturalWidth(it[column]) ?: 365 }.coerceAtLeast(1)
-        }
-        // filledBody reserves 10 px for the widget, three 16 px insets and 1 px per column.
-        val width = minOf(365, weights.sum() + 10 + 3 * 16 + 2)
-        return DialogTables.filledBody(cells, headers = null, width = width, columnWeights = weights)
-    }
+    private fun factTable(rows: List<Pair<Component, Component>>): PaperDialogBody =
+        DialogTables.factsBody(rows, DialogTables.FactsLayout.ROWS,
+            DialogTables.PanelSpec(DialogTables.PanelSkin.ORNATE, maxWidth = 365, columns = 1, fitContent = true))
 
     private fun earlyRequirements(offer: RankPurchaseView): List<PaperDialogBody> {
         val heading = offer.earlyHeading() ?: return emptyList()
@@ -229,7 +226,7 @@ class RankDialogController(
         val content = buildList {
             val group = groups.getOrNull(selected)
             if (group != null) {
-                add(DialogTextLayout.modelBody(tr(group.first, player), width = 468))
+                add(RankEmblems.heading(rank.id, tr(group.first, player), width = 468))
                 val rows = mutableListOf<Pair<Component, Component>>()
                 fun flush() {
                     if (rows.isNotEmpty()) {
@@ -568,7 +565,8 @@ class RankDialogController(
             val blocked = offer.blocked
             val bodies = buildList {
                 if (target != null) {
-                    val rows = listOf(offer.label("next") to offer.rankName) + offer.funds()
+                    add(RankEmblems.heading(target.id, offer.rankName.colorIfAbsent(TextColor.color(0xf4d87a))))
+                    val rows = offer.funds()
                     add(factTable(if (blocked == "incomplete") rows + offer.fullTime() else rows))
                 }
                 if (blocked == "incomplete") addAll(earlyRequirements(offer))
@@ -788,15 +786,16 @@ class RankDialogController(
     private fun body(key: String, player: Player, values: Map<String, Component> = emptyMap()): PaperDialogBody =
         PaperDialogBody(tr(key, player, values), 468)
 
-    /** Confirm style 21 from dialogue-ui/library.json; native action and hitbox stay intact. */
-    private fun promotionButton(button: PaperDialogButton): PaperDialogButton = button.copy(
-        label = DialogDecoration(Key.key("arc:dialog_ui"), 0xF9F00, 0xF9F10).buttonLabel(
-            button.label, button.width,
-            DialogDecoration.ButtonFrame(DialogDecoration.Glyph(0xF9000, 16),
-                DialogDecoration.Glyph(0xF9001, 17), DialogDecoration.Glyph(0xF9003, 15)),
-            DialogDecoration.Glyph(0xF9060, 11),
-        ),
-    )
+    /** Library frame 12 opens the offer. Only the actual confirmation gets the green check (21). */
+    private fun promotionButton(button: PaperDialogButton, confirm: Boolean = true): PaperDialogButton {
+        val base = if (confirm) 0xF9000 else 0xF9088
+        val frame = DialogDecoration.ButtonFrame(
+            DialogDecoration.Glyph(base, 16), DialogDecoration.Glyph(base + 1, 17), DialogDecoration.Glyph(base + 3, 15),
+        )
+        return button.copy(label = DialogDecoration.library().buttonLabel(
+            button.label, button.width, frame, if (confirm) DialogDecoration.Glyph(0xF9060, 11) else null,
+        ))
+    }
 
     private fun back(id: String, player: Player, action: () -> Unit): PaperDialogButton =
         button("back_$id", "dialogs.common.back", player, onClick = action)

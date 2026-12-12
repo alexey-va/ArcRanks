@@ -18,8 +18,8 @@ rank-trials:
   enchant_count: 'Зачарования'
   dungeon_count: 'Подземелья'
   fish_count: 'Пойманная рыба'
-  quest_count: 'Личные квесты'
-  weekly_quest_count: 'Недельные квесты'
+  quest_count: 'Личные задания'
+  weekly_quest_count: 'Недельные задания'
 features:
   contracts: 'Контракты'
   perks: 'Перки рангов'

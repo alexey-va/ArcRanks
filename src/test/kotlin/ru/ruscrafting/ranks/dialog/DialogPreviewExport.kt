@@ -14,7 +14,9 @@ internal fun exportDialogPreview(screen: PaperDialogScreen, sample: String? = nu
     if (screen.id !in setOf("ranks.journal", "ranks.benefits.detail", "ranks.perks.category", "ranks.root", "ranks.daily", "ranks.daily.detail", "ranks.quest-display", "ranks.clan", "ranks.clan.detail", "ranks.purchase", "ranks.perks", "ranks.weekly-kit")) return
     if (screen.id == "ranks.daily" && screen.buttons.any { it.id.value == "previous" }) return
     val plain = PlainTextComponentSerializer.plainText()
-    if (screen.body.none { body -> plain.serialize(body.text).codePoints().anyMatch { it in 0xE540..0xE59E || it in 0xFA300..0xFAF1B || it in 0x100000..0x109FFF } }) return
+    if (screen.body.none { body -> plain.serialize(body.text).codePoints().anyMatch {
+        it in 0xE540..0xE59E || it in 0xFA300..0xFAF1B || it in 0x100000..0x109FFF || it in 0x10B000..0x10B008
+    } }) return
     val mm = LegacyComponentSerializer.builder().character('&').hexColors().build()
     val content = mutableMapOf("title" to mm.serialize(screen.title))
     val body = screen.body.mapIndexed { index, item ->

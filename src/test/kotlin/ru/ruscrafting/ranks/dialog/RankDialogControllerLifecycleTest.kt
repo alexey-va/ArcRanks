@@ -85,6 +85,8 @@ class RankDialogControllerLifecycleTest : FunSpec({
                     val root = capture.screens.last()
                     val text = root.words()
                     root.id shouldBe "ranks.root"
+                    root.emblems() shouldBe listOf(if (state == "top") 0x10B008 else 0x10B006)
+                    text.contains(plainText(locale.render(catalog.require(rankId).displayNameKey))) shouldBe true
                     root.buttons.map { it.id.value }.containsAll(listOf("benefits", "perks", "daily_quests")) shouldBe true
                     root.buttons.any { it.id.value == "paths" } shouldBe false
                     val ready = state in setOf("full", "early", "authorized")
@@ -99,12 +101,12 @@ class RankDialogControllerLifecycleTest : FunSpec({
                         text.contains("0.25💰") shouldBe true
                     }
                     if (state == "partial") {
-                        val lines = plainText(root.body[1].text).lines()
+                        val lines = plainText(root.body.single { plainText(it.text).contains("49 / 50") }.text).lines()
                         lines[1] shouldBe ""
                         lines.size shouldBe target.earlyGoals.size + 4 // heading, blank line and two borders
                         val counterRow = lines.single { it.contains("49 / 50") }
                         val width = requireNotNull(DialogTextLayout.naturalWidth(Component.text(counterRow)))
-                        (width < 200 && width < root.body.first().width) shouldBe true
+                        (width < 200 && width < root.body[1].width) shouldBe true
                     }
                     if (state == "full") {
                         text.contains("274") shouldBe true
@@ -116,6 +118,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
                     paper.performTicks(2)
                     val confirm = capture.screens.last()
                     confirm.id shouldBe "ranks.purchase"
+                    confirm.emblems() shouldBe if (state == "top") emptyList() else listOf(0x10B007)
                     confirm.buttons.any { it.id.value == "confirm" } shouldBe ready
                     if (state == "full") {
                         confirm.words().contains(plainText(locale.render(target.displayNameKey))) shouldBe true
@@ -130,6 +133,43 @@ class RankDialogControllerLifecycleTest : FunSpec({
                     verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
                 }
             }
+        }
+    }
+
+    test("every rank has its own centred emblem and a readable name, including the final rank") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("RankEmblems")
+            val player = paper.addPlayer("RankEmblems")
+            player.addAttachment(plugin, "arcranks.rankup", true)
+            val players = mockk<RankPlayerService>()
+            val catalog = rankCatalog()
+            val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })
+            val capture = RankPresenterCapture()
+            val harness = controller(plugin, players, capture, actualLocale = locale, balance = 201.0)
+            val ids = listOf("settler", "peasant", "citizen", "artisan", "knight", "baron", "count", "prince", "caesar")
+            ids.forEachIndexed { index, key ->
+                val rank = catalog.require(RankId(key))
+                val progress = ProgressSnapshot(mapOf(ProgressMetric.ACTIVE_MINUTES to 1369L))
+                val current = snapshot().copy(
+                    rankState = RankState.Exact(rank.id),
+                    evaluation = RankEvaluator(catalog).evaluate(rank.id, progress),
+                )
+                every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(current)
+                harness.controller.beginFlowAndOpen(player)
+                paper.performTicks(2)
+                val root = capture.screens.last()
+                root.emblems() shouldBe listOf(0x10B000 + index)
+                val header = root.body.first().text
+                val art = header.children().first()
+                art.font() shouldBe Key.key("arc:rank_emblems")
+                art.shadowColor() shouldBe net.kyori.adventure.text.format.ShadowColor.none()
+                plainText(header).lines().indexOfFirst { it.contains(plainText(locale.render(rank.displayNameKey))) } shouldBe 7
+                exportDialogPreview(root, "overview-$key")
+            }
+            val fallback = RankEmblems.heading(RankId("custom"), Component.text("Custom"))
+            plainText(fallback.text).lines().size shouldBe 1
+            plainText(fallback.text).contains("Custom") shouldBe true
+            verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
         }
     }
 
@@ -223,7 +263,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
             harness.controller.beginFlowAndOpen(player)
             paper.performTicks(2)
             click(harness, player, "benefits")
-            catalog.ranks.forEach { rank ->
+            catalog.ranks.forEachIndexed { index, rank ->
                 click(harness, player, "rank_${rank.id.value}")
                 val ids = capture.screens.last().buttons.map { it.id.value }
                 val sections = mutableListOf(capture.screens.last())
@@ -232,6 +272,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
                 output.contains("Ваш ранг") shouldBe false
                 output.contains("Состояние") shouldBe false
                 sections.forEach { section ->
+                    section.emblems() shouldBe listOf(0x10B000 + index)
                     check(section.body.isNotEmpty() && section.body.all { body -> body.width == 468 }) {
                         "${section.id} body widths: ${section.body.map { it.width }}"
                     }
@@ -462,6 +503,10 @@ class RankDialogControllerLifecycleTest : FunSpec({
 
 
 })
+
+private fun PaperDialogScreen.emblems() = body.flatMap { item ->
+    plainText(item.text).codePoints().filter { it in 0x10B000..0x10B008 }.toArray().toList()
+}
 
 private class RankPresenterCapture {
     val screens = mutableListOf<PaperDialogScreen>()
