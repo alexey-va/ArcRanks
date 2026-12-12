@@ -35,16 +35,15 @@ internal object RankEmblems {
         "caesar" to symbol(0x10B008, 3),
     )
 
-    fun heading(id: RankId, caption: Component, width: Int = 244): PaperDialogBody {
+    fun heading(id: RankId, caption: Component, content: PaperDialogBody): PaperDialogBody {
         val title = DialogDecoration.library().headingBody(
-            caption, minOf(width, 244), DialogDecoration.HeadingStyle.DIAMOND,
+            caption, 244, DialogDecoration.HeadingStyle.DIAMOND,
         ).text
-        val icon = symbols[id.value] ?: return PaperDialogBody(title, width)
-        // A custom bitmap does not expand Minecraft's 9px line. Anchor the caption on the eighth
-        // line in the same widget so the icon keeps its space even when the dialog is scrolled.
-        return PaperDialogBody(
-            Component.empty().append(icon).append(Component.text("\n".repeat(7))).append(title),
-            width,
-        )
+        // Separate message widgets add 18 px (4 + 10 + 4). Split those two native lines
+        // around the caption, keeping the panel at the same height as before.
+        val block = Component.text()
+        symbols[id.value]?.let { block.append(it).append(Component.text("\n".repeat(8))) }
+        block.append(title).append(Component.text("\n\n")).append(content.text)
+        return PaperDialogBody(block.build(), maxOf(244, content.width))
     }
 }

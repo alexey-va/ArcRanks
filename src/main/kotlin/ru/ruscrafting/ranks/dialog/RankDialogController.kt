@@ -155,8 +155,8 @@ class RankDialogController(
             body = buildList {
                 feedback?.let { add(PaperDialogBody(it, 365)) }
                 add(RankEmblems.heading(evaluation.currentRank.id,
-                    tr(evaluation.currentRank.displayNameKey, player).colorIfAbsent(TextColor.color(0xf4d87a))))
-                add(factTable(rows))
+                    tr(evaluation.currentRank.displayNameKey, player).colorIfAbsent(TextColor.color(0xf4d87a)),
+                    factTable(rows)))
                 addAll(earlyRequirements(offer))
                 if (offer.blocked != "incomplete" && offer.blocked != "insufficient") {
                     add(PaperDialogBody(offer.label(offer.blocked ?: if (offer.authorized) "finish-note" else "ready"), 365))
@@ -223,10 +223,9 @@ class RankDialogController(
             groups.last().second += key
         }
         val selected = page.coerceIn(0, (groups.size - 1).coerceAtLeast(0))
-        val content = buildList {
+        val content = buildList<PaperDialogBody> {
             val group = groups.getOrNull(selected)
             if (group != null) {
-                add(RankEmblems.heading(rank.id, tr(group.first, player), width = 468))
                 val rows = mutableListOf<Pair<Component, Component>>()
                 fun flush() {
                     if (rows.isNotEmpty()) {
@@ -243,6 +242,7 @@ class RankDialogController(
                     }
                 }
                 flush()
+                this[0] = RankEmblems.heading(rank.id, tr(group.first, player), first())
             }
         }
         present(
@@ -565,9 +565,9 @@ class RankDialogController(
             val blocked = offer.blocked
             val bodies = buildList {
                 if (target != null) {
-                    add(RankEmblems.heading(target.id, offer.rankName.colorIfAbsent(TextColor.color(0xf4d87a))))
                     val rows = offer.funds()
-                    add(factTable(if (blocked == "incomplete") rows + offer.fullTime() else rows))
+                    val panel = factTable(if (blocked == "incomplete") rows + offer.fullTime() else rows)
+                    add(RankEmblems.heading(target.id, offer.rankName.colorIfAbsent(TextColor.color(0xf4d87a)), panel))
                 }
                 if (blocked == "incomplete") addAll(earlyRequirements(offer))
                 add(PaperDialogBody(offer.label(blocked ?: if (offer.authorized) "finish-note" else "confirm-note"), 365))

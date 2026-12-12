@@ -15,6 +15,7 @@ import io.papermc.paper.connection.PlayerGameConnection
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.menu.DialogTextLayout
+import ru.arc.paper.menu.PaperDialogBody
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
@@ -106,7 +107,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
                         lines.size shouldBe target.earlyGoals.size + 4 // heading, blank line and two borders
                         val counterRow = lines.single { it.contains("49 / 50") }
                         val width = requireNotNull(DialogTextLayout.naturalWidth(Component.text(counterRow)))
-                        (width < 200 && width < root.body[1].width) shouldBe true
+                        (width < 200 && width < root.body.first().width) shouldBe true
                     }
                     if (state == "full") {
                         text.contains("274") shouldBe true
@@ -163,12 +164,17 @@ class RankDialogControllerLifecycleTest : FunSpec({
                 val art = header.children().first()
                 art.font() shouldBe Key.key("arc:rank_emblems")
                 art.shadowColor() shouldBe net.kyori.adventure.text.format.ShadowColor.none()
-                plainText(header).lines().indexOfFirst { it.contains(plainText(locale.render(rank.displayNameKey))) } shouldBe 7
+                val lines = plainText(header).lines()
+                lines.indexOfFirst { it.contains(plainText(locale.render(rank.displayNameKey))) } shouldBe 8
+                lines[9] shouldBe ""
+                // The first row of the panel must stay in this message to avoid a second widget gap.
+                lines[10].isNotEmpty() shouldBe true
                 exportDialogPreview(root, "overview-$key")
             }
-            val fallback = RankEmblems.heading(RankId("custom"), Component.text("Custom"))
-            plainText(fallback.text).lines().size shouldBe 1
-            plainText(fallback.text).contains("Custom") shouldBe true
+            val fallback = RankEmblems.heading(RankId("custom"), Component.text("Custom"), PaperDialogBody(Component.text("Next")))
+            val fallbackLines = plainText(fallback.text).lines()
+            fallbackLines.first().contains("Custom") shouldBe true
+            fallbackLines.drop(1) shouldBe listOf("", "Next")
             verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
         }
     }
