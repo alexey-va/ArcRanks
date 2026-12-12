@@ -100,8 +100,8 @@ ranks:
       quest_count: 50
       dungeon_count: 10
       fish_count: 300
-    benefits: [ranks.prince.benefits.1, ranks.prince.benefits.2, ranks.prince.benefits.16, ranks.prince.benefits.3, ranks.prince.benefits.4, ranks.prince.benefits.5, ranks.prince.benefits.6, ranks.prince.benefits.7, ranks.prince.benefits.8, ranks.prince.benefits.9, ranks.prince.benefits.10, ranks.prince.benefits.11, ranks.prince.benefits.12, ranks.prince.benefits.13, ranks.prince.benefits.14]
-    benefit-sections: {1: gui.rank.sections.limits, 8: gui.rank.sections.features, 13: gui.rank.sections.commands-and-rewards}
+    benefits: [ranks.prince.benefits.1, ranks.prince.benefits.2, ranks.prince.benefits.16, ranks.prince.benefits.3, ranks.prince.benefits.4, ranks.prince.benefits.5, ranks.prince.benefits.6, ranks.prince.benefits.17, ranks.prince.benefits.7, ranks.prince.benefits.8, ranks.prince.benefits.9, ranks.prince.benefits.10, ranks.prince.benefits.11, ranks.prince.benefits.12, ranks.prince.benefits.13, ranks.prince.benefits.14]
+    benefit-sections: {1: gui.rank.sections.limits, 8: gui.rank.sections.features, 14: gui.rank.sections.commands-and-rewards}
   caesar:
     order: 9
     group: rank_caesar
@@ -113,5 +113,5 @@ ranks:
       quest_count: 100
       weekly_quest_count: 8
       dungeon_count: 20
-    benefits: [ranks.caesar.benefits.1, ranks.caesar.benefits.2, ranks.caesar.benefits.16, ranks.caesar.benefits.3, ranks.caesar.benefits.4, ranks.caesar.benefits.5, ranks.caesar.benefits.6, ranks.caesar.benefits.7, ranks.caesar.benefits.8, ranks.caesar.benefits.9, ranks.caesar.benefits.10, ranks.caesar.benefits.11, ranks.caesar.benefits.12, ranks.caesar.benefits.13, ranks.caesar.benefits.14]
-    benefit-sections: {1: gui.rank.sections.limits, 8: gui.rank.sections.features, 13: gui.rank.sections.commands-and-rewards}
+    benefits: [ranks.caesar.benefits.1, ranks.caesar.benefits.2, ranks.caesar.benefits.16, ranks.caesar.benefits.3, ranks.caesar.benefits.4, ranks.caesar.benefits.5, ranks.caesar.benefits.6, ranks.caesar.benefits.17, ranks.caesar.benefits.7, ranks.caesar.benefits.8, ranks.caesar.benefits.9, ranks.caesar.benefits.10, ranks.caesar.benefits.11, ranks.caesar.benefits.12, ranks.caesar.benefits.13, ranks.caesar.benefits.14]
+    benefit-sections: {1: gui.rank.sections.limits, 8: gui.rank.sections.features, 14: gui.rank.sections.commands-and-rewards}
