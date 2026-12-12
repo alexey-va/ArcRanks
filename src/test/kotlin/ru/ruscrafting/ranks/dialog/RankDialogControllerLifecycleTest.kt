@@ -206,6 +206,10 @@ class RankDialogControllerLifecycleTest : FunSpec({
                 val menu = capture.screens.last()
                 menu.id shouldBe "ranks.benefits"
                 menu.columns shouldBe 3
+                menu.body.single().width shouldBe 460
+                menu.buttons.chunked(menu.columns).forEach { row ->
+                    (row.sumOf { it.width } + (row.size - 1) * 2 + 20 <= 480) shouldBe true
+                }
                 menu.buttons.map { it.id.value } shouldBe ids.map { "rank_$it" }
                 menu.buttons.forEachIndexed { index, button ->
                     val state = when {
@@ -226,7 +230,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
                     icon.decoration(TextDecoration.ITALIC) shouldBe TextDecoration.State.FALSE
                     icon.decoration(TextDecoration.BOLD) shouldBe TextDecoration.State.FALSE
                     button.label.font() shouldBe null
-                    button.width shouldBe 156
+                    button.width shouldBe 152
                     plainText(button.label) shouldBe "$glyph $status $name ›"
                     button.tooltip shouldBe locale.render("dialogs.benefits.open-tooltip")
                 }

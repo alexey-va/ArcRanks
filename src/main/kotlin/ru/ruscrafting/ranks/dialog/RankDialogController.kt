@@ -189,7 +189,8 @@ class RankDialogController(
             PaperDialogScreen(
                 id = "ranks.benefits",
                 title = tr("dialogs.benefits.title", player),
-                body = listOf(body("dialogs.benefits.intro", player)),
+                // At 1920×1080 with GUI scale 4, the 480px viewport leaves 460px after margins.
+                body = listOf(PaperDialogBody(tr("dialogs.benefits.intro", player), 460)),
                 buttons = ranks.map { rank ->
                     val stateKey = when {
                         rank.order < currentOrder -> "dialogs.benefits.completed"
@@ -208,7 +209,7 @@ class RankDialogController(
                         label = RankEmblems.buttonLabel(rank.id, caption),
                         tooltip = tr("dialogs.benefits.open-tooltip", player),
                     ) { showBenefits(player, snapshot, rank) }.let {
-                        if (threeColumns) it.copy(width = 156) else it
+                        if (threeColumns) it.copy(width = 152) else it
                     }
                 },
                 exitButton = back("root", player) { open(player) },
