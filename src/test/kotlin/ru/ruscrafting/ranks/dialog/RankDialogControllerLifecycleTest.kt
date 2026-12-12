@@ -10,6 +10,9 @@ import io.mockk.just
 import io.mockk.Runs
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.key.Key
+import net.kyori.adventure.text.format.NamedTextColor
+import net.kyori.adventure.text.format.ShadowColor
+import net.kyori.adventure.text.format.TextDecoration
 import org.bukkit.entity.Player
 import io.papermc.paper.connection.PlayerGameConnection
 import ru.arc.core.BukkitTaskScheduler
@@ -176,6 +179,100 @@ class RankDialogControllerLifecycleTest : FunSpec({
             fallbackLines.first().contains("Custom") shouldBe true
             fallbackLines.drop(1) shouldBe listOf("", "Next")
             verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
+        }
+    }
+
+    test("rank catalog labels keep their states and open the correct details with small emblems") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("RankButtonEmblems")
+            val player = paper.addPlayer("RankButtonEmblems")
+            val catalog = rankCatalog()
+            val ids = listOf("settler", "peasant", "citizen", "artisan", "knight", "baron", "count", "prince", "caesar")
+            val players = mockk<RankPlayerService>()
+            val snapshot = snapshot()
+            for ((currentIndex, language) in listOf(0 to "ru", 3 to "ru", 8 to "ru", 3 to "en")) {
+                val current = RankId(ids[currentIndex])
+                every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(snapshot.copy(
+                    rankState = RankState.Exact(current),
+                    evaluation = RankEvaluator(catalog).evaluate(current, snapshot.profile.progress),
+                ))
+                val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { language }, { false })
+                val capture = RankPresenterCapture()
+                val harness = controller(plugin, players, capture, actualLocale = locale)
+                harness.controller.beginFlowAndOpen(player)
+                paper.performTicks(2)
+                click(harness, player, "benefits")
+
+                val menu = capture.screens.last()
+                menu.id shouldBe "ranks.benefits"
+                menu.columns shouldBe 3
+                menu.buttons.map { it.id.value } shouldBe ids.map { "rank_$it" }
+                menu.buttons.forEachIndexed { index, button ->
+                    val state = when {
+                        index < currentIndex -> "completed"
+                        index == currentIndex -> "current"
+                        index == currentIndex + 1 -> "next"
+                        else -> "locked"
+                    }
+                    val status = plainText(locale.render("dialogs.benefits.$state"))
+                    val name = plainText(locale.render(catalog.ranks[index].displayNameKey))
+                    val codePoint = 0x10B010 + index
+                    val glyph = String(Character.toChars(codePoint))
+                    val icon = button.label.children().first()
+                    plainText(icon) shouldBe glyph
+                    icon.font() shouldBe Key.key("arc:rank_buttons")
+                    icon.color() shouldBe NamedTextColor.WHITE
+                    icon.shadowColor() shouldBe ShadowColor.none()
+                    icon.decoration(TextDecoration.ITALIC) shouldBe TextDecoration.State.FALSE
+                    icon.decoration(TextDecoration.BOLD) shouldBe TextDecoration.State.FALSE
+                    button.label.font() shouldBe null
+                    button.width shouldBe 156
+                    plainText(button.label) shouldBe "$glyph $status $name ›"
+                    button.tooltip shouldBe locale.render("dialogs.benefits.open-tooltip")
+                }
+                exportDialogPreview(menu, "catalog-${current.value}-$language")
+
+                click(harness, player, "rank_knight")
+                val details = capture.screens.last()
+                details.id shouldBe "ranks.benefits.detail"
+                plainText(details.title) shouldBe plainText(locale.render(catalog.ranks[4].displayNameKey))
+                details.emblems() shouldBe listOf(0x10B004)
+                click(harness, player, "back_benefits")
+                paper.performTicks(2)
+                capture.screens.last().id shouldBe menu.id
+                capture.screens.last().buttons.map { it.label } shouldBe menu.buttons.map { it.label }
+                verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
+            }
+        }
+    }
+
+    test("a shorter catalog keeps its button layout and a custom rank has a plain label") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("CustomRankButtons")
+            val player = paper.addPlayer("CustomRankButtons")
+            val custom = rankCatalog().ranks.first().copy(id = RankId("custom"))
+            val catalog = RankCatalog(listOf(custom))
+            val players = mockk<RankPlayerService>()
+            val snapshot = snapshot()
+            every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(snapshot.copy(
+                rankState = RankState.Exact(custom.id),
+                evaluation = RankEvaluator(catalog).evaluate(custom.id, snapshot.profile.progress),
+            ))
+            val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })
+            val capture = RankPresenterCapture()
+            val harness = controller(plugin, players, capture, actualLocale = locale, catalog = catalog)
+            harness.controller.beginFlowAndOpen(player)
+            paper.performTicks(2)
+            click(harness, player, "benefits")
+
+            val menu = capture.screens.last()
+            menu.columns shouldBe 2
+            val button = menu.buttons.single()
+            button.id.value shouldBe "rank_custom"
+            button.width shouldBe 230
+            val state = plainText(locale.render("dialogs.benefits.current"))
+            val name = plainText(locale.render(custom.displayNameKey))
+            plainText(button.label) shouldBe "$state $name ›"
         }
     }
 
@@ -534,6 +631,7 @@ private fun controller(plugin: org.bukkit.plugin.Plugin, players: RankPlayerServ
     balance: Double? = 1_000_000.0,
     status: PromotionPaymentStatus = PromotionPaymentStatus.DUE,
     promotions: PromotionService = mockk(),
+    catalog: RankCatalog = rankCatalog(),
 ): ControllerHarness {
     val runtimeCtor = PaperDialogRuntime::class.java.declaredConstructors.first { it.parameterCount == 2 }.apply { isAccessible = true }
     val presenter: (Player, PaperDialogScreen, Any) -> Unit = { _, screen, registration -> capture.present(screen, registration) }
@@ -543,7 +641,6 @@ private fun controller(plugin: org.bukkit.plugin.Plugin, players: RankPlayerServ
     every { settings.features.weeklyKits } returns true // A stale flag must never restore the retired button.
     every { settings.promotionMode } returns ru.ruscrafting.ranks.config.PromotionMode.ACTIVE
     val locale = actualLocale ?: RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })
-    val catalog = rankCatalog()
     every { promotions.balance(any()) } returns CompletableFuture.completedFuture(balance)
     every { promotions.paymentStatus(any(), any()) } returns CompletableFuture.completedFuture(status)
     val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))

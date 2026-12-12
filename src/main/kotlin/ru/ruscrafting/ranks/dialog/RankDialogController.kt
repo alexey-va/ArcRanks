@@ -182,32 +182,37 @@ class RankDialogController(
 
     private fun showBenefitCatalog(player: Player, snapshot: RankPlayerSnapshot) {
         val currentOrder = snapshot.evaluation?.currentRank?.order ?: 0
+        val ranks = catalog().ranks
+        val threeColumns = ranks.size == 9
         present(
             player,
             PaperDialogScreen(
                 id = "ranks.benefits",
                 title = tr("dialogs.benefits.title", player),
                 body = listOf(body("dialogs.benefits.intro", player)),
-                buttons = catalog().ranks.map { rank ->
+                buttons = ranks.map { rank ->
                     val stateKey = when {
                         rank.order < currentOrder -> "dialogs.benefits.completed"
                         rank.order == currentOrder -> "dialogs.benefits.current"
                         rank.order == currentOrder + 1 -> "dialogs.benefits.next"
                         else -> "dialogs.benefits.locked"
                     }
+                    val caption = singleLineLabel(
+                        tr(stateKey, player),
+                        tr(rank.displayNameKey, player)
+                            .append(Component.space())
+                            .append(navigationMarker()),
+                    )
                     button(
                         "rank_${rank.id.value}",
-                        label = singleLineLabel(
-                            tr(stateKey, player),
-                            tr(rank.displayNameKey, player)
-                                .append(Component.space())
-                                .append(navigationMarker()),
-                        ),
+                        label = RankEmblems.buttonLabel(rank.id, caption),
                         tooltip = tr("dialogs.benefits.open-tooltip", player),
-                    ) { showBenefits(player, snapshot, rank) }
+                    ) { showBenefits(player, snapshot, rank) }.let {
+                        if (threeColumns) it.copy(width = 156) else it
+                    }
                 },
                 exitButton = back("root", player) { open(player) },
-                columns = 2,
+                columns = if (threeColumns) 3 else 2,
             ),
         )
     }

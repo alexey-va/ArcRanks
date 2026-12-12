@@ -306,7 +306,7 @@ dialogs:
       <#e8dfd2>Откройте любой ранг: внутри перечислены точные лимиты, функции, команды и награды.</color>
     completed: '<#9bd48d>Получено:</color>'
     current: '<#f4bd6a>Ваш ранг:</color>'
-    next: '<#d7b486>Следующий:</color>'
+    next: '<#d7b486>Далее:</color>'
     locked: '<#e8dfd2>Позже:</color>'
     open-tooltip: '<#e8dfd2>Показать полный список возможностей этого ранга.</color>'
     state-completed: '<#9bd48d>уже получен</color>'
