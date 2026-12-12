@@ -11,6 +11,7 @@ import ru.ruscrafting.ranks.promotion.PromotionService
 import ru.ruscrafting.ranks.service.RankPlayerService
 import ru.ruscrafting.ranks.service.RankPlayerSnapshot
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -66,7 +67,7 @@ internal class RankPurchaseView(
             return@buildList
         }
         add(label("price") to price)
-        add(label("balance") to (balance?.let(::money) ?: label("unknown")))
+        add(label("balance") to (balance?.let(::displayBalance) ?: label("unknown")))
         if (shortfall != null && shortfall.signum() > 0) add(label("shortfall") to money(shortfall))
     }
 
@@ -93,8 +94,17 @@ internal class RankPurchaseView(
     private fun progress(current: Component, required: Component, complete: Boolean): Component =
         label(if (complete) "complete" else "progress", mapOf("current" to current, "required" to required))
 
-    private fun money(amount: BigDecimal): Component {
-        val format = DecimalFormat("#,##0.################", DecimalFormatSymbols(Locale.ROOT).apply { groupingSeparator = ' ' })
-        return label("money", mapOf("amount" to locale.text(format.format(amount))))
+    private fun displayBalance(amount: BigDecimal): Component = when {
+        amount >= 1_000_000.toBigDecimal() -> money("${amount.movePointLeft(6).toBigInteger()}M")
+        amount.signum() > 0 && amount < BigDecimal("0.01") -> money("<0.01")
+        else -> money(amount.setScale(2, RoundingMode.DOWN))
     }
+
+    private fun money(amount: BigDecimal): Component {
+        val format = DecimalFormat("#,##0", DecimalFormatSymbols(Locale.ROOT).apply { groupingSeparator = ' ' })
+        format.maximumFractionDigits = amount.scale().coerceAtLeast(0)
+        return money(format.format(amount))
+    }
+
+    private fun money(amount: String): Component = label("money", mapOf("amount" to locale.text(amount)))
 }

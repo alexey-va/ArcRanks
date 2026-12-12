@@ -155,11 +155,11 @@ class RankDialogController(
             id = "ranks.root",
             title = offer.label("title"),
             body = buildList {
-                feedback?.let { add(DialogTextLayout.modelBody(it, width = 365)) }
+                feedback?.let { add(PaperDialogBody(it, 365)) }
                 add(factTable(rows))
                 addAll(earlyRequirements(offer))
                 if (offer.blocked != "incomplete" && offer.blocked != "insufficient") {
-                    add(DialogTextLayout.modelBody(offer.label(offer.blocked ?: if (offer.authorized) "finish-note" else "ready"), width = 365))
+                    add(PaperDialogBody(offer.label(offer.blocked ?: if (offer.authorized) "finish-note" else "ready"), 365))
                 }
             },
             buttons = buttons,
@@ -167,16 +167,20 @@ class RankDialogController(
         ))
     }
 
-    private fun factTable(rows: List<Pair<Component, Component>>): PaperDialogBody =
-        DialogTables.filledBody(rows.map { (label, value) -> listOf(label, value) },
-            headers = null, width = 365, columnWeights = listOf(1, 1))
+    private fun factTable(rows: List<Pair<Component, Component>>): PaperDialogBody {
+        val cells = rows.map { (label, value) -> listOf(label, value) }
+        val weights = (0..1).map { column ->
+            cells.maxOf { DialogTextLayout.naturalWidth(it[column]) ?: 365 }.coerceAtLeast(1)
+        }
+        // filledBody reserves 10 px for the widget, three 16 px insets and 1 px per column.
+        val width = minOf(365, weights.sum() + 10 + 3 * 16 + 2)
+        return DialogTables.filledBody(cells, headers = null, width = width, columnWeights = weights)
+    }
 
     private fun earlyRequirements(offer: RankPurchaseView): List<PaperDialogBody> {
         val heading = offer.earlyHeading() ?: return emptyList()
-        return listOf(PaperDialogBody(joined(
-            DialogTextLayout.modelBody(heading, width = 365).text,
-            factTable(offer.earlyGoals()).text,
-        ), 365))
+        val goals = factTable(offer.earlyGoals())
+        return listOf(PaperDialogBody(joined(heading, Component.empty(), goals.text), 365))
     }
 
     private fun showBenefitCatalog(player: Player, snapshot: RankPlayerSnapshot) {
@@ -568,7 +572,7 @@ class RankDialogController(
                     add(factTable(if (blocked == "incomplete") rows + offer.fullTime() else rows))
                 }
                 if (blocked == "incomplete") addAll(earlyRequirements(offer))
-                add(DialogTextLayout.modelBody(offer.label(blocked ?: if (offer.authorized) "finish-note" else "confirm-note"), width = 365))
+                add(PaperDialogBody(offer.label(blocked ?: if (offer.authorized) "finish-note" else "confirm-note"), 365))
             }
             present(player, PaperDialogScreen(
                 id = "ranks.purchase",

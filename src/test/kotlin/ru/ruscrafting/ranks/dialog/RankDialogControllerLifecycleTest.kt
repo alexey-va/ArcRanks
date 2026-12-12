@@ -14,6 +14,7 @@ import org.bukkit.entity.Player
 import io.papermc.paper.connection.PlayerGameConnection
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
+import ru.arc.paper.menu.DialogTextLayout
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
@@ -97,6 +98,14 @@ class RankDialogControllerLifecycleTest : FunSpec({
                         text.contains("74 999.75💰") shouldBe true
                         text.contains("0.25💰") shouldBe true
                     }
+                    if (state == "partial") {
+                        val lines = plainText(root.body[1].text).lines()
+                        lines[1] shouldBe ""
+                        lines.size shouldBe target.earlyGoals.size + 4 // heading, blank line and two borders
+                        val counterRow = lines.single { it.contains("49 / 50") }
+                        val width = requireNotNull(DialogTextLayout.naturalWidth(Component.text(counterRow)))
+                        (width < 200 && width < root.body.first().width) shouldBe true
+                    }
                     if (state == "full") {
                         text.contains("274") shouldBe true
                         text.contains("260") shouldBe true
@@ -121,6 +130,43 @@ class RankDialogControllerLifecycleTest : FunSpec({
                     verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
                 }
             }
+        }
+    }
+
+    test("rank balance is compact without rounding up to the exact purchase price") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("RankBalance")
+            val player = paper.addPlayer("RankBalance")
+            player.addAttachment(plugin, "arcranks.rankup", true)
+            val id = RankId("citizen")
+            val progress = ProgressSnapshot(mapOf(ProgressMetric.ACTIVE_MINUTES to 144 * 60L + 58))
+            val citizen = snapshot().copy(
+                rankState = RankState.Exact(id),
+                evaluation = RankEvaluator(rankCatalog()).evaluate(id, progress),
+                profile = PlayerProgressProfile(progress, SpecializationPath.FARMING),
+            )
+            val players = mockk<RankPlayerService>()
+            every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(citizen)
+            val capture = RankPresenterCapture()
+            val harness = controller(plugin, players, capture)
+            fun overview(balance: Double): PaperDialogScreen {
+                every { harness.promotions.balance(player.uniqueId) } returns CompletableFuture.completedFuture(balance)
+                harness.controller.beginFlowAndOpen(player)
+                paper.performTicks(2)
+                return capture.screens.last()
+            }
+            val rich = overview(70_815_703.3691198)
+            exportDialogPreview(rich, "rank-citizen-ru")
+            rich.words().contains("5 000💰") shouldBe true
+            rich.words().contains("70M💰") shouldBe true
+            overview(1_000_000.0).words().contains("1M💰") shouldBe true
+            overview(999_999.999).words().contains("999 999.99💰") shouldBe true
+            overview(0.001).words().contains("<0.01💰") shouldBe true
+            val almost = overview(4_999.9999)
+            almost.words().contains("4 999.99💰") shouldBe true
+            almost.words().contains("0.0001💰") shouldBe true
+            almost.buttons.any { it.id.value == "promote" } shouldBe false
+            overview(5_000.0).buttons.any { it.id.value == "promote" } shouldBe true
         }
     }
 
