@@ -1058,7 +1058,7 @@ gui:
       lore: ['<italic:false><#8c8c8c>Gameplay systems remain available</color>']
 celebration:
   preview-value: 'Preview'
-  broadcast: '<player> reached the permanent rank “<rank>”!'
+  broadcast: '<newline>󰼅󰼄󰼃󰼂󰼁<click:run_command:"/rank"><hover:show_text:"View rank requirements."><#FFD36A>Congratulations, </color><#FFF0BB><player></color><#FFD36A>!</color></hover></click><newline>󰼅󰼄󰼃󰼂󰼁<click:run_command:"/rank"><hover:show_text:"View rank requirements."><#F5E9D1>New rank — </color><#69E6BE><rank></color></hover></click><newline><white></white>󰼂󰼁<click:run_command:"/rank"><hover:show_text:"View rank requirements."><#C6BDAF>Rank requirements — </color><#97E8D0>/rank</color></hover></click><newline>'
   quest:
     title: '<#55d98b><bold>Quest complete!</bold></color>'
     advanced-title: '<#55c7ff><bold>Advanced quest complete!</bold></color>'

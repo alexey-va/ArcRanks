@@ -1061,7 +1061,7 @@ gui:
       lore: ['<italic:false><#8c8c8c>Игровые механики продолжают работать</color>']
 celebration:
   preview-value: 'Проверка'
-  broadcast: '<player> достиг постоянного ранга «<rank>»!'
+  broadcast: '<newline>󰼅󰼄󰼃󰼂󰼁<click:run_command:"/rank"><hover:show_text:"Посмотреть условия повышения."><#FFD36A>Поздравляем, </color><#FFF0BB><player></color><#FFD36A>!</color></hover></click><newline>󰼅󰼄󰼃󰼂󰼁<click:run_command:"/rank"><hover:show_text:"Посмотреть условия повышения."><#F5E9D1>Новый ранг — </color><#69E6BE><rank></color></hover></click><newline><white></white>󰼂󰼁<click:run_command:"/rank"><hover:show_text:"Посмотреть условия повышения."><#C6BDAF>Условия повышения — </color><#97E8D0>/rank</color></hover></click><newline>'
   quest:
     title: '<#55d98b><bold>Задание выполнено!</bold></color>'
     advanced-title: '<#55c7ff><bold>Сложное задание выполнено!</bold></color>'

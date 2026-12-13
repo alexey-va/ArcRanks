@@ -202,8 +202,9 @@ live-reloadable:
   `gui.items` must contain exactly the supported keys, so typos fail reload;
 - typed celebration scenes, event routes, personal title/toast/sound feedback,
   bounded nearby particles, moving display-entity topologies, fireworks, and
-  broadcast enablement (the sanitized console command itself remains fixed in
-  code); display origins follow the player by default and reconcile nearby
+  broadcast enablement. Public promotions use ARC's `AnnounceManager` to send
+  one clickable MiniMessage to Spawn and Survival, where `/rank` is available.
+  Display origins follow the player by default and reconcile nearby
   viewers as they move;
 - shutdown flush timeout and health-report period;
 - rank requirements, prices and benefits, existing perk tuning,

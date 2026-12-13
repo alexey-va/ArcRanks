@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ru.ruscrafting"
-version = "0.23.8"
+version = "0.23.9"
 description = "Cross-server rank progression for RusCrafting"
 
 val e2eArcJar = providers.gradleProperty("e2eArcJar")
@@ -39,6 +39,7 @@ repositories {
         content {
             includeGroup("ru.ruscrafting.arc")
             includeGroup("ru.ruscrafting.thirdparty")
+            includeModule("ru.ruscrafting", "ARC")
         }
     }
     maven("https://repo.papermc.io/repository/maven-public/")
@@ -64,6 +65,8 @@ java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 kotlin { jvmToolchain(25) }
 
 dependencies {
+    // The existing Paper dependency owns XMessage and AnnounceManager at runtime.
+    val arcProvider = "ru.ruscrafting:ARC:1.4.572"
     implementation(project(":arc-ranks-api"))
     implementation(kotlin("stdlib"))
     implementation("ru.ruscrafting.arc:arc-core:2.7.81")
@@ -91,6 +94,7 @@ dependencies {
     compileOnly("ru.ruscrafting.thirdparty:elitemobs-api:10.1.1")
     compileOnly("su.nightexpress.excellentcrates:ExcellentCrates:6.6.1")
     compileOnly("su.nightexpress.nightcore:main:2.16.4")
+    compileOnly(arcProvider) { isTransitive = false }
 
     testImplementation("io.kotest:kotest-runner-junit5:6.0.7")
     testImplementation("io.kotest:kotest-assertions-core:6.0.7")
@@ -109,6 +113,7 @@ dependencies {
     testImplementation("com.github.Zrips:CMILib:1.5.8.1")
     testImplementation("su.nightexpress.excellentcrates:ExcellentCrates:6.6.1")
     testImplementation("su.nightexpress.nightcore:main:2.16.4")
+    testImplementation(arcProvider) { isTransitive = false }
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     "integrationTestImplementation"(sourceSets.test.get().output)
     "integrationTestImplementation"("ru.ruscrafting.arc:arc-core-integration-testing:2.7.81")

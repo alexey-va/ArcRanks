@@ -2,7 +2,7 @@ package ru.ruscrafting.ranks.presentation
 
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.title.Title
 import net.Zrips.CMILib.Advancements.CMIAdvancement
 import org.bukkit.Color
@@ -27,6 +27,8 @@ import org.bukkit.plugin.Plugin
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.ScheduledTask
 import ru.arc.paper.display.PaperPacketDisplays
+import ru.arc.xserver.XMessage
+import ru.arc.xserver.announcements.AnnounceManager
 import ru.ruscrafting.ranks.config.ArcRanksConfigSnapshot
 import ru.ruscrafting.ranks.config.CelebrationColor
 import ru.ruscrafting.ranks.domain.RankId
@@ -366,9 +368,12 @@ class PromotionCelebration(
             audience,
             mapOf("player" to snapshot.locale.text(playerName), "rank" to rankName),
         )
-        val plain = PlainTextComponentSerializer.plainText().serialize(message).replace('\n', ' ').replace('\r', ' ')
-        val dispatched = server.dispatchCommand(server.consoleSender, "x -servers:all cmi broadcast &6✦ &e$plain")
-        if (!dispatched) server.broadcast(message)
+        try {
+            AnnounceManager.announce(promotionAnnouncement(message))
+        } catch (failure: Exception) {
+            plugin.logger.log(java.util.logging.Level.WARNING, "Could not publish rank announcement", failure)
+            server.broadcast(message)
+        }
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -425,3 +430,16 @@ class PromotionCelebration(
 }
 
 private fun CelebrationColor.bukkit(): Color = Color.fromRGB(red, green, blue)
+
+/** Match ARC's rank announcement destinations. Only these servers provide /rank. */
+internal fun promotionAnnouncement(message: Component): XMessage = XMessage(
+    type = XMessage.Type.CHAT,
+    serializedMessage = MiniMessage.miniMessage().serialize(message),
+    serializationType = XMessage.SerializationType.MINI_MESSAGE,
+    conditions = null,
+    toastData = null,
+    bossBarData = null,
+    announceData = XMessage.AnnounceData(weight = 1, personal = false, targetServers = setOf("spawn", "survival")),
+    actionBarData = null,
+    titleData = null,
+)

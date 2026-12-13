@@ -8,16 +8,47 @@ import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.event.ClickEvent
 import net.kyori.adventure.text.event.HoverEvent
 import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.entity.Player
 import ru.arc.config.ConfigManager
 import ru.arc.paper.menu.DialogTextLayout
+import ru.arc.xserver.XMessage
+import ru.ruscrafting.ranks.presentation.promotionAnnouncement
 import java.nio.file.Files
 
 class RankChatNoticeTest : FunSpec({
     val plain = PlainTextComponentSerializer.plainText()
     val player = mockk<Player>()
     afterTest { ConfigManager.clear() }
+
+    test("public promotion keeps one crown, three clickable rows and the localized rank through ARC") {
+        val root = Files.createTempDirectory("rank-announce")
+        try {
+            for ((language, name) in listOf("ru" to "Цезарь", "en" to "Caesar")) {
+                val locale = RankLocale(root, { language }, { false })
+                val rank = locale.render("ranks.caesar.name")
+                plain.serialize(rank) shouldBe name
+                val notice = promotionAnnouncement(locale.render("celebration.broadcast", values = mapOf(
+                    "player" to locale.text("foll"), "rank" to rank,
+                )))
+                notice.type shouldBe XMessage.Type.CHAT
+                notice.serializationType shouldBe XMessage.SerializationType.MINI_MESSAGE
+                notice.announceData?.targetServers shouldBe setOf("spawn", "survival")
+                val received = MiniMessage.miniMessage().deserialize(requireNotNull(notice.serializedMessage))
+                val rows = plain.serialize(received).split('\n')
+                rows.size shouldBe 5
+                rows.first() shouldBe ""
+                rows.last() shouldBe ""
+                rows[1].endsWith("foll!") shouldBe true
+                rows[2].endsWith("— $name") shouldBe true
+                rows[3].startsWith("\uE538") shouldBe true
+                rows[3].endsWith("/rank") shouldBe true
+                val actions = received.nodes().mapNotNull { it.clickEvent() }.toList()
+                actions shouldBe List(3) { ClickEvent.runCommand("/rank") }
+            }
+        } finally { root.toFile().deleteRecursively() }
+    }
 
     test("ordinary rank notifications use three aligned rows and one white chevron in both locales") {
         val root = Files.createTempDirectory("rank-chat")
