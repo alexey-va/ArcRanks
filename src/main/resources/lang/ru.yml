@@ -511,7 +511,7 @@ ranks:
       13: '<italic:false><#8c8c8c>•</color> <#fff0d8>Команды: </color><#2bba43>/hat, /skulls</color> <#8c8c8c>·</color> <#fff0d8>эффекты частиц: </color><#f4bd6a>3</color>'
       14: '<italic:false><#8c8c8c>•</color> <#fff0d8>Цветные названия предметов: </color><#2bba43>/itemname</color><#fff0d8> и наковальня</color>'
   caesar:
-    name: 'Кесарь'
+    name: 'Цезарь'
     benefits:
       1: '<italic:false><#8c8c8c>•</color> <#fff0d8>Работы одновременно: </color><#f4bd6a>4</color>'
       2: '<italic:false><#8c8c8c>•</color> <#fff0d8>Точки дома: </color><#f4bd6a>5</color>'
