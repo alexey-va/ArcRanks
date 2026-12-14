@@ -648,6 +648,53 @@ class QuestTrackerMockBukkitTest : StringSpec({
         }
     }
 
+    "the 100 tick refresh batches active pins, isolates failures and ignores retired sessions" {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestBatched")
+            val players = listOf("BatchedA", "BatchedB", "BatchedC", "BatchedD").map { paper.addPlayer(it) }
+            val root = Files.createTempDirectory("quest-batched")
+            ArcRanksSettings.loadFresh(root) { "unused-test-password" }
+            val locale = RankLocale.fresh(root, { "ru" }, { false })
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val clock = TrackingTestClock()
+            val quest = DailyQuest.ALL.first()
+            fun board(value: Long) = DailyQuestBoard(DailyQuest.day(clock.instant()), listOf(DailyQuestProgress(quest, value)))
+            val storage = MemoryTrackingRepository().also { it.mode = QuestDisplayMode.SCOREBOARD }
+            val requests = mutableMapOf<UUID, CompletableFuture<DailyQuestBoard>>()
+            var reject = false
+            val tracker = QuestTracker(plugin, tasks, { DailyQuestCatalog(mapOf("settler" to 1), listOf(quest)) },
+                { locale }, storage, { CompletableFuture.completedFuture(board(1)) }, clock, serverId = "survival",
+                storyTracked = { it == players.last().uniqueId },
+                loadBoards = { ids ->
+                    if (reject) throw java.util.concurrent.RejectedExecutionException("SQL queue full")
+                    ids.associateWith { CompletableFuture<DailyQuestBoard>() }.also { requests.putAll(it) }
+                })
+            try {
+                tracker.install()
+                paper.performTicks(99)
+                requests.size shouldBe 0
+                paper.performTicks(2)
+                requests.keys shouldBe players.take(3).map { it.uniqueId }.toSet()
+                players[2].disconnect()
+                requests.getValue(players[0].uniqueId).complete(board(20))
+                requests.getValue(players[1].uniqueId).completeExceptionally(IllegalStateException("offline"))
+                requests.getValue(players[2].uniqueId).complete(board(30))
+                paper.performTicks(4)
+                tracker.placeholder(players[0].uniqueId, "quest_board_1")!!.contains("20/100") shouldBe true
+                tracker.placeholder(players[1].uniqueId, "quest_board_1")!!.contains("1/100") shouldBe true
+                tracker.placeholder(players[2].uniqueId, "quest_active") shouldBe "false"
+                tracker.placeholder(players[3].uniqueId, "quest_active") shouldBe "false"
+                requests.clear()
+                reject = true
+                paper.performTicks(100)
+                requests.size shouldBe 0
+                reject = false
+                paper.performTicks(100)
+                requests.keys shouldBe players.take(2).map { it.uniqueId }.toSet()
+            } finally { tracker.close(); tasks.close() }
+        }
+    }
+
     "an all-completed board reloads after the UTC day rolls over" {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("QuestRolloverTest")

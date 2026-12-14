@@ -572,7 +572,7 @@ private fun controller(
         locale = { actualLocale ?: previewLocale() ?: locale },
         openRank = { player ->
             state.rankOpens++
-            capture.runtime.open(player, PaperDialogScreen(title = Component.text("Rank"), buttons = emptyList(), id = "ranks.root"))
+            capture.runtime.openInFlow(player, PaperDialogScreen(title = Component.text("Rank"), buttons = emptyList(), id = "ranks.root"))
         },
         openDungeon = { _, objective -> state.dungeonTravels++; state.dungeonObjective = objective; true },
         travelLocations = { if (it == "furniture.craft") listOf("workshop") else emptyList() },
@@ -580,7 +580,7 @@ private fun controller(
         loadClanQuests = { if (clanFailure) CompletableFuture.failedFuture(IllegalStateException("unavailable")) else CompletableFuture.completedFuture(null) },
         openClanQuests = { player ->
             state.clanOpens++
-            capture.runtime.open(player, PaperDialogScreen(title = Component.text("Clan quests"), buttons = emptyList(), id = "ranks.clan"))
+            capture.runtime.openInFlow(player, PaperDialogScreen(title = Component.text("Clan quests"), buttons = emptyList(), id = "ranks.clan"))
         },
     )
 }

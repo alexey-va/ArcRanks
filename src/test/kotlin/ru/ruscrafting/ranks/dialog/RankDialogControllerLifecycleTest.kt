@@ -412,6 +412,36 @@ class RankDialogControllerLifecycleTest : FunSpec({
         }
     }
 
+    test("a fresh perks entry opens the overview with a single notice when disabled and the perks screen when enabled") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("PerksEntry")
+            val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })
+            for (enabled in listOf(false, true)) {
+                val player = paper.addPlayer(if (enabled) "PerksOn" else "PerksOff")
+                val players = mockk<RankPlayerService>()
+                every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(snapshot())
+                val capture = RankPresenterCapture()
+                val harness = controller(plugin, players, capture, actualLocale = locale, perksEnabled = enabled)
+
+                harness.controller.beginFlowAndOpenPerks(player)
+                paper.performTicks(2)
+
+                if (enabled) {
+                    capture.screens.last().id shouldBe "ranks.perks"
+                } else {
+                    val notice = locale.chat("commands.feature-disabled", player,
+                        mapOf("feature" to locale.render("features.perks", player)))
+                    plainText(requireNotNull(player.nextComponentMessage())) shouldBe plainText(notice)
+                    capture.screens.lastOrNull()?.id shouldBe "ranks.root"
+                    val buttons = capture.screens.last().buttons.map { it.id.value }
+                    buttons.containsAll(listOf("benefits", "daily_quests")) shouldBe true
+                    buttons.contains("perks") shouldBe false
+                }
+                player.nextComponentMessage() shouldBe null
+            }
+        }
+    }
+
     test("locked cards name the required rank and previous unlocks stay selectable") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("RankPerkUnlock")
@@ -636,12 +666,13 @@ private fun controller(plugin: org.bukkit.plugin.Plugin, players: RankPlayerServ
     status: PromotionPaymentStatus = PromotionPaymentStatus.DUE,
     promotions: PromotionService = mockk(),
     catalog: RankCatalog = rankCatalog(),
+    perksEnabled: Boolean = true,
 ): ControllerHarness {
     val runtimeCtor = PaperDialogRuntime::class.java.declaredConstructors.first { it.parameterCount == 2 }.apply { isAccessible = true }
     val presenter: (Player, PaperDialogScreen, Any) -> Unit = { _, screen, registration -> capture.present(screen, registration) }
     val runtime = runtimeCtor.newInstance(plugin, presenter) as PaperDialogRuntime
     val settings = mockk<ArcRanksSettings>(relaxed = true)
-    every { settings.features.perks } returns true
+    every { settings.features.perks } returns perksEnabled
     every { settings.features.weeklyKits } returns true // A stale flag must never restore the retired button.
     every { settings.promotionMode } returns ru.ruscrafting.ranks.config.PromotionMode.ACTIVE
     val locale = actualLocale ?: RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })

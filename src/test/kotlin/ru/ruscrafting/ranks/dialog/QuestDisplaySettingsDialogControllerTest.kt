@@ -93,7 +93,7 @@ class QuestDisplaySettingsDialogControllerTest : FunSpec({
             val fixture = DisplayFixture(plugin, player, tasks)
             try {
                 fixture.runtime.beginFlow(player)
-                fixture.runtime.open(player, PaperDialogScreen(
+                fixture.runtime.openInFlow(player, PaperDialogScreen(
                     id = "settings.root", title = Component.text("Settings"),
                     buttons = listOf(PaperDialogButton(PaperDialogActionId.of("quest_display"), Component.text("Quest display"),
                         onClick = { fixture.controller.beginFlowAndOpen(it.player) })),

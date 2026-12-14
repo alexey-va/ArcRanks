@@ -8,6 +8,36 @@ import java.util.UUID
 import java.util.concurrent.CompletableFuture
 
 class ProgressBufferTest : StringSpec({
+    "completed writers are released without extending old barriers to a new session" {
+        val player = UUID.randomUUID()
+        val write = CompletableFuture<Unit>()
+        var writes = 0
+        val buffer = ProgressBuffer(8) { _, _ ->
+            if (++writes == 1) write else CompletableFuture.completedFuture(Unit)
+        }
+        val cursors = ProgressBuffer::class.java.getDeclaredField("cursors").apply { isAccessible = true }
+        fun tracked() = (cursors.get(buffer) as Map<*, *>).size
+        buffer.recordCounter(player, ProgressMetric.BLOCKS_PLACED, 1)
+        val older = buffer.flush(player)
+        val other = buffer.flushAll().thenRun {
+            buffer.recordCounter(player, ProgressMetric.BLOCKS_PLACED, 2)
+        }
+        tracked() shouldBe 1
+        write.complete(Unit)
+        older.join()
+        other.join()
+        writes shouldBe 1
+        buffer.pendingCount() shouldBe 1
+        buffer.flushAll().join()
+        tracked() shouldBe 0
+        repeat(1_000) {
+            val id = UUID(1, it.toLong())
+            buffer.recordCounter(id, ProgressMetric.TRAVEL_BLOCKS, 5)
+            buffer.flush(id).join()
+        }
+        tracked() shouldBe 0
+    }
+
     "material-specific objectives survive a large pending batch" {
         val player = UUID.randomUUID()
         val writes = mutableListOf<List<ProgressMutation>>()

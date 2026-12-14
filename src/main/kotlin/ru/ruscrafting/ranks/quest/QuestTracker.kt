@@ -16,6 +16,7 @@ import ru.ruscrafting.ranks.analytics.ExternalArcProductTelemetryBridge
 import java.time.Clock
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.RejectedExecutionException
 
 /** One daily HUD per online player; scoreboard mode chooses an unfinished quest when no pin exists.
  * SQL owns the selection, lifecycle-scoped main-thread sessions own throttling and stale callbacks.
@@ -30,6 +31,7 @@ class QuestTracker(
     private val clock: Clock = Clock.systemUTC(),
     private val storyTracked: (UUID) -> Boolean = { false },
     private val serverId: String,
+    private val loadBoards: (List<UUID>) -> Map<UUID, CompletableFuture<DailyQuestBoard>> = { it.associateWith(loadBoard) },
 ) : Listener, AutoCloseable {
     private val sessions = mutableMapOf<UUID, Session>()
     private val hud = java.util.concurrent.ConcurrentHashMap<UUID, QuestHudSnapshot>()
@@ -48,8 +50,19 @@ class QuestTracker(
             }
         }
         tasks.runTimer(100, 100) {
+            val pending = mutableListOf<Session>()
             sessions.values.toList().forEach { session ->
-                if (!session.loaded) loadSelection(session) else refresh(session.player.uniqueId, forceBoardLoad = false)
+                if (!session.loaded) loadSelection(session) else refresh(session.player.uniqueId, forceBoardLoad = false, pending)
+            }
+            pending.chunked(32).forEach { group ->
+                val ids = group.map { it.player.uniqueId }
+                val loads = try {
+                    loadBoards(ids)
+                } catch (rejected: RejectedExecutionException) {
+                    // SQL admission may reject synchronously. Release every pending HUD for the next refresh.
+                    ids.associateWith { CompletableFuture.failedFuture<DailyQuestBoard>(rejected) }
+                }
+                group.forEach { session -> awaitBoard(session, loads.getValue(session.player.uniqueId)) }
             }
         }
     }
@@ -200,7 +213,7 @@ class QuestTracker(
         refresh(playerId, forceBoardLoad = true)
     }
 
-    private fun refresh(playerId: UUID, forceBoardLoad: Boolean) {
+    private fun refresh(playerId: UUID, forceBoardLoad: Boolean, pending: MutableList<Session>? = null) {
         val session = sessions[playerId] ?: return
         if (!catalog().trackingEnabled || storyTracked(playerId)) { clearHud(session); return }
         if (!current(session)) return
@@ -226,7 +239,22 @@ class QuestTracker(
         }
         session.refreshing = true
         session.prewarm = false
-        loadBoard(playerId).whenCompleteSync(tasks) { board, failure ->
+        if (pending != null) {
+            pending += session
+            return
+        }
+        val load = try {
+            loadBoard(playerId)
+        } catch (rejected: RejectedExecutionException) {
+            CompletableFuture.failedFuture(rejected)
+        }
+        awaitBoard(session, load)
+    }
+
+    private fun awaitBoard(session: Session, load: CompletableFuture<DailyQuestBoard>) {
+        val playerId = session.player.uniqueId
+        val selection = session.selection
+        load.whenCompleteSync(tasks) { board, failure ->
             if (!current(session) || session.busy || session.selection != selection) {
                 session.refreshing = false
                 return@whenCompleteSync
@@ -256,14 +284,12 @@ class QuestTracker(
                 }
                 return@whenCompleteSync
             }
-            val state = selection?.let { current ->
-                board.quests.firstOrNull { it.quest.id == current.questId && !it.completed }
-                    ?: board.quests.firstOrNull { it.quest.id == current.questId }
-            }
+            val state = board.quests.firstOrNull { it.quest.id == selection.questId && !it.completed }
+                ?: board.quests.firstOrNull { it.quest.id == selection.questId }
             if (board.day != selection.day || state == null || state.completed) {
                 session.selection = null
                 hud.remove(playerId)
-                if (selection != null && session.mode != QuestDisplayMode.OFF && board.day == selection.day && state?.completed == true) {
+                if (session.mode != QuestDisplayMode.OFF && board.day == selection.day && state?.completed == true) {
                     session.player.sendActionBar(locale().render("daily.tracking.completed", session.player,
                         mapOf("quest-name" to locale().render("daily.${state.quest.textId}.name", session.player))))
                 }
@@ -275,7 +301,7 @@ class QuestTracker(
                 } else {
                     session.refreshing = false
                     publish(session, board, null)
-                    if (selection != null) repository.clear(playerId, selection).exceptionally {
+                    repository.clear(playerId, selection).exceptionally {
                         plugin.logger.warning("Could not clear expired quest tracking: ${it.javaClass.simpleName}"); null
                     }
                 }

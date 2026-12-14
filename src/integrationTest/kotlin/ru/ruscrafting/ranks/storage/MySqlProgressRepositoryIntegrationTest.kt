@@ -156,6 +156,10 @@ class MySqlProgressRepositoryIntegrationTest : StringSpec({
                 java.util.concurrent.CompletableFuture.allOf(*writes.toTypedArray()).join()
                 repository.load(dailyPlayer).join().progress.value(selectedQuest.metric) shouldBe 110
                 peer.dailyQuests.board(dailyPlayer).join().quests.first { it.quest.id == selectedQuest.id }.value shouldBe 100
+                val newPlayer = UUID.randomUUID()
+                val batch = daily.boards(listOf(frozenPlayer, dailyPlayer, newPlayer))
+                batch.forEach { (id, value) -> value.join() shouldBe peer.dailyQuests.board(id).join() }
+                batch.getValue(dailyPlayer).join().quests.first { it.quest.id == selectedQuest.id }.value shouldBe 100
                 val adminPlayer = UUID.randomUUID()
                 val adminQuest = repository.dailyQuests.board(adminPlayer).join().quests.first().quest
                 repository.recordExternalEvent(ExternalProgressEvent(

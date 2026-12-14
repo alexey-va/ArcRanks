@@ -455,7 +455,7 @@ class DailyQuestDialogController(
                 PaperDialogNavigation.next(it, tr("daily-dialog.next", player))
             },
         )
-        runtime.open(player, prepared, reopen, { markNavigation(player, generation()) },
+        runtime.openInFlow(player, prepared, reopen, { markNavigation(player, generation()) },
             closeOnEscape(player) && footer?.closeDialogBeforeAction != false)
     }
 

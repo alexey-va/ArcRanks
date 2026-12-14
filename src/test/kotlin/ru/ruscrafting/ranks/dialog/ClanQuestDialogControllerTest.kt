@@ -168,7 +168,7 @@ class ClanQuestDialogControllerTest : FunSpec({
                     PaperDialogButton(PaperDialogActionId.of("open_clan"), Component.text("Clan quests"), onClick = { controller.open(it.player) }),
                 ))
                 capture.runtime.beginFlow(player)
-                capture.runtime.open(player, parent)
+                capture.runtime.openInFlow(player, parent)
                 capture.click(player, "open_clan")
                 paper.performTicks(2)
                 capture.click(player, "clan_goal_dungeon_run")

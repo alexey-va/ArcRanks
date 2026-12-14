@@ -133,7 +133,7 @@ class QuestJournalDialogController(
             },
             columns = 2,
         )
-        runtime.open(player, screen, { show(player, page) }, { visits.remove(player.uniqueId, visit) }, closeOnEscape(player))
+        runtime.openInFlow(player, screen, { show(player, page) }, { visits.remove(player.uniqueId, visit) }, closeOnEscape(player))
         return visit
     }
 

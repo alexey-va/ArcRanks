@@ -95,7 +95,7 @@ class QuestDisplaySettingsDialogController(
             },
             columns = 1,
         )
-        runtime.open(player, screen, { open(player) }, { visits.remove(player.uniqueId, visit) }, closeOnEscape(player))
+        runtime.openInFlow(player, screen, { open(player) }, { visits.remove(player.uniqueId, visit) }, closeOnEscape(player))
         return visit
     }
 

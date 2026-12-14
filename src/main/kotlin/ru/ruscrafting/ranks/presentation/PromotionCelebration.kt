@@ -2,7 +2,6 @@ package ru.ruscrafting.ranks.presentation
 
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer
-import net.kyori.adventure.text.minimessage.MiniMessage
 import net.kyori.adventure.title.Title
 import net.Zrips.CMILib.Advancements.CMIAdvancement
 import org.bukkit.Color
@@ -27,6 +26,7 @@ import org.bukkit.plugin.Plugin
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.ScheduledTask
 import ru.arc.paper.display.PaperPacketDisplays
+import ru.arc.util.TextUtils
 import ru.arc.xserver.XMessage
 import ru.arc.xserver.announcements.AnnounceManager
 import ru.ruscrafting.ranks.config.ArcRanksConfigSnapshot
@@ -434,7 +434,7 @@ private fun CelebrationColor.bukkit(): Color = Color.fromRGB(red, green, blue)
 /** Match ARC's rank announcement destinations. Only these servers provide /rank. */
 internal fun promotionAnnouncement(message: Component): XMessage = XMessage(
     type = XMessage.Type.CHAT,
-    serializedMessage = MiniMessage.miniMessage().serialize(message),
+    serializedMessage = TextUtils.toMM(message),
     serializationType = XMessage.SerializationType.MINI_MESSAGE,
     conditions = null,
     toastData = null,

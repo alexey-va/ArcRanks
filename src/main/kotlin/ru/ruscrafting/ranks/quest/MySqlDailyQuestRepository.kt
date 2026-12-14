@@ -67,6 +67,23 @@ class MySqlDailyQuestRepository(
         }
     }
 
+    /** The HUD refreshes every five seconds. Only the read is shared, never an assignment or a write. */
+    fun boards(playerIds: List<UUID>): Map<UUID, CompletableFuture<DailyQuestBoard>> {
+        if (playerIds.size <= 1) return playerIds.associateWith(::board)
+        val day = DailyQuest.day(clock.instant())
+        val requireCurrentWeek = catalog().weeklyCount > 0
+        val read = runtime.executor.read { readBoards(it, playerIds, day, requireCurrentWeek) }
+        return playerIds.associateWith { playerId ->
+            read.handle { boards, failure ->
+                when {
+                    // A broken personal snapshot must not block other players in this batch.
+                    failure != null -> board(playerId)
+                    else -> boards[playerId]?.let { CompletableFuture.completedFuture(it) } ?: assignBoard(playerId, day)
+                }
+            }.thenCompose { it }
+        }
+    }
+
     private fun assignBoard(playerId: UUID, day: LocalDate): CompletableFuture<DailyQuestBoard> {
         val key = playerId to day
         val shared = loading.computeIfAbsent(key) {
@@ -174,6 +191,11 @@ class MySqlDailyQuestRepository(
     }
 
     private companion object {
+        const val BOARD_SELECT = """SELECT b.player_uuid AS board_owner, g.*, r.state AS reward_state,
+            b.replacement_limit, b.replacements, b.week_start, p.selected_focus FROM arc_ranks_daily_board b
+            LEFT JOIN arc_ranks_daily_goal g ON g.player_uuid = b.player_uuid
+            LEFT JOIN arc_ranks_daily_reward r ON r.reward_id = g.reward_id
+            LEFT JOIN arc_ranks_profile p ON p.player_uuid = b.player_uuid"""
         const val GOAL_INSERT = """INSERT INTO arc_ranks_daily_goal
             (player_uuid, position, quest_id, reward_id, metric, target, bonus, material, text_id, money, tokens, token_currency,
              objective, quest_plan, step_values, quest_family, availability_key, once_quest, scale_target, rare_eligible,
@@ -357,28 +379,42 @@ class MySqlDailyQuestRepository(
         }
     }
 
-    private fun readBoard(connection: Connection, playerId: UUID, day: LocalDate, requireCurrentWeek: Boolean = false): DailyQuestBoard? {
-        // One joined statement prevents observing a day marker and goals from different commits.
-        val goals = mutableListOf<DailyQuestProgress>()
-        var found = false
-        var replacementsLeft = 0
-        var focus = SpecializationPath.FARMING
-        var weekStart: LocalDate? = null
-        connection.prepareStatement(
-            """SELECT g.*, r.state AS reward_state, b.replacement_limit, b.replacements, b.week_start, p.selected_focus FROM arc_ranks_daily_board b
-            LEFT JOIN arc_ranks_daily_goal g ON g.player_uuid = b.player_uuid
-            LEFT JOIN arc_ranks_daily_reward r ON r.reward_id = g.reward_id
-            LEFT JOIN arc_ranks_profile p ON p.player_uuid = b.player_uuid
-            WHERE b.player_uuid = ? AND b.quest_day = ? ORDER BY g.position""",
-        ).use {
-            it.setString(1, playerId.toString()); it.setDate(2, Date.valueOf(day))
+    private fun readBoard(connection: Connection, playerId: UUID, day: LocalDate, requireCurrentWeek: Boolean = false): DailyQuestBoard? =
+        readBoards(connection, listOf(playerId), day, requireCurrentWeek)[playerId]
+
+    private fun readBoards(
+        connection: Connection,
+        playerIds: List<UUID>,
+        day: LocalDate,
+        requireCurrentWeek: Boolean,
+    ): Map<UUID, DailyQuestBoard> {
+        // Keep the day marker, week, goals and reward statuses in one consistent joined statement.
+        val boards = mutableMapOf<UUID, DailyQuestBoard>()
+        val week = if (requireCurrentWeek) QuestPeriod.WEEKLY.start(day) else null
+        val single = playerIds.singleOrNull()
+        val query = if (single != null) {
+            "$BOARD_SELECT WHERE b.player_uuid = ? AND b.quest_day = ? ORDER BY g.position"
+        } else {
+            "$BOARD_SELECT WHERE b.player_uuid IN (${playerIds.joinToString { "?" }}) AND b.quest_day = ? ORDER BY b.player_uuid, g.position"
+        }
+        connection.prepareStatement(query).use {
+            playerIds.forEachIndexed { index, id -> it.setString(index + 1, id.toString()) }
+            it.setDate(playerIds.size + 1, Date.valueOf(day))
             it.executeQuery().use { rows ->
+                var owner: String? = null
+                lateinit var goals: MutableList<DailyQuestProgress>
                 while (rows.next()) {
-                    found = true
-                    weekStart = rows.getDate("week_start")?.toLocalDate()
-                    replacementsLeft = (rows.getInt("replacement_limit") - rows.getInt("replacements")).coerceAtLeast(0)
-                    focus = runCatching { SpecializationPath.valueOf(rows.getString("selected_focus")) }
-                        .getOrDefault(SpecializationPath.FARMING)
+                    val key = rows.getString("board_owner")
+                    if (owner != key) {
+                        owner = key
+                        goals = mutableListOf()
+                        val left = (rows.getInt("replacement_limit") - rows.getInt("replacements")).coerceAtLeast(0)
+                        val focus = runCatching { SpecializationPath.valueOf(rows.getString("selected_focus")) }
+                            .getOrDefault(SpecializationPath.FARMING)
+                        if (week == null || rows.getDate("week_start")?.toLocalDate() == week) {
+                            boards[single ?: UUID.fromString(key)] = DailyQuestBoard(day, goals, left, selectedFocus = focus)
+                        }
+                    }
                     val id = rows.getString("quest_id") ?: continue
                     val plan = rows.getString("quest_plan")?.let(QuestPlanCodec::decode)
                     val quest = DailyQuest(id, ProgressMetric.valueOf(rows.getString("metric")),
@@ -398,8 +434,7 @@ class MySqlDailyQuestRepository(
                 }
             }
         }
-        return if (found && (!requireCurrentWeek || weekStart == QuestPeriod.WEEKLY.start(day)))
-            DailyQuestBoard(day, goals, replacementsLeft, selectedFocus = focus) else null
+        return boards
     }
 
     override fun pendingRewards(playerId: UUID): CompletableFuture<List<RankReward>> = runtime.executor.read { connection ->

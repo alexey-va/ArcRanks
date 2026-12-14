@@ -69,8 +69,10 @@ class ProgressBuffer(
     private val ownedKeys = mutableSetOf<Pair<UUID, ProgressMetric>>()
     private var pendingEntries = 0
     private var queuedActionCount = 0L
-    private val acceptedSequences = mutableMapOf<UUID, Long>()
-    private val persistedSequences = mutableMapOf<UUID, Long>()
+    // A waiting flush keeps its own cursor even if a new write starts after the last commit.
+    private class Cursor(var accepted: Long = 0, var persisted: Long = 0)
+    private class FlushTarget(val playerId: UUID, val cursor: Cursor, val sequence: Long = cursor.accepted)
+    private val cursors = mutableMapOf<UUID, Cursor>()
     private val rejectedMutations = AtomicLong()
     private var sequence = 0L
 
@@ -89,19 +91,18 @@ class ProgressBuffer(
      * earlier batch is already in flight. Mutations accepted afterwards do not extend the barrier.
      */
     fun flush(playerId: UUID): CompletableFuture<Unit> {
-        val target = synchronized(lock) { acceptedSequences[playerId] }
+        val target = synchronized(lock) { cursors[playerId]?.let { FlushTarget(playerId, it) } }
             ?: return CompletableFuture.completedFuture(Unit)
-        return flushThrough(playerId, target)
+        return flushThrough(target)
     }
 
     fun flushAll(): CompletableFuture<Unit> {
         val targets = synchronized(lock) {
-            acceptedSequences.filter { (playerId, accepted) ->
-                accepted > persistedSequences.getOrDefault(playerId, 0L)
-            }
+            if (cursors.isEmpty()) return CompletableFuture.completedFuture(Unit)
+            cursors.map { (playerId, cursor) -> FlushTarget(playerId, cursor) }
         }
         return CompletableFuture.allOf(
-            *targets.map { (playerId, target) -> flushThrough(playerId, target) }.toTypedArray(),
+            *targets.map(::flushThrough).toTypedArray(),
         ).thenApply { Unit }
     }
 
@@ -136,16 +137,17 @@ class ProgressBuffer(
             acceptedMutation = mutation
             acceptedSequence = nextSequence()
         }
-        acceptedSequences[playerId] = acceptedSequence
+        cursors.getOrPut(playerId) { Cursor() }.accepted = acceptedSequence
         merge(playerId, SequencedMutation(acceptedMutation, acceptedSequence))
         true
     }
 
     fun rejectedCount(): Long = rejectedMutations.get()
 
-    private fun flushThrough(playerId: UUID, targetSequence: Long): CompletableFuture<Unit> {
+    private fun flushThrough(target: FlushTarget): CompletableFuture<Unit> {
+        val playerId = target.playerId
         val batchCompletion = synchronized(lock) {
-            if (persistedSequences.getOrDefault(playerId, 0L) >= targetSequence) {
+            if (target.cursor.persisted >= target.sequence) {
                 return CompletableFuture.completedFuture(Unit)
             }
             inFlight[playerId]?.let { return@synchronized it.completion }
@@ -153,7 +155,7 @@ class ProgressBuffer(
             val batch = pending.remove(playerId)?.values?.sortedBy { it.mutation.metric.ordinal }.orEmpty()
             if (batch.isEmpty()) {
                 return CompletableFuture.failedFuture(
-                    IllegalStateException("Progress buffer lost accepted sequence $targetSequence for $playerId"),
+                    IllegalStateException("Progress buffer lost accepted sequence ${target.sequence} for $playerId"),
                 )
             }
             pendingEntries -= batch.size
@@ -176,10 +178,9 @@ class ProgressBuffer(
                                 ownedKeys -= playerId to it.mutation.metric
                             }
                         }
-                        persistedSequences[playerId] = maxOf(
-                            persistedSequences.getOrDefault(playerId, 0L),
-                            flight.maximumSequence,
-                        )
+                        val cursor = target.cursor
+                        cursor.persisted = maxOf(cursor.persisted, flight.maximumSequence)
+                        if (cursor.persisted == cursor.accepted) cursors.remove(playerId, cursor)
                     } else {
                         batch.forEach { merge(playerId, it) }
                     }
@@ -188,7 +189,7 @@ class ProgressBuffer(
             }
             settled
         }
-        return batchCompletion.thenCompose { flushThrough(playerId, targetSequence) }
+        return batchCompletion.thenCompose { flushThrough(target) }
     }
 
     private fun merge(playerId: UUID, incoming: SequencedMutation) {

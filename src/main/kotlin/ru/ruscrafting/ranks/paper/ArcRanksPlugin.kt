@@ -312,6 +312,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 ru.ruscrafting.ranks.quest.MySqlQuestTrackingRepository(sql), dailyQuests::board,
                 serverId = initial.settings.serverId,
                 storyTracked = storyTracked,
+                loadBoards = dailyQuests::boards,
             ))
             questTracker.install()
             lateinit var celebration: PromotionCelebration

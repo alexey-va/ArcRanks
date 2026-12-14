@@ -97,8 +97,8 @@ class RankDialogController(
     }
 
     fun beginFlowAndOpenPerks(player: Player) {
-        if (!settings().features.perks) return featureDisabled(player, "features.perks")
         runtime.beginFlow(player)
+        if (!settings().features.perks) return featureDisabled(player, "features.perks")
         openPerks(player)
     }
 
@@ -775,7 +775,7 @@ class RankDialogController(
                 PaperDialogNavigation.next(it, tr("daily-dialog.next", player))
             },
         )
-        runtime.open(player, prepared, reopen ?: reopenFor(player, screen.id), onDismiss,
+        runtime.openInFlow(player, prepared, reopen ?: reopenFor(player, screen.id), onDismiss,
             closeOnEscape(player) && footer?.closeDialogBeforeAction != false)
     }
 

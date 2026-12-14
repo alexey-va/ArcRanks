@@ -174,7 +174,7 @@ class ClanQuestDialogController(
 
     private fun present(player: Player, screen: PaperDialogScreen, reopen: (() -> Unit)? = null) {
         val footer = screen.exitButton.takeUnless { screen.id == BOARD_ID }
-        runtime.open(player, screen.copy(exitButton = footer), reopen, { nextVisit(player) },
+        runtime.openInFlow(player, screen.copy(exitButton = footer), reopen, { nextVisit(player) },
             closeOnEscape(player) && footer?.closeDialogBeforeAction != false)
     }
 

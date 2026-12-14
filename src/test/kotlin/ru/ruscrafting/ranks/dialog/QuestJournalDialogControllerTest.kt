@@ -67,7 +67,7 @@ class QuestJournalDialogControllerTest : FunSpec({
             try {
                 val fixture = JournalFixture(plugin, player, tasks)
                 fixture.pending = CompletableFuture()
-                fixture.controller.open(player)
+                fixture.controller.beginFlowAndOpen(player)
                 fixture.click("stop_tracking")
                 fixture.text().contains("Сохраняю") shouldBe true
                 fixture.pending.completeExceptionally(IllegalStateException("fixture storage failure"))
