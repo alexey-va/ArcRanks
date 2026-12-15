@@ -292,13 +292,17 @@ cannot create another reward. Weekly cards cannot be replaced; unplayed weeks do
 not accumulate. A disabled zero-count week does not freeze an empty assignment, so
 enabling the prepared catalog midweek appends goals without replacing daily rows. Pending and recovery rewards survive both rollovers.
 
-Weekly completions snapshot one ordinary native `case_weekly` key and no money or
-premium tokens. The optional typed ExcellentCrates 6.6.1 adapter clones the native
-key template, preserving its key identity and ItemsAdder data. It checks room for
-the complete stack before inventory mutation. Missing provider/key or full
-inventory defers delivery through the existing durable reward ledger; unknown
-mutations enter recovery. Survival currently has no native weekly key, so its
-obligation remains pending until the player's next Spawn join. Earned keys are
+Weekly completions snapshot one ordinary `case_weekly` key and no money or
+premium tokens. On `server-id: spawn`, the optional ArcExcellentCrates service
+supplies the physical key through `CrateLocationService.keyTemplateAsync`. Only
+an immediately available template from the registered owner can be used under
+the current ledger claim. It must carry the requested physical key ID and no
+periodic key markers.
+ArcRanks clones it with its name, key identity and ItemsAdder data intact, then
+checks room for the entire stack before inventory mutation. A missing provider,
+delayed template or full inventory defers delivery through the existing durable
+reward ledger. Uncertain inventory mutations enter recovery. Survival leaves
+the reward pending until the player's next Spawn join. Earned keys are
 transferable and retainable across weeks, independently of the existing expiring
 free weekly key. No cross-server console grant or transient receiver cache is used.
 

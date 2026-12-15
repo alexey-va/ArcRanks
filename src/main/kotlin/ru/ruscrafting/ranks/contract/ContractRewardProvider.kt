@@ -51,6 +51,7 @@ fun interface ContractRewardProvider {
 /** Applies provider effects on the Paper primary thread. */
 class PaperContractRewardProvider private constructor(
     private val server: Server,
+    private val serverId: String,
     private val vault: Economy,
     private val redisClassLoader: ClassLoader,
     currencies: Map<String, RedisCurrencyHandle>,
@@ -67,10 +68,7 @@ class PaperContractRewardProvider private constructor(
                 server.consoleSender,
                 "arc give ${player.name} ${component.preset} ${component.amount}",
             )
-            is ContractRewardComponent.CrateKey -> {
-                if (!server.pluginManager.isPluginEnabled("ExcellentCrates")) false
-                else NativeCrateKeyReward.apply(player, component.keyId, component.amount.toInt())
-            }
+            is ContractRewardComponent.CrateKey -> NativeCrateKeyReward.apply(player, serverId, component)
         }
         return if (accepted) ContractRewardApplyResult.APPLIED else ContractRewardApplyResult.REJECTED
     }
@@ -82,6 +80,7 @@ class PaperContractRewardProvider private constructor(
     companion object {
         fun create(
             server: Server,
+            serverId: String,
             vault: Economy?,
             redisClassLoader: ClassLoader?,
             rewards: Collection<ContractBonusReward>,
@@ -90,7 +89,7 @@ class PaperContractRewardProvider private constructor(
             val classLoader = requireNotNull(redisClassLoader) { "RedisEconomy is required for contract token rewards" }
             require(server.pluginManager.isPluginEnabled("ARC")) { "ARC is required for contract item rewards" }
             val currencies = RedisEconomyBridge.open(classLoader, rewards.mapTo(linkedSetOf()) { it.tokenCurrency })
-            return PaperContractRewardProvider(server, economy, classLoader, currencies)
+            return PaperContractRewardProvider(server, serverId, economy, classLoader, currencies)
         }
     }
 }

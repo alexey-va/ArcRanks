@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ru.ruscrafting"
-version = "0.23.10"
+version = "0.23.11"
 description = "Cross-server rank progression for RusCrafting"
 
 val e2eArcJar = providers.gradleProperty("e2eArcJar")
@@ -51,14 +51,6 @@ repositories {
     maven("https://maven.enginehub.org/repo/") {
         content { includeGroupByRegex("com\\.sk89q(\\..*)?"); includeGroupByRegex("org\\.enginehub(\\..*)?") }
     }
-    maven("https://repo.nightexpressdev.com/releases/")
-    ivy {
-        name = "ExcellentCratesOfficialRelease"
-        url = uri("https://cdn.modrinth.com/data/TdefKtjL/versions/iZVIXY6R")
-        patternLayout { artifact("ExcellentCrates-6.6.1.jar") }
-        metadataSources { artifact() }
-        content { includeVersion("su.nightexpress.excellentcrates", "ExcellentCrates", "6.6.1") }
-    }
 }
 
 java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
@@ -69,15 +61,16 @@ dependencies {
     val arcProvider = "ru.ruscrafting:ARC:1.4.572"
     implementation(project(":arc-ranks-api"))
     implementation(kotlin("stdlib"))
-    implementation("ru.ruscrafting.arc:arc-core:2.7.93")
-    implementation("ru.ruscrafting.arc:arc-core-logging:2.7.93")
-    implementation("ru.ruscrafting.arc:arc-core-menu:2.7.93")
-    implementation("ru.ruscrafting.arc:arc-core-paper:2.7.93")
-    implementation("ru.ruscrafting.arc:arc-core-paper-menu:2.7.93")
-    implementation("ru.ruscrafting.arc:arc-core-sql:2.7.93")
-    implementation("ru.ruscrafting.arc:arc-core-redis:2.7.93")
-    compileOnly("ru.ruscrafting.arc:arc-core-paper-api:2.7.93")
+    implementation("ru.ruscrafting.arc:arc-core:2.7.94")
+    implementation("ru.ruscrafting.arc:arc-core-logging:2.7.94")
+    implementation("ru.ruscrafting.arc:arc-core-menu:2.7.94")
+    implementation("ru.ruscrafting.arc:arc-core-paper:2.7.94")
+    implementation("ru.ruscrafting.arc:arc-core-paper-menu:2.7.94")
+    implementation("ru.ruscrafting.arc:arc-core-sql:2.7.94")
+    implementation("ru.ruscrafting.arc:arc-core-redis:2.7.94")
+    compileOnly("ru.ruscrafting.arc:arc-core-paper-api:2.7.94")
     compileOnly("ru.ruscrafting.arc:arc-contracts-api:0.1.1")
+    compileOnly("ru.ruscrafting.arc:arc-crate-api:0.1.2")
     compileOnly("ru.ruscrafting.arc:arc-dungeons-api:0.1.1")
     compileOnly("ru.ruscrafting.arc:arc-onboarding-api:0.1.5")
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
@@ -92,18 +85,17 @@ dependencies {
     compileOnly("com.sk89q.worldedit:worldedit-bukkit:7.3.0")
     // Exact private API baseline for the active 10.x EliteMobs runtimes; provided by the server.
     compileOnly("ru.ruscrafting.thirdparty:elitemobs-api:10.1.1")
-    compileOnly("su.nightexpress.excellentcrates:ExcellentCrates:6.6.1")
-    compileOnly("su.nightexpress.nightcore:main:2.16.4")
     compileOnly(arcProvider) { isTransitive = false }
 
     testImplementation("io.kotest:kotest-runner-junit5:6.0.7")
     testImplementation("io.kotest:kotest-assertions-core:6.0.7")
     testImplementation("io.mockk:mockk:1.14.7")
     testImplementation("org.yaml:snakeyaml:2.5")
-    testImplementation("ru.ruscrafting.arc:arc-core-paper-testing:2.7.93")
-    testImplementation("ru.ruscrafting.arc:arc-core-paper-api:2.7.93")
+    testImplementation("ru.ruscrafting.arc:arc-core-paper-testing:2.7.94")
+    testImplementation("ru.ruscrafting.arc:arc-core-paper-api:2.7.94")
     testImplementation("com.github.retrooper:packetevents-spigot:2.12.1") { exclude(group = "io.netty") }
     testImplementation("ru.ruscrafting.arc:arc-contracts-api:0.1.1")
+    testImplementation("ru.ruscrafting.arc:arc-crate-api:0.1.2")
     testImplementation("ru.ruscrafting.arc:arc-dungeons-api:0.1.1")
     testImplementation("ru.ruscrafting.arc:arc-onboarding-api:0.1.5")
     testImplementation("net.luckperms:api:5.5")
@@ -111,12 +103,10 @@ dependencies {
     testImplementation("me.clip:placeholderapi:2.12.3")
     testImplementation("com.github.Zrips:CMI-API:9.8.6.4")
     testImplementation("com.github.Zrips:CMILib:1.5.8.1")
-    testImplementation("su.nightexpress.excellentcrates:ExcellentCrates:6.6.1")
-    testImplementation("su.nightexpress.nightcore:main:2.16.4")
     testImplementation(arcProvider) { isTransitive = false }
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     "integrationTestImplementation"(sourceSets.test.get().output)
-    "integrationTestImplementation"("ru.ruscrafting.arc:arc-core-integration-testing:2.7.93")
+    "integrationTestImplementation"("ru.ruscrafting.arc:arc-core-integration-testing:2.7.94")
     configurations["integrationTestImplementation"].extendsFrom(configurations["testImplementation"])
     configurations["integrationTestRuntimeOnly"].extendsFrom(configurations["testRuntimeOnly"])
 }

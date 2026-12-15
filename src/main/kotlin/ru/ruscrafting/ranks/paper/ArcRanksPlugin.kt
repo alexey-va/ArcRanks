@@ -284,6 +284,7 @@ open class ArcRanksPlugin : JavaPlugin() {
             val redisEconomyClassLoader = server.pluginManager.getPlugin("RedisEconomy")?.javaClass?.classLoader
             val contractRewardProvider = PaperContractRewardProvider.create(
                 server,
+                initial.settings.serverId,
                 economy,
                 redisEconomyClassLoader,
                 initial.contracts.bonusRewards,

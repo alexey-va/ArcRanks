@@ -5,7 +5,7 @@ api-version: '1.21.11'
 authors: [RusCrafting]
 description: Cross-server ranks, quests and perks
 depend: [LuckPerms, ARC, ArcCore, packetevents]
-softdepend: [Vault, PlaceholderAPI, CMI, EliteMobs, zAuctionHouse, zAuctionHouseV3, RedisEconomy, ArcBuilder, ArcFarms, ArcVotes, Lands, WorldGuard, ExcellentCrates]
+softdepend: [Vault, PlaceholderAPI, CMI, EliteMobs, zAuctionHouse, zAuctionHouseV3, RedisEconomy, ArcBuilder, ArcFarms, ArcVotes, Lands, WorldGuard, ArcExcellentCrates]
 commands:
   rank:
     description: Open ranks and progression or inspect details
