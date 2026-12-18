@@ -14,7 +14,6 @@ import org.yaml.snakeyaml.Yaml
 import ru.arc.config.Config
 import ru.arc.config.ConfigManager
 import ru.ruscrafting.ranks.config.RankCatalogLoader
-import ru.ruscrafting.ranks.kit.WeeklyKitCatalogLoader
 import ru.ruscrafting.ranks.quest.DailyQuest
 import ru.ruscrafting.ranks.quest.DailyQuestBoard
 import ru.ruscrafting.ranks.quest.DailyQuestProgress
@@ -376,10 +375,9 @@ class RankLocaleTest : StringSpec({
     "catalog names, benefits, commands, and GUI surfaces validate together" {
         val root = Files.createTempDirectory("arcranks-locale")
         val catalog = RankCatalogLoader(Config(root, "ranks.yml")).load()
-        val weeklyKits = WeeklyKitCatalogLoader(Config(root, "weekly-kits.yml")).load()
         val locale = RankLocale(root, defaultLocale = { "ru" }, useClientLocale = { false })
 
-        locale.validate(catalog, weeklyKits = weeklyKits)
+        locale.validate(catalog)
     }
 
     "rendered GUI item roots explicitly disable italics" {

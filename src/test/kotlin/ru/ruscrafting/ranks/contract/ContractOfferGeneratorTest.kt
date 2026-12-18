@@ -89,7 +89,7 @@ class ContractOfferGeneratorTest : StringSpec({
 
         first shouldBe ContractBonusReward(2_000, 1, "tokens", "enchant_token", 1)
         second shouldBe ContractBonusReward(3_500, 2, "tokens", "potion_token", 1)
-        third shouldBe ContractBonusReward(5_000, 3, "tokens", "sf_lootbox", 1)
+        third shouldBe ContractBonusReward(5_000, 3, "tokens")
     }
 
     "one coherent contract and perk configuration is captured per offer board" {

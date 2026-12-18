@@ -59,15 +59,21 @@ data class ContractBonusReward(
     val money: Long,
     val tokens: Long,
     val tokenCurrency: String,
-    val itemPreset: String,
-    val itemAmount: Int,
+    val itemPreset: String = "",
+    val itemAmount: Int = 0,
 ) {
+    // Older contract snapshots keep their original preset for history.
+    val hasDeliverableItem: Boolean
+        get() = itemAmount > 0 && itemPreset != "sf_lootbox"
+
     init {
         require(money in 1..1_000_000) { "Contract money reward must be between 1 and 1000000" }
         require(tokens in 1..1_000) { "Contract token reward must be between 1 and 1000" }
         require(tokenCurrency.matches(Regex("[A-Za-z0-9_-]{1,16}"))) { "Unsafe contract token currency" }
-        require(itemPreset.matches(Regex("[a-z0-9_-]{1,64}"))) { "Unsafe contract item preset" }
-        require(itemAmount in 1..64) { "Contract item amount must be between 1 and 64" }
+        require(
+            (itemPreset.isEmpty() && itemAmount == 0) ||
+                (itemPreset.matches(Regex("[a-z0-9_-]{1,64}")) && itemAmount in 1..64),
+        ) { "Contract item requires a safe preset and an amount between 1 and 64" }
     }
 
     companion object {

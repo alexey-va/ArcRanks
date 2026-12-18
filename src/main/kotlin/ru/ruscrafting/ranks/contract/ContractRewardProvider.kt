@@ -38,11 +38,11 @@ sealed interface ContractRewardComponent {
     }
 }
 
-fun ContractBonusReward.components(): List<ContractRewardComponent> = listOf(
-    ContractRewardComponent.Money(money),
-    ContractRewardComponent.Tokens(tokens, tokenCurrency),
-    ContractRewardComponent.Item(itemAmount.toLong(), itemPreset),
-)
+fun ContractBonusReward.components(): List<ContractRewardComponent> = buildList {
+    add(ContractRewardComponent.Money(money))
+    add(ContractRewardComponent.Tokens(tokens, tokenCurrency))
+    if (hasDeliverableItem) add(ContractRewardComponent.Item(itemAmount.toLong(), itemPreset))
+}
 
 fun interface ContractRewardProvider {
     fun apply(player: Player, component: ContractRewardComponent): ContractRewardApplyResult

@@ -165,7 +165,7 @@ class ArcRanksConfigLoader(
             validateItemMaterial("celebration.scenes.$id.personal.toast", GuiItemSpec(scene.toast.material, scene.toast.customModelData), paperRuntimeAvailable)
             validateItemMaterial("celebration.scenes.$id.display", GuiItemSpec(scene.display.material, scene.display.customModelData), paperRuntimeAvailable)
         }
-        locale.validate(ranks.catalog, perks, weeklyKits)
+        locale.validate(ranks.catalog, perks)
     }
 
     private fun validateItemMaterial(path: String, spec: GuiItemSpec, paperRuntimeAvailable: Boolean) {

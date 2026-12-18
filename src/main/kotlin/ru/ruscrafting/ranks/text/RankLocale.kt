@@ -13,7 +13,6 @@ import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.SpecializationPath
 import ru.ruscrafting.ranks.perk.PerkCatalog
-import ru.ruscrafting.ranks.kit.WeeklyKitCatalog
 import java.nio.file.Path
 import java.time.Instant
 import java.time.Duration
@@ -159,7 +158,7 @@ class RankLocale private constructor(
         else -> "daily.period.weekly.hint"
     }, audience)
 
-    fun validate(catalog: RankCatalog, perks: PerkCatalog? = null, weeklyKits: WeeklyKitCatalog? = null) {
+    fun validate(catalog: RankCatalog, perks: PerkCatalog? = null) {
         val rankPaths = catalog.ranks.flatMap { rank ->
             listOf(rank.displayNameKey) + rank.benefitKeys + rank.benefitSections.map { it.titleKey }
         }
@@ -177,7 +176,6 @@ class RankLocale private constructor(
             )
         }
         val perkPaths = perks?.perks?.flatMap { listOf(it.nameKey, it.descriptionKey) }.orEmpty()
-        val weeklyKitPaths = weeklyKits?.definitions?.flatMap { listOf(it.summaryKey) + it.contentKeys }.orEmpty()
         renderer.validate(
             LocaleRequirements(
                 scalarPaths = DAILY_SCALARS + SCALAR_PATHS + DIALOG_SCALAR_PATHS + setOf(
@@ -218,7 +216,7 @@ class RankLocale private constructor(
                         "reminders.perks.available",
                         "reminders.perks.action",
                     ) + ProgressMetric.EARLY_PROMOTION_ACTIVITY_METRICS.map { "rank-trials.${it.name.lowercase()}" } +
-                    rankPaths + pathPaths + contractActionPaths + perkPaths + weeklyKitPaths,
+                    rankPaths + pathPaths + contractActionPaths + perkPaths,
                 listPaths = DAILY_LISTS + LIST_PATHS,
             ),
         )
@@ -441,7 +439,7 @@ class RankLocale private constructor(
             "gui.contracts.claim.ready.name",
             "gui.contracts.rewards.items.enchant_token",
             "gui.contracts.rewards.items.potion_token",
-            "gui.contracts.rewards.items.sf_lootbox",
+            "gui.contracts.rewards.item-suffix",
             "gui.contracts.complete.name",
             "gui.contracts.reroll.name",
             "gui.contracts.reroll-used.name",

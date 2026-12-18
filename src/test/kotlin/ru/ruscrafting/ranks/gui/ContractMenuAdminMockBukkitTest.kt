@@ -21,6 +21,7 @@ import ru.ruscrafting.ranks.contract.ActiveContract
 import ru.ruscrafting.ranks.contract.ContractAcceptResult
 import ru.ruscrafting.ranks.contract.ContractAdminCompleteResult
 import ru.ruscrafting.ranks.contract.ContractBoard
+import ru.ruscrafting.ranks.contract.ContractBonusReward
 import ru.ruscrafting.ranks.contract.ContractCycle
 import ru.ruscrafting.ranks.contract.ContractId
 import ru.ruscrafting.ranks.contract.ContractOffer
@@ -191,10 +192,11 @@ class ContractMenuAdminMockBukkitTest : StringSpec({
                 )
                 val cycle = ContractCycle.at(Instant.parse("2026-08-29T18:42:00Z"))
                 val active = ActiveContract(
-                    ContractId("aaaaaaaaaaaaaaaaaaaaaaaa"), cycle, 0, SpecializationPath.COMMUNITY,
+                    ContractId("aaaaaaaaaaaaaaaaaaaaaaaa"), cycle, 2, SpecializationPath.COMMUNITY,
                     0, 60, 6, 4,
+                    bonusReward = ContractBonusReward(5_000, 3, "tokens", "sf_lootbox", 1),
                 )
-                val board = ContractBoard(cycle, 0, 0, active, emptyList(), false)
+                val board = ContractBoard(cycle, 2, 2, active, emptyList(), false)
                 val players = mockk<RankPlayerService>()
                 val contracts = mockk<ContractService>()
                 every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(snapshot)
@@ -212,8 +214,13 @@ class ContractMenuAdminMockBukkitTest : StringSpec({
 
                     menu.open(player)
                     paper.performTicks(1)
-                    player.openInventory.topInventory.getItem(49)?.type shouldBe
-                        Material.GRAY_STAINED_GLASS_PANE
+                    val inventory = player.openInventory.topInventory
+                    inventory.getItem(49)?.type shouldBe Material.GRAY_STAINED_GLASS_PANE
+                    val plain = PlainTextComponentSerializer.plainText()
+                    val lore = requireNotNull(inventory.getItem(20)).itemMeta.lore().orEmpty().map(plain::serialize)
+                    lore.any { "5000 монет" in it || "5 000 монет" in it } shouldBe true
+                    lore.any { "+3 жетонов" in it } shouldBe true
+                    lore.none { "Slimefun" in it || "sf_lootbox" in it || " × " in it } shouldBe true
 
                     player.addAttachment(plugin, ContractMenu.ADMIN_CONTRACT_PERMISSION, true)
                     menu.open(player)

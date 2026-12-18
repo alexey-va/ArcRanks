@@ -1,5 +1,6 @@
 package ru.ruscrafting.ranks.gui
 
+import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -381,8 +382,16 @@ class ContractMenu(
     ): Map<String, net.kyori.adventure.text.Component> = mapOf(
         "money" to locale().text(reward.money),
         "tokens" to locale().text(reward.tokens),
-        "item-amount" to locale().text(reward.itemAmount),
-        "item" to locale().render("gui.contracts.rewards.items.${reward.itemPreset}", player),
+        "item-reward" to if (reward.hasDeliverableItem) {
+            locale().render(
+                "gui.contracts.rewards.item-suffix", player, mapOf(
+                    "item-amount" to locale().text(reward.itemAmount),
+                    "item" to locale().render("gui.contracts.rewards.items.${reward.itemPreset}", player),
+                ),
+            )
+        } else {
+            Component.empty()
+        },
     )
 
     private fun renderAdminControl(player: Player, inventory: Inventory, board: ContractBoard) {

@@ -17,8 +17,6 @@ rewards:
     money: 5000
     tokens: 3
     token-currency: tokens
-    item-preset: sf_lootbox
-    item-amount: 1
 targets:
   farming: 2400
   industry: 2400

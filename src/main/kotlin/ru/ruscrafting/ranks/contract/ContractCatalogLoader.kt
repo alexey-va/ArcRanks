@@ -15,8 +15,8 @@ class ContractCatalogLoader(private val config: Config) {
                 money = config.long("rewards.$tier.money"),
                 tokens = config.long("rewards.$tier.tokens"),
                 tokenCurrency = config.string("rewards.$tier.token-currency").trim(),
-                itemPreset = config.string("rewards.$tier.item-preset").trim(),
-                itemAmount = config.int("rewards.$tier.item-amount"),
+                itemPreset = config.string("rewards.$tier.item-preset", "").trim(),
+                itemAmount = config.int("rewards.$tier.item-amount", 0),
             )
         },
     )

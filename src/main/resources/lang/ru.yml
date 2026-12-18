@@ -90,8 +90,7 @@ commands:
       <#fff0d8>  <action-first></color>
       <#fff0d8>  <action-second></color>
       <#fff0d8>  <action-third></color>
-      <#f4bd6a>Награда:</color> <#2bba43><money> монет, <tokens> жет.</color>
-      <#f4bd6a>Предмет:</color> <#2bba43><item-amount> × <item>.</color>
+      <#f4bd6a>Награда:</color> <#2bba43><money> монет, <tokens> жет<item-reward>.</color>
       <#8c8c8c>После выполнения откройте </color><#f4bd6a>/rank legacy-contracts</color><#8c8c8c>.</color>
       <#8c8c8c>Заберите готовую награду.</color>
     already-active: '<prefix> <#ff9f0f>Сначала завершите активный контракт.</color>'
@@ -99,7 +98,7 @@ commands:
     cycle-complete: '<prefix> <#2bba43>Все контракты этой недели завершены.</color>'
     claimed: |-
       <prefix> <#2bba43>Контракт выполнен. Награда получена:</color>
-      <#fff0d8><money> монет, <tokens> жет. и <item-amount> × <item>.</color>
+      <#fff0d8><money> монет, <tokens> жетонов<item-reward>.</color>
     delivery-pending: |-
       <prefix> <#ff9f0f>Контракт закрыт, награда сохранена.</color>
       <#8c8c8c>Выдача повторится автоматически.</color>
@@ -529,34 +528,6 @@ ranks:
       12: '<italic:false><#8c8c8c>•</color> <#fff0d8>Команды: </color><#2bba43>/workbench, /condense, /uncondense, /grindstone, /anvil</color>'
       13: '<italic:false><#8c8c8c>•</color> <#fff0d8>Команды: </color><#2bba43>/hat, /skulls</color> <#8c8c8c>·</color> <#fff0d8>эффекты частиц: </color><#f4bd6a>5</color>'
       14: '<italic:false><#8c8c8c>•</color> <#fff0d8>Все эмоции ItemsAdder и отражение через </color><#2bba43>/mirror</color>'
-weekly-kits:
-  settler:
-    summary: '<italic:false><#8c8c8c>Простой запас для уверенного старта недели</color>'
-    contents: {1: '<italic:false><#fff0d8>• Мешочек припасов</color>', 2: '<italic:false><#fff0d8>• 1 ключ Slimefun-лутбокса</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 15 минут</color>'}
-  peasant:
-    summary: '<italic:false><#8c8c8c>Больше хозяйственных припасов и времени</color>'
-    contents: {1: '<italic:false><#fff0d8>• 2 мешочка припасов</color>', 2: '<italic:false><#fff0d8>• Ключи Slimefun и зачарования</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 30 минут</color>'}
-  citizen:
-    summary: '<italic:false><#8c8c8c>Припасы и трофей для новых маршрутов</color>'
-    contents: {1: '<italic:false><#fff0d8>• Мешочки припасов и исследователя</color>', 2: '<italic:false><#fff0d8>• 2 SF-ключа и 1 ключ элитных чар</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 45 минут</color>'}
-  artisan:
-    summary: '<italic:false><#8c8c8c>Материалы для стройки и добычи</color>'
-    contents: {1: '<italic:false><#fff0d8>• Мешочки строителя и шахтёра</color>', 2: '<italic:false><#fff0d8>• 2 SF-ключа, элитные чары и зелье</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 1 час</color>'}
-  knight:
-    summary: '<italic:false><#8c8c8c>Экспедиционный запас с технологиями</color>'
-    contents: {1: '<italic:false><#fff0d8>• Исследовательский и SF-мешочки</color>', 2: '<italic:false><#fff0d8>• 5 ключей разных лутбоксов</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 1.5 часа</color>'}
-  baron:
-    summary: '<italic:false><#8c8c8c>Серьёзный запас для большого владения</color>'
-    contents: {1: '<italic:false><#fff0d8>• Мешочки строителя и SF-инженера</color>', 2: '<italic:false><#fff0d8>• 7 ключей и кучка монет</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 2 часа</color>'}
-  count:
-    summary: '<italic:false><#8c8c8c>Редкие трофеи и логистика для долгих проектов</color>'
-    contents: {1: '<italic:false><#fff0d8>• Праздничный и SF-логистический мешочки</color>', 2: '<italic:false><#fff0d8>• 9 ключей и куча монет</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 2.5 часа</color>'}
-  prince:
-    summary: '<italic:false><#8c8c8c>Престижный запас с мистическими находками</color>'
-    contents: {1: '<italic:false><#fff0d8>• Праздничный и SF-мистический мешочки</color>', 2: '<italic:false><#fff0d8>• 10 ключей и мешок монет</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 3 часа</color>'}
-  caesar:
-    summary: '<italic:false><#8c8c8c>Высший недельный запас для вершины развития</color>'
-    contents: {1: '<italic:false><#fff0d8>• Царский и мастерский SF-мешочки</color>', 2: '<italic:false><#fff0d8>• 14 ключей и 2 мешка монет</color>', 3: '<italic:false><#fff0d8>• Буст работ ×1.5 на 4 часа</color>'}
 gui:
   title: '<italic:false><#20252b><bold>Ранги и развитие</bold></color>'
   common:
@@ -821,7 +792,7 @@ gui:
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>Награда:</bold></color>'
         - '<italic:false><#2bba43>+<money> монет</color>'
-        - '<italic:false><#2bba43>+<tokens> жет. • <item-amount> × <item></color>'
+        - '<italic:false><#2bba43>+<tokens> жет.<item-reward></color>'
         - '<italic:false><#8c8c8c>После получения награды контракт будет засчитан как один из трёх.</color>'
         - '<italic:false><#8c8c8c>Тогда появится следующий контракт с более ценной наградой.</color>'
         - '<italic:false><#ff9f0f>После выбора остальные два предложения исчезнут.</color>'
@@ -842,7 +813,7 @@ gui:
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>После выполнения вы получите:</bold></color>'
         - '<italic:false><#2bba43>+<money> монет</color>'
-        - '<italic:false><#2bba43>+<tokens> жетонов • <item-amount> × <item></color>'
+        - '<italic:false><#2bba43>+<tokens> жетонов<item-reward></color>'
         - '<italic:false><#8c8c8c>Контракт засчитается только после получения награды справа.</color>'
     ready:
       name: '<italic:false><#2bba43><bold>◆ Задача выполнена</bold></color>'
@@ -854,7 +825,7 @@ gui:
         - '<italic:false><#8c8c8c> </color>'
         - '<italic:false><#f4bd6a><bold>Вы получите:</bold></color>'
         - '<italic:false><#2bba43>+<money> монет</color>'
-        - '<italic:false><#2bba43>+<tokens> жетонов • <item-amount> × <item></color>'
+        - '<italic:false><#2bba43>+<tokens> жетонов<item-reward></color>'
         - '<italic:false><#8c8c8c>После выдачи появится следующий контракт недели.</color>'
     progress:
       active:
@@ -873,25 +844,23 @@ gui:
       active:
         name: '<italic:false><#8c8c8c>Награда контракта</color>'
         lore:
-          - '<italic:false><#2bba43>+<money> монет • +<tokens> жетонов</color>'
-          - '<italic:false><#2bba43><item-amount> × <item></color>'
+          - '<italic:false><#2bba43>+<money> монет • +<tokens> жетонов<item-reward></color>'
           - '<italic:false><#8c8c8c>После выдачи контракт будет засчитан как один из трёх.</color>'
           - '<italic:false><#8c8c8c>Награда станет доступна после выполнения цели.</color>'
       ready:
         name: '<italic:false><#2bba43><bold>Забрать награду</bold></color>'
         lore:
-          - '<italic:false><#2bba43>+<money> монет • +<tokens> жетонов</color>'
-          - '<italic:false><#2bba43><item-amount> × <item></color>'
+          - '<italic:false><#2bba43>+<money> монет • +<tokens> жетонов<item-reward></color>'
           - '<italic:false><#fff0d8>После выдачи контракт будет засчитан как один из трёх.</color>'
           - '<italic:false><#8c8c8c>Следом появится новый контракт с более ценной наградой.</color>'
           - '<italic:false><#8c8c8c> </color>'
           - '<italic:false><#8c8c8c>[</color><#2bba43>▶</color><#8c8c8c>]</color> <#2bba43>ЛКМ</color><#fff0d8> — забрать награду</color>'
     rewards:
+      item-suffix: ' • <item-amount> × <item>'
       items:
         enchant_token: '<italic:false>Токен зачарования'
         enchant_supply: '<italic:false>Припасы чародея'
         potion_token: '<italic:false>Токен зелья'
-        sf_lootbox: '<italic:false>Лутбокс Slimefun'
     admin:
       complete:
         name: '<italic:false><#c42323><bold>Админ: завершить контракт</bold></color>'
