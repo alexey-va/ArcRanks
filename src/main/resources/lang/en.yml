@@ -1291,7 +1291,7 @@ daily:
       - '<italic:false><#b8b8b8>Start any EliteMobs dungeon and stay until victory.'
       - '<italic:false><#b8b8b8>“To the dungeons” takes you to the Guild on Spawn.'
     contract:
-      - '<italic:false><#b8b8b8>Customers at the forge, bank, guild and restaurant on Spawn request specific resources.'
+      - '<italic:false><#b8b8b8>Customers at the forge, Trade Hall, guild and restaurant on Spawn request specific resources.'
       - '<italic:false><#b8b8b8>Right-click a customer, choose an open order and submit the items it requests.'
     vote:
       - '<italic:false><#b8b8b8>Open <#22d3ee>/vote <#b8b8b8>and vote on an available site.'
@@ -1549,8 +1549,8 @@ daily:
       name: '<italic:false><#92bed8>To the casino ›</color>'
       tooltip: '<italic:false><#e8dfd2>Teleport to the casino on Spawn. Choose a game and start it when you arrive.</color>'
     bank:
-      name: '<italic:false><#92bed8>To the bank ›</color>'
-      tooltip: '<italic:false><#e8dfd2>Teleport to the bank on Spawn. Check open resource orders with the customer.</color>'
+      name: '<italic:false><#92bed8>To the Trade Hall ›</color>'
+      tooltip: '<italic:false><#e8dfd2>Teleport to the Trade Hall on Spawn. Check open resource orders with the customer.</color>'
     guild:
       name: '<italic:false><#92bed8>To the village elder ›</color>'
       tooltip: '<italic:false><#e8dfd2>Teleport to the village elder on Spawn. Check open resource orders with them.</color>'
@@ -1667,7 +1667,7 @@ daily:
     lore:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Deliver <target> items for any open resource orders.'
-      - '<italic:false><#b8b8b8>An order requests specific resources. Customers are at the forge, bank, guild and restaurant on Spawn.'
+      - '<italic:false><#b8b8b8>An order requests specific resources. Customers are at the forge, Trade Hall, guild and restaurant on Spawn.'
       - '<italic:false><#b8b8b8>Right-click a customer, choose an open order and submit the items it requests.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
@@ -1682,7 +1682,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Make <target> successful deliveries for any open resource orders.'
       - '<italic:false><#b8b8b8>Submitting the requested resources counts as one delivery, regardless of the number of items.'
-      - '<italic:false><#b8b8b8>Find a customer at the forge, bank, guild or restaurant on Spawn. Right-click, choose an order and submit the resources it requests.'
+      - '<italic:false><#b8b8b8>Find a customer at the forge, Trade Hall, guild or restaurant on Spawn. Right-click, choose an order and submit the resources it requests.'
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   community:
