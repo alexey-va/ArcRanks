@@ -5,10 +5,13 @@ import org.bukkit.Server
 import org.bukkit.command.Command
 import org.bukkit.command.CommandExecutor
 import org.bukkit.command.CommandSender
+import org.bukkit.command.ConsoleCommandSender
+import org.bukkit.command.RemoteConsoleCommandSender
 import org.bukkit.command.TabCompleter
 import org.bukkit.entity.Player
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.whenCompleteSync
+import ru.arc.observability.StructuredDebugLine
 import ru.ruscrafting.ranks.admin.AdminProgressAdvanceResult
 import ru.ruscrafting.ranks.admin.AdminProgressService
 import ru.ruscrafting.ranks.analytics.AnalyticsService
@@ -53,6 +56,7 @@ class RankCommand(
     private val tasks: LifecycleTaskScope,
     private val reload: () -> java.util.concurrent.CompletableFuture<ArcRanksReloadResult>,
     private val dialogs: RankDialogController,
+    private val status: () -> Status,
     private val openDailyQuests: (Player) -> Unit = {},
     private val openClanQuests: (Player) -> Unit = {},
     private val questAdmin: QuestAdminCommand? = null,
@@ -62,7 +66,30 @@ class RankCommand(
     private val openQuestDisplaySettings: (Player) -> Unit = {},
     private val openQuestJournal: (Player) -> Unit = openDailyQuests,
 ) : CommandExecutor, TabCompleter {
+    class Status(
+        val version: String, val generation: Long, val ranks: Int, val questTemplates: Int,
+        val mysql: Boolean, val luckPerms: Boolean, val vault: Boolean, val reloading: Boolean,
+        val cachedPlayers: Int, val pending: Int, val rejected: Long,
+    ) {
+        val ready get() = mysql && luckPerms
+    }
+
+    private fun localConsole(sender: CommandSender) = sender is ConsoleCommandSender && sender !is RemoteConsoleCommandSender
+
     override fun onCommand(sender: CommandSender, command: Command, label: String, args: Array<out String>): Boolean {
+        if (args.firstOrNull().equals("debug", true)) {
+            when {
+                !localConsole(sender) || !command.name.equals("rank", true) -> noPermission(sender)
+                args.size != 1 -> sender.sendMessage(Component.text("/rank debug"))
+                else -> debug(sender)
+            }
+            return true
+        }
+        // The descriptor admits the operator console even when arcranks.use defaults to false.
+        if (command.name.equals("rank", true) && !localConsole(sender) && !sender.hasPermission("arcranks.use")) {
+            noPermission(sender)
+            return true
+        }
         if (command.name.equals("rankup", ignoreCase = true)) {
             val player = sender as? Player ?: return playerOnly(sender)
             when {
@@ -110,7 +137,10 @@ class RankCommand(
             "legacy-contracts" -> withPlayer(sender, contractMenu::open)
             "perks" -> withPlayer(sender, dialogs::beginFlowAndOpenPerks)
             "kit", "weekly" -> sender.sendMessage(locale().chat("commands.weekly-kit.retired", sender))
-            "help" -> sender.sendMessage(locale().chat("commands.help", sender))
+            "help" -> {
+                sender.sendMessage(locale().chat("commands.help", sender))
+                if (canViewAdmin(sender)) sender.sendMessage(locale().chat("commands.admin.hint", sender))
+            }
             "admin" -> admin(sender, args.drop(1))
             else -> sender.sendMessage(locale().chat("commands.help", sender))
         }
@@ -118,22 +148,23 @@ class RankCommand(
     }
 
     override fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<out String>): List<String> {
-        if (sender.hasPermission("arcranks.use") && command.name.equals("quests", true) && args.size == 1) {
+        if (command.name.equals("quests", true) && args.size == 1 && sender.hasPermission("arcranks.use")) {
             return listOf("daily", "weekly", "clan").filter { it.startsWith(args[0], ignoreCase = true) }
         }
-        if (!sender.hasPermission("arcranks.use") || command.name.lowercase() in setOf("quests", "perks", "rankup")) {
+        if (!command.name.equals("rank", true) || !localConsole(sender) && !sender.hasPermission("arcranks.use")) {
             return emptyList()
         }
-        val adminActions = listOf("inspect", "grant", "advance", "simulate", "analytics", "contract", "quests", "effects", "reload")
-            .filter { sender.hasPermission("arcranks.admin.${if (it == "advance") "grant" else it}") }
-            .filter { it != "quests" || questAdmin != null }
+        if (args.firstOrNull().equals("debug", true)) return if (args.size == 1 && localConsole(sender)) listOf("debug") else emptyList()
+        val adminActions = adminActions(sender)
+        if (args.firstOrNull().equals("admin", true) && !canViewAdmin(sender, adminActions)) return emptyList()
         if (args.size >= 3 && args[0].equals("admin", true) && args[1].lowercase() !in adminActions) return emptyList()
         if (args.size >= 3 && args[0].equals("admin", true) && args[1].equals("quests", true)) {
             return questAdmin?.complete(sender, args.drop(2)) ?: emptyList()
         }
         val options = when {
             args.size == 1 -> (if (sender is Player) listOf("quests", "chest", "dialog", "why", "benefits", "perks") else emptyList()) +
-                (if (adminActions.isNotEmpty()) listOf("admin") else emptyList()) + "help"
+                (if (canViewAdmin(sender, adminActions)) listOf("admin") else emptyList()) +
+                (if (localConsole(sender)) listOf("debug") else emptyList()) + "help"
             args.size == 2 && args[0].equals("admin", true) ->
                 adminActions
             args.size == 3 && args[0].equals("admin", true) && args[1].equals("effects", true) ->
@@ -154,6 +185,51 @@ class RankCommand(
             else -> emptyList()
         }
         return options.filter { it.startsWith(args.lastOrNull().orEmpty(), ignoreCase = true) }
+    }
+
+    private fun adminActions(sender: CommandSender) =
+        listOf("inspect", "grant", "advance", "simulate", "analytics", "contract", "quests", "effects", "reload")
+            .filter { sender.hasPermission("arcranks.admin.${if (it == "advance") "grant" else it}") }
+            .filter { it != "quests" || questAdmin != null }
+
+    private fun canViewAdmin(sender: CommandSender, actions: List<String> = adminActions(sender)) =
+        localConsole(sender) || sender is Player && sender.isOnline && actions.isNotEmpty()
+
+    private fun overview(sender: CommandSender) {
+        val actions = adminActions(sender)
+        if (!canViewAdmin(sender, actions)) return noPermission(sender)
+        val current = status()
+        val text = locale()
+        val mode = when {
+            !current.ready -> "unavailable"
+            settings().promotionMode != PromotionMode.ACTIVE -> "shadow"
+            !current.vault -> "no-wallet"
+            else -> "active"
+        }
+        sender.sendMessage(text.chat("commands.admin.overview", sender, mapOf(
+            "ranks" to text.text(current.ranks), "quests" to text.text(current.questTemplates),
+            "mode" to text.render("commands.admin.mode-$mode", sender), "pending" to text.text(current.pending),
+        )))
+        listOf("inspect", "analytics", "quests", "reload", "simulate", "effects", "advance", "contract")
+            .filter { it in actions }.take(3).forEach { sender.sendMessage(text.chat("commands.admin.hint-$it", sender)) }
+    }
+
+    private fun debug(sender: CommandSender) {
+        val current = status()
+        val config = settings()
+        val health = analyticsHealth()
+        sender.sendMessage(Component.text(StructuredDebugLine("ARCRANKS_DEBUG").line(
+            "version" to current.version, "ready" to current.ready, "mysql" to current.mysql,
+            "luckperms" to current.luckPerms, "vault" to current.vault, "promotion_mode" to config.promotionMode,
+            "generation" to current.generation, "reloading" to current.reloading, "ranks" to current.ranks,
+            "quest_templates" to current.questTemplates, "cached_players" to current.cachedPlayers,
+            "progress_pending" to current.pending, "progress_capacity" to config.maximumBufferEntries,
+            "progress_rejected" to current.rejected, "flush_ticks" to config.flushTicks,
+            "analytics_enabled" to config.analytics.enabled, "metrics_pending" to health.pendingMetricKeys,
+            "players_pending" to health.pendingPlayers, "metrics_dropped" to health.droppedMetricKeys,
+            "players_dropped" to health.droppedPlayers, "flush_failures" to health.flushFailures,
+            "flushing" to health.flushInProgress, "last_flush_epoch_ms" to health.lastSuccessfulFlushEpochMillis.takeIf { it > 0L },
+        )))
     }
 
     private fun withPlayerSnapshot(sender: CommandSender, action: (Player, RankPlayerSnapshot) -> Unit) {
@@ -237,6 +313,8 @@ class RankCommand(
 
     private fun admin(sender: CommandSender, args: List<String>) {
         when (args.firstOrNull()?.lowercase()) {
+            null, "help" -> overview(sender)
+            "debug" -> noPermission(sender)
             "reload" -> {
                 if (!sender.hasPermission("arcranks.admin.reload")) return noPermission(sender)
                 reload().whenCompleteSync(tasks) { result, failure ->

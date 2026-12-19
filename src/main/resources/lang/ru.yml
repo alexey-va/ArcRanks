@@ -172,6 +172,22 @@ commands:
       <prefix> <#c42323>Не удалось обновить ArcRanks:</color>
       <#8c8c8c><reason></color>
   admin:
+    overview: |-
+      <#f4bd6a>Рангов <ranks></color> <#8c8c8c>·</color> <#fff0d8>Шаблонов заданий <quests></color>
+      <mode> <#a8d8ff>В очереди на запись <pending></color>
+    mode-active: '<#5ce59a>Повышения включены.</color>'
+    mode-shadow: '<#f4bd6a>Повышения отключены.</color>'
+    mode-unavailable: '<#ff9f0f>Сервис недоступен.</color>'
+    mode-no-wallet: '<#ff9f0f>Оплата недоступна.</color>'
+    hint: '<#f4bd6a>/rank admin</color> <#a8d8ff>— управление рангами</color>'
+    hint-inspect: '<#f4bd6a>/rank admin inspect [ник]</color> <#a8d8ff>— проверить ранг</color>'
+    hint-analytics: '<#f4bd6a>/rank admin analytics</color> <#a8d8ff>— статистика повышений</color>'
+    hint-quests: '<#f4bd6a>/rank admin quests</color> <#a8d8ff>— команды заданий</color>'
+    hint-reload: '<#f4bd6a>/rank admin reload</color> <#a8d8ff>— обновить настройки</color>'
+    hint-simulate: '<#f4bd6a>/rank admin simulate [ник]</color> <#a8d8ff>— проверить условия</color>'
+    hint-effects: '<#f4bd6a>/rank admin effects list</color> <#a8d8ff>— список эффектов</color>'
+    hint-advance: '<#f4bd6a>/rank admin advance [ник]</color> <#a8d8ff>— добавить время</color>'
+    hint-contract: '<#f4bd6a>/rank admin contract complete [ник]</color> <#a8d8ff>— зачесть цель</color>'
     inspect: '<prefix> <#fff0d8><player>:</color> <#f4bd6a><rank></color>, <#8c8c8c>следующий — <next>.</color>'
     grant-success: '<prefix> <#2bba43><player>: +<amount> к <metric>.</color>'
     grant-duplicate: |-

@@ -53,6 +53,12 @@ without an empty filler row. Quest completion shows its title, quest name and ac
 - `/perks` and `/rank perks` manage two freely switchable slots and three saved sets.
 - `/rankup` opens a separate confirmation showing rank, balance and price.
   Only the pay action can initiate a debit. The bundled configuration starts in `SHADOW`.
+- `/rank admin` shows promotion availability and pending progress writes to
+  the local console and online players with `arcranks.use` and an existing
+  `arcranks.admin.<action>` permission. Each action keeps its own permission.
+- Only the local console can run `/rank debug`. It reads the current
+  configuration generation, provider readiness and progress and analytics
+  queues from memory. It never loads a player or starts a flush.
 
 Permanent ranks are `settler`, `peasant`, `citizen`, `artisan`, `knight`,
 `baron`, `count`, `prince`, and `caesar`. Their compatibility LuckPerms groups

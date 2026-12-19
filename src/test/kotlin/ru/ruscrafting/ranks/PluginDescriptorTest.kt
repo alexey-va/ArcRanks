@@ -28,6 +28,9 @@ class PluginDescriptorTest : StringSpec({
         commands.keys shouldContainAll listOf("rank", "quests", "rankup")
         @Suppress("UNCHECKED_CAST")
         val rankCommand = commands.getValue("rank") as Map<String, Any?>
+        rankCommand["aliases"] shouldBe listOf("ranks", "rang")
+        rankCommand["permission"] shouldBe "arcranks.use;arcranks.admin.inspect"
+        rankCommand["usage"].toString().contains("debug") shouldBe false
         rankCommand["usage"].toString().contains("dialog") shouldBe true
         @Suppress("UNCHECKED_CAST")
         val questsCommand = commands.getValue("quests") as Map<String, Any?>

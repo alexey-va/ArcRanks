@@ -601,6 +601,14 @@ open class ArcRanksPlugin : JavaPlugin() {
                 callbackTasks,
                 ::reloadPlugin,
                 dialogs,
+                status = {
+                    val config = configuration.current()
+                    RankCommand.Status(
+                        pluginMeta.version, config.generation, config.ranks.catalog.ranks.size, config.dailyQuests.pool.size,
+                        sqlReady.get(), luckPermsReady.get(), economy != null, reloadInFlight?.isDone == false,
+                        cache.size(), progressBuffer.pendingCount(), progressBuffer.rejectedCount(),
+                    )
+                },
                 openDailyQuests = questDialogs::beginFlowAndOpen,
                 openQuestJournal = questJournal::beginFlowAndOpen,
                 openClanQuests = clanDialogs::open,

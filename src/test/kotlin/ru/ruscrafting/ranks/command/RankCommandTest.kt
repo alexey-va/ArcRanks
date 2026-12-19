@@ -3,13 +3,22 @@ package ru.ruscrafting.ranks.command
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldContain
+import io.kotest.matchers.string.shouldNotContain
 import io.mockk.Called
+import io.mockk.Runs
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import io.mockk.verify
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.Server
 import org.bukkit.command.Command
+import org.bukkit.command.CommandSender
+import org.bukkit.command.ConsoleCommandSender
+import org.bukkit.command.RemoteConsoleCommandSender
+import org.bukkit.command.BlockCommandSender
 import org.bukkit.entity.Player
 import ru.arc.core.LifecycleTaskScope
 import ru.ruscrafting.ranks.admin.AdminProgressService
@@ -27,8 +36,95 @@ import ru.ruscrafting.ranks.promotion.PromotionService
 import ru.ruscrafting.ranks.reload.ArcRanksReloadResult
 import ru.ruscrafting.ranks.service.RankPlayerService
 import ru.ruscrafting.ranks.text.RankLocale
+import java.nio.file.Files
 
 class RankCommandTest : StringSpec({
+    "rank aliases show a permission-filtered overview and only local console sees the debug snapshot" {
+        val root = Files.createTempDirectory("arcranks-command")
+        try {
+            val locale = RankLocale(root, { "ru" }, { false })
+            val server = mockk<Server>()
+            var reads = 0
+            val command = rankCommand(locale = locale, server = server, status = {
+                reads++
+                RankCommand.Status("9.8.7", 18, 9, 43, true, true, true, false, 8, 17, 2)
+            })
+            val rank = namedCommand("rank")
+            val admin = mockk<Player>(relaxed = true)
+            every { admin.isOnline } returns true
+            every { admin.hasPermission("arcranks.use") } returns true
+            every { admin.hasPermission("arcranks.admin.inspect") } returns true
+            val messages = rankMessages(admin)
+            command.onCommand(admin, rank, "rang", arrayOf("AdMin")) shouldBe true
+            messages.plain() shouldContain "Рангов 9 · Шаблонов заданий 43"
+            messages.plain() shouldContain "В очереди на запись 17"
+            messages.plain() shouldContain "/rank admin inspect"
+            messages.plain() shouldNotContain "reload"
+            messages.plain() shouldNotContain "mysql"
+            command.onCommand(admin, rank, "rang", arrayOf("debug"))
+            command.onCommand(admin, rank, "ranks", arrayOf("help"))
+            messages.plain() shouldContain "У вас нет прав"
+            messages.plain().lowercase() shouldNotContain "debug"
+            reads shouldBe 1
+            command.onTabComplete(admin, rank, "ranks", arrayOf("")) shouldContain "admin"
+            command.onTabComplete(admin, rank, "ranks", arrayOf("admin", "")) shouldBe listOf("inspect")
+            val console = mockk<ConsoleCommandSender>(relaxed = true)
+            every { console.hasPermission("arcranks.admin.reload") } returns true
+            val output = rankMessages(console)
+            command.onCommand(console, rank, "rank", arrayOf("admin"))
+            output.plain() shouldContain "/rank admin reload"
+            output.plain() shouldNotContain "/rank admin inspect"
+            command.onTabComplete(console, rank, "rang", arrayOf("d")) shouldBe listOf("debug")
+            command.onTabComplete(console, rank, "rank", arrayOf("debug", "")) shouldBe emptyList()
+            repeat(2) { command.onCommand(console, rank, "ranks", arrayOf("DeBUG")) }
+            output.plain() shouldContain "ARCRANKS_DEBUG version=9.8.7 ready=true"
+            output.plain() shouldContain "progress_pending=17"
+            output.plain() shouldContain "progress_rejected=2"
+            output.plain() shouldContain "last_flush_epoch_ms=-"
+            command.onCommand(console, rank, "rank", arrayOf("debug", "bad"))
+            reads shouldBe 4
+            verify { server wasNot Called }
+        } finally {
+            ru.arc.config.ConfigManager.clear()
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    "ordinary players OP and remote sources cannot execute or discover debug or bypass the base permission" {
+        val rank = namedCommand("rank")
+        val server = mockk<Server>()
+        val dialogs = mockk<RankDialogController>()
+        val command = rankCommand(server = server, dialogs = dialogs)
+        val regular = mockk<Player>(relaxed = true)
+        val op = mockk<Player>(relaxed = true)
+        for (sender in listOf(regular, op, mockk<RemoteConsoleCommandSender>(relaxed = true), mockk<BlockCommandSender>(relaxed = true))) {
+            every { sender.hasPermission(any<String>()) } returns (sender !== regular)
+            every { sender.hasPermission("arcranks.use") } returns true
+            if (sender is Player) every { sender.isOnline } returns true
+            val messages = rankMessages(sender)
+            command.onCommand(sender, rank, "rang", arrayOf("DeBuG"))
+            command.onCommand(sender, rank, "ranks", arrayOf("debug", "help"))
+            command.onCommand(sender, rank, "rank", arrayOf("admin", "debug"))
+            command.onCommand(sender, rank, "rank", arrayOf("help"))
+            if (sender !== op) {
+                command.onCommand(sender, rank, "rank", arrayOf("admin"))
+                command.onTabComplete(sender, rank, "rang", arrayOf("ad")) shouldBe emptyList()
+                command.onTabComplete(sender, rank, "rank", arrayOf("admin", "")) shouldBe emptyList()
+            }
+            messages.plain().lowercase() shouldNotContain "debug"
+            command.onTabComplete(sender, rank, "rank", arrayOf("de")) shouldBe emptyList()
+            command.onTabComplete(sender, rank, "rank", arrayOf("debug", "")) shouldBe emptyList()
+            command.onTabComplete(sender, rank, "rank", arrayOf("ADMIN", "debug", "")) shouldBe emptyList()
+        }
+        every { op.hasPermission("arcranks.use") } returns false
+        command.onCommand(op, rank, "rank", emptyArray())
+        command.onCommand(op, rank, "rank", arrayOf("admin", "inspect", "Target"))
+        command.onCommand(op, rank, "rank", arrayOf("admin"))
+        command.onTabComplete(op, rank, "rank", arrayOf("")) shouldBe emptyList()
+        verify { server wasNot Called }
+        verify { dialogs wasNot Called }
+    }
+
     "settings command opens quest display settings without adding a quest-menu route" {
         val player = mockk<Player>(relaxed = true)
         every { player.hasPermission("arcranks.use") } returns true
@@ -45,7 +141,7 @@ class RankCommandTest : StringSpec({
     "legacy weekly kit commands report retirement and are absent from all suggestions" {
         val player = mockk<Player>(relaxed = true)
         every { player.hasPermission(any<String>()) } returns true
-        val locale = mockk<RankLocale>()
+        val locale = testRankLocale()
         val server = mockk<Server>()
         val command = rankCommand(locale = locale, server = server)
         val rank = namedCommand("rank")
@@ -112,6 +208,7 @@ class RankCommandTest : StringSpec({
 
     "direct perks command opens the same native dialog as rank perks" {
         val player = mockk<Player>(relaxed = true)
+        every { player.hasPermission("arcranks.use") } returns true
         val dialogs = mockk<RankDialogController>(relaxed = true)
         val command = rankCommand(dialogs = dialogs)
 
@@ -126,6 +223,7 @@ class RankCommandTest : StringSpec({
         val target = mockk<Player> { every { name } returns "Target" }
         val server = mockk<Server> { every { onlinePlayers } returns listOf(target) }
         val player = mockk<Player>(relaxed = true)
+        every { player.isOnline } returns true
         every { player.hasPermission("arcranks.use") } returns true
         val command = rankCommand(server = server)
         val rank = namedCommand("rank")
@@ -148,17 +246,26 @@ private fun namedCommand(name: String): Command = mockk {
     every { this@mockk.name } returns name
 }
 
+private fun rankMessages(sender: CommandSender) = mutableListOf<Component>().also { messages ->
+    every { sender.sendMessage(capture<Component>(messages)) } just Runs
+}
+
+private fun List<Component>.plain() = joinToString("\n", transform = PlainTextComponentSerializer.plainText()::serialize)
+
+private fun testRankLocale() = mockk<RankLocale> {
+    every { render(any(), any(), any()) } returns Component.empty()
+    every { chat(any(), any(), any()) } returns Component.empty()
+}
+
 private fun rankCommand(
     openDailyQuests: (Player) -> Unit = {},
     openQuestJournal: (Player) -> Unit = openDailyQuests,
     openQuestDisplaySettings: (Player) -> Unit = {},
     dialogs: RankDialogController = mockk(relaxed = true),
     server: Server = mockk(relaxed = true),
-    locale: RankLocale = mockk(),
+    locale: RankLocale = testRankLocale(),
+    status: () -> RankCommand.Status = { error("Unexpected status read") },
 ): RankCommand {
-    every { locale.render(any(), any()) } returns Component.empty()
-    every { locale.render(any(), any(), any()) } returns Component.empty()
-    every { locale.chat(any(), any(), any()) } returns Component.empty()
     return RankCommand(
         server = server,
         settings = { mockk<ArcRanksSettings>(relaxed = true) { every { promotionMode } returns PromotionMode.ACTIVE } },
@@ -176,6 +283,7 @@ private fun rankCommand(
         tasks = mockk<LifecycleTaskScope>(relaxed = true),
         reload = { java.util.concurrent.CompletableFuture.completedFuture(ArcRanksReloadResult.NoChanges(0)) },
         dialogs = dialogs,
+        status = status,
         openDailyQuests = openDailyQuests,
         openQuestJournal = openQuestJournal,
         openQuestDisplaySettings = openQuestDisplaySettings,
