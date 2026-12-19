@@ -44,7 +44,7 @@ redis:
   poolSize: 20
   tryAgainCount: 5
 # All RedisEconomy instances with the same cluster id will share the same data
-clusterId: ''
+clusterId: arcranks-e2e
 # How many chars are needed for a command autocompletion
 # Increase if you have a lot of players to list
 tab_complete_chars: 0

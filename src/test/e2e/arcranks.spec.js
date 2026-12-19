@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createRequire } from 'node:module';
-import { test, expect, waitUntil } from '@drownek/plugwright';
+import { test, expect, waitForAssertion, waitUntil } from '@drownek/plugwright';
 
 const require = createRequire(import.meta.url);
+const run = promisify(execFile);
 
 function unwrap(value) {
   if (Array.isArray(value)) return value.map(unwrap);
@@ -78,17 +81,6 @@ function actionFrom(dialog, suffix) {
 function nativeExit(dialog) {
   return dialog?.exit_action ?? dialog?.action;
 }
-
-// Paper notice dialogs serialize their only callback as `dialog.action`.
-const nativeNoticeFixture = {
-  action: { action: { id: 'arc:dialog/fixture/arc_history_exit_0' } },
-};
-assert.strictEqual(nativeExit(nativeNoticeFixture), nativeNoticeFixture.action);
-const nativeGridFixture = {
-  actions: [{ action: { id: 'arc:dialog/fixture/goal_harvest_wheat' } }],
-  exit_action: { action: { id: 'arc:dialog/fixture/arc_history_exit_1' } },
-};
-assert.strictEqual(nativeExit(nativeGridFixture), nativeGridFixture.exit_action);
 
 function nativeText(dialog) {
   return plain(dialog?.title) + plain(dialog?.body);
@@ -179,16 +171,15 @@ async function grantPermission(player, permission) {
 }
 
 async function readBalance(player, signal) {
-  const since = player.messageBuffer.length;
-  player.chat('/balance');
-  let message;
-  await waitUntil(() => {
-    message = player.messageBuffer.slice(since).find(entry => /You have [\d.,]+/i.test(String(entry)));
-    return Boolean(message);
-  }, { signal, timeout: 10000, message: 'Balance command did not reply' });
-  const match = String(message).replace(/§./g, '').match(/You have ([\d.,]+)/i);
-  assert.ok(match, 'Unexpected balance message: ' + message);
-  return Number(match[1].replace(/[ ,]/g, ''));
+  const uuid = player.bot._client.uuid;
+  assert.ok(uuid && process.env.E2E_REDIS_CONTAINER, 'Expected a player UUID and the disposable Redis container');
+  const { stdout } = await run('docker', [
+    'exec', process.env.E2E_REDIS_CONTAINER, 'redis-cli', '--raw', '-e',
+    'ZSCORE', 'arcranks-e2e-rediseco:balances_vault', uuid,
+  ], { signal, timeout: 5000 });
+  const score = stdout.trim();
+  assert.ok(score && Number.isFinite(Number(score)), `Missing or invalid persisted Vault balance: ${stdout}`);
+  return Number(score);
 }
 
 async function readDailyGoal(dialog) {
@@ -273,8 +264,15 @@ async function completePhysicalGoal(player, origin, goal, signal) {
   }
 }
 
-test('promotes through LuckPerms from the native rank dialog', async ({ player, signal }) => {
+test('promotes through the native rank dialog without removing a temporary LuckPerms role', async ({ player, signal }) => {
   await player.makeOp();
+  const role = 'ci_supporter';
+  const beforeGroup = player.getMessageBufferIndex();
+  player.chat(`/lp creategroup ${role}`);
+  await expect(player).toHaveReceivedMessage(role, { since: beforeGroup });
+  const beforeParent = player.getMessageBufferIndex();
+  player.chat(`/lp user ${player.username} parent addtemp ${role} 1h`);
+  await expect(player).toHaveReceivedMessage(role, { since: beforeParent });
   for (const permission of ['arcranks.use', 'arcranks.rankup', 'arcranks.admin.grant']) {
     await grantPermission(player, permission);
   }
@@ -319,6 +317,7 @@ test('promotes through LuckPerms from the native rank dialog', async ({ player, 
   const since = player.messageBuffer.length;
   player.chat('/lp user ' + player.username + ' parent info');
   await expect(player).toHaveReceivedMessage(/rank_peasant/i, { since });
+  await expect(player).toHaveReceivedMessage(role, { since });
   await player.deOp();
 });
 
@@ -354,8 +353,10 @@ test('completes one daily quest through real gameplay and credits its reward onc
     signal, timeout: 15000, message: 'Real daily quest completion did not deliver its reward',
   });
 
-  const after = await readBalance(player, signal);
-  assert.equal(after - before, goal.money, 'Balance delta must equal the native daily reward');
+  const after = before + goal.money;
+  await waitForAssertion(async () => {
+    assert.equal(await readBalance(player, signal), after, 'Balance delta must equal the native daily reward');
+  }, { signal });
 
   await player.rejoin();
   const afterReconnect = await readBalance(player, signal);

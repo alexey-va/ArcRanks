@@ -10,10 +10,10 @@ version = "0.23.15"
 description = "Cross-server rank progression for RusCrafting"
 
 val e2eArcJar = providers.gradleProperty("e2eArcJar")
-    .orElse(layout.projectDirectory.file("e2e-arc/build/libs/ARC.jar").asFile.absolutePath)
+    .orElse(layout.buildDirectory.file("paper-e2e/ARC.jar").map { it.asFile.absolutePath })
 val e2eRedisEconomyJar = providers.gradleProperty("e2eRedisEconomyJar").map { file(it) }
 val e2eArcCoreJar = providers.gradleProperty("e2eArcCoreJar")
-    .orElse(layout.buildDirectory.file("e2e-dependencies/ArcCore-0.1.28.jar").map { it.asFile.absolutePath })
+    .orElse(layout.buildDirectory.file("paper-e2e/ArcCore.jar").map { it.asFile.absolutePath })
 
 val dialogPreviewAdapter = providers.gradleProperty("dialogPreviewArcJar").orNull?.let { arcJar ->
     tasks.register<Sync>("extractDialogPreviewAdapter") {
@@ -28,6 +28,19 @@ val integrationTestSourceSet = sourceSets.create("integrationTest") {
     kotlin.srcDir("src/integrationTest/kotlin")
     compileClasspath += sourceSets.main.get().output + sourceSets.test.get().output
     runtimeClasspath += sourceSets.main.get().output + sourceSets.test.get().output
+}
+
+// Keep ARC's test classes, using Paper's Adventure and the plugin's ArcCore menu dependency.
+val arcProvider = "ru.ruscrafting:ARC:1.4.572"
+val arcProviderJar = configurations.detachedConfiguration(dependencies.create(arcProvider)).apply {
+    isTransitive = false
+}
+val arcTestClasses = tasks.register<Sync>("extractArcProviderTestClasses") {
+    val excludedPackages = listOf("net/kyori/**", "ru/arc/paper/menu/**")
+    inputs.property("excludedPackages", excludedPackages)
+    from({ zipTree(arcProviderJar.singleFile) })
+    exclude(excludedPackages)
+    into(layout.buildDirectory.dir("arc-provider-test"))
 }
 
 repositories {
@@ -57,8 +70,6 @@ java { toolchain { languageVersion.set(JavaLanguageVersion.of(25)) } }
 kotlin { jvmToolchain(25) }
 
 dependencies {
-    // The existing Paper dependency owns XMessage and AnnounceManager at runtime.
-    val arcProvider = "ru.ruscrafting:ARC:1.4.572"
     implementation(project(":arc-ranks-api"))
     implementation(kotlin("stdlib"))
     implementation("ru.ruscrafting.arc:arc-core:2.7.100")
@@ -103,7 +114,7 @@ dependencies {
     testImplementation("me.clip:placeholderapi:2.12.3")
     testImplementation("com.github.Zrips:CMI-API:9.8.6.4")
     testImplementation("com.github.Zrips:CMILib:1.5.8.1")
-    testImplementation(arcProvider) { isTransitive = false }
+    testImplementation(files(arcTestClasses.map { it.destinationDir }))
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     "integrationTestImplementation"(sourceSets.test.get().output)
     "integrationTestImplementation"("ru.ruscrafting.arc:arc-core-integration-testing:2.7.100")
@@ -160,7 +171,7 @@ tasks {
 }
 
 plugwright {
-    minecraftVersion.set("26.1.2")
+    minecraftVersion.set("26.3")
     runDir.set(layout.buildDirectory.dir("plugwright"))
     testsDir.set(layout.projectDirectory.dir("src/test/e2e"))
     downloadNode.set(true)
@@ -168,7 +179,6 @@ plugwright {
     acceptEula.set(true)
     jvmArgs.set(listOf("-Xms512M", "-Xmx2G", "-XX:ActiveProcessorCount=2"))
     downloadPlugins {
-        url("https://github.com/retrooper/packetevents/releases/download/v2.12.1/packetevents-spigot-2.12.1.jar")
         url("https://cdn.modrinth.com/data/Vebnzrzj/versions/OrIs0S6b/LuckPerms-Bukkit-5.5.17.jar")
         url("https://github.com/MilkBowl/Vault/releases/download/1.7.3/Vault.jar")
         if (!e2eRedisEconomyJar.isPresent) {
@@ -176,9 +186,12 @@ plugwright {
         }
     }
     writeFiles {
+        file("plugins/ViaVersion.jar", rootProject.file("build/paper-e2e/ViaVersion.jar"))
+        file("plugins/ViaBackwards.jar", rootProject.file("build/paper-e2e/ViaBackwards.jar"))
+        file("plugins/PacketEvents.jar", rootProject.file("build/paper-e2e/PacketEvents.jar"))
         file("server.properties", projectDir.resolve("src/test/e2e/fixtures/server.properties"))
         file("plugins/ARC.jar", file(e2eArcJar.get()))
-        file("plugins/ArcCore-0.1.28.jar", file(e2eArcCoreJar.get()))
+        file("plugins/ArcCore.jar", file(e2eArcCoreJar.get()))
         file("plugins/ArcCore/modules/redis.yml", projectDir.resolve("src/test/e2e/fixtures/arc-redis.yml"))
         file("plugins/ARC/modules/runtime.yml", projectDir.resolve("src/test/e2e/fixtures/arc-runtime.yml"))
         file("plugins/ARC/modules/ops-http.yml", projectDir.resolve("src/test/e2e/fixtures/arc-ops-http.yml"))
@@ -189,4 +202,9 @@ plugwright {
         file("plugins/ArcRanks/config.yml", projectDir.resolve("src/test/e2e/fixtures/config.yml").readText())
         file("plugins/ArcRanks/daily-quests.yml", projectDir.resolve("src/test/e2e/fixtures/daily-quests.yml").readText())
     }
+}
+
+tasks.named<me.drownek.plugwright.PlugwrightTestTask>("plugwrightTest") {
+    serverJarPath.set(rootProject.file("build/paper-e2e/paper.jar").absolutePath)
+    minecraftVersion.set("26.1") // ViaBackwards translates the pinned Mineflayer protocol.
 }

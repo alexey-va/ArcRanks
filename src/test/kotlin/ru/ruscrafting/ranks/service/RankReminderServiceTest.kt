@@ -271,8 +271,7 @@ class RankReminderServiceTest : StringSpec({
 
         composer.compose(player, reminderSnapshot(RankEligibility.READY, null))
         path shouldBe "reminders.rank.ready"
-        values!!.getValue("action").clickEvent()?.action() shouldBe ClickEvent.Action.RUN_COMMAND
-        values!!.getValue("action").clickEvent()?.value() shouldBe "/rank"
+        values!!.getValue("action").clickEvent() shouldBe ClickEvent.runCommand("/rank")
 
         composer.compose(
             player,
@@ -295,8 +294,7 @@ class RankReminderServiceTest : StringSpec({
 
         composer.composePerks(player)
         path shouldBe "reminders.perks.available"
-        values!!.getValue("action").clickEvent()?.action() shouldBe ClickEvent.Action.RUN_COMMAND
-        values!!.getValue("action").clickEvent()?.value() shouldBe "/perks"
+        values!!.getValue("action").clickEvent() shouldBe ClickEvent.runCommand("/perks")
         verify { locale.render("reminders.perks.action", player) }
     }
 })
