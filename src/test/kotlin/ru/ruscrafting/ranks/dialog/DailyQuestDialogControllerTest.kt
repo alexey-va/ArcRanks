@@ -7,6 +7,7 @@ import io.mockk.mockk
 import net.kyori.adventure.key.Key
 import io.papermc.paper.connection.PlayerGameConnection
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.entity.Player
 import org.bukkit.command.CommandSender
@@ -73,7 +74,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                 controller.beginFlowAndOpen(player)
                 capture.screens.last().id shouldBe "ranks.daily"
                 // A command opens a new flow: Core owns the truthful closing footer.
-                PlainTextComponentSerializer.plainText().serialize(capture.screens.last().exitButton!!.label) shouldBe "Close"
+                capture.screens.last().exitButton!!.label shouldBe
+                    Component.translatable("mco.notification.dismiss", "Закрыть", NamedTextColor.WHITE)
                 pending.complete(board)
                 paper.performTicks(2)
                 val catalog = capture.screens.last()

@@ -7,6 +7,7 @@ import io.mockk.mockk
 import io.papermc.paper.connection.PlayerGameConnection
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
@@ -44,7 +45,8 @@ class ClanQuestDialogControllerTest : FunSpec({
                     val catalog = capture.last()
                     catalog.id shouldBe "ranks.clan"
                     catalog.columns shouldBe 1
-                    plain(catalog.exitButton!!.label) shouldBe "Close"
+                    catalog.exitButton!!.label shouldBe
+                        Component.translatable("mco.notification.dismiss", "Закрыть", NamedTextColor.WHITE)
                     capture.text().contains(board.clanName) shouldBe true
                     capture.text().contains("02.11.2026") shouldBe true
                     capture.text().contains("00:00 UTC") shouldBe true
