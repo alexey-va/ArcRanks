@@ -1,7 +1,7 @@
 # Real Paper rank menu tests
 
 The GitHub E2E job starts a disposable MySQL service, supplies its synthetic
-password through `ARC_RANKS_MYSQL_PASSWORD`, and runs `./gradlew plugwrightTest`.
+password through `ARC_RANKS_MYSQL_PASSWORD`, and runs `bash ../arc-core/.github/actions/paper-e2e/run.sh build/plugwright --shared-client plugwrightTest`.
 The shared Paper E2E action verifies and stages Paper 26.3 and the ARC providers in `build/paper-e2e/`. Plugwright 2.0.4 and Node 22.14.0
 drive a native 26.3 client (protocol 777). The provider step in
 [`ci.yml`](../../../.github/workflows/ci.yml) verifies RedisEconomy 4.5.12.
