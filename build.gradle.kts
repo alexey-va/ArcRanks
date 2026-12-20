@@ -59,7 +59,6 @@ repositories {
     maven("https://repo.codemc.io/repository/maven-public/") {
         content { includeGroup("com.github.retrooper") }
     }
-    maven("https://repo.extendedclip.com/releases/")
     maven("https://jitpack.io")
     maven("https://maven.enginehub.org/repo/") {
         content { includeGroupByRegex("com\\.sk89q(\\..*)?"); includeGroupByRegex("org\\.enginehub(\\..*)?") }
@@ -88,7 +87,7 @@ dependencies {
     compileOnly("com.github.retrooper:packetevents-spigot:2.12.1") { exclude(group = "io.netty") }
     compileOnly("net.luckperms:api:5.5")
     compileOnly("com.github.MilkBowl:VaultAPI:1.7") { isTransitive = false }
-    compileOnly("me.clip:placeholderapi:2.12.3")
+    compileOnly("ru.ruscrafting.thirdparty:placeholderapi:2.12.3")
     compileOnly("com.github.Zrips:CMI-API:9.8.6.4")
     compileOnly("com.github.Zrips:CMILib:1.5.8.1")
     compileOnly("com.github.angeschossen:LandsAPI:7.25.4")
@@ -111,7 +110,7 @@ dependencies {
     testImplementation("ru.ruscrafting.arc:arc-onboarding-api:0.1.5")
     testImplementation("net.luckperms:api:5.5")
     testImplementation("com.github.MilkBowl:VaultAPI:1.7") { isTransitive = false }
-    testImplementation("me.clip:placeholderapi:2.12.3")
+    testImplementation("ru.ruscrafting.thirdparty:placeholderapi:2.12.3")
     testImplementation("com.github.Zrips:CMI-API:9.8.6.4")
     testImplementation("com.github.Zrips:CMILib:1.5.8.1")
     testImplementation(files(arcTestClasses.map { it.destinationDir }))
