@@ -2,9 +2,8 @@
 
 The GitHub E2E job starts a disposable MySQL service, supplies its synthetic
 password through `ARC_RANKS_MYSQL_PASSWORD`, and runs `./gradlew plugwrightTest`.
-The shared Paper E2E action verifies and stages Paper 26.3, the ARC providers
-and the protocol bridge in `build/paper-e2e/`. Plugwright 2.0.4 and Node 22.14.0
-drive a 26.1 client via ViaBackwards. The provider step in
+The shared Paper E2E action verifies and stages Paper 26.3 and the ARC providers in `build/paper-e2e/`. Plugwright 2.0.4 and Node 22.14.0
+drive a native 26.3 client (protocol 777). The provider step in
 [`ci.yml`](../../../.github/workflows/ci.yml) verifies RedisEconomy 4.5.12.
 The isolated server binds to 127.0.0.1:25565, stores disposable data under
 `build/plugwright` and retains its logs in CI.

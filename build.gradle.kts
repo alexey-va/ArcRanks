@@ -186,8 +186,6 @@ plugwright {
         }
     }
     writeFiles {
-        file("plugins/ViaVersion.jar", rootProject.file("build/paper-e2e/ViaVersion.jar"))
-        file("plugins/ViaBackwards.jar", rootProject.file("build/paper-e2e/ViaBackwards.jar"))
         file("plugins/PacketEvents.jar", rootProject.file("build/paper-e2e/PacketEvents.jar"))
         file("server.properties", projectDir.resolve("src/test/e2e/fixtures/server.properties"))
         file("plugins/ARC.jar", file(e2eArcJar.get()))
@@ -206,5 +204,4 @@ plugwright {
 
 tasks.named<me.drownek.plugwright.PlugwrightTestTask>("plugwrightTest") {
     serverJarPath.set(rootProject.file("build/paper-e2e/paper.jar").absolutePath)
-    minecraftVersion.set("26.1") // ViaBackwards translates the pinned Mineflayer protocol.
 }

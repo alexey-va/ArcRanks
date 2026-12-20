@@ -160,14 +160,20 @@ function nativeDialog(player, signal) {
   };
 }
 
-async function grantPermission(player, permission) {
-  const since = player.messageBuffer.length;
-  player.chat('/lp user ' + player.username + ' permission set ' + permission + ' true');
-  await expect(player).toHaveReceivedMessage(
-    new RegExp('Set ' + permission.replace('.', '\\.') + ' to true', 'i'),
-    { since },
-  );
+async function runLuckPerms(player, command, expected) {
+  const since = player.getMessageBufferIndex();
+  player.chat('/lp ' + command);
+  await expect(player).toHaveReceivedMessage(expected, { since });
+  // LuckPerms throttles consecutive commands from the same player, even after a reply.
   await player.bot.waitForTicks(20);
+}
+
+async function grantPermission(player, permission) {
+  await runLuckPerms(
+    player,
+    'user ' + player.username + ' permission set ' + permission + ' true',
+    new RegExp('Set ' + permission.replaceAll('.', '\\.') + ' to true', 'i'),
+  );
 }
 
 async function readBalance(player, signal) {
@@ -267,12 +273,8 @@ async function completePhysicalGoal(player, origin, goal, signal) {
 test('promotes through the native rank dialog without removing a temporary LuckPerms role', async ({ player, signal }) => {
   await player.makeOp();
   const role = 'ci_supporter';
-  const beforeGroup = player.getMessageBufferIndex();
-  player.chat(`/lp creategroup ${role}`);
-  await expect(player).toHaveReceivedMessage(role, { since: beforeGroup });
-  const beforeParent = player.getMessageBufferIndex();
-  player.chat(`/lp user ${player.username} parent addtemp ${role} 1h`);
-  await expect(player).toHaveReceivedMessage(role, { since: beforeParent });
+  await runLuckPerms(player, 'creategroup ' + role, role);
+  await runLuckPerms(player, 'user ' + player.username + ' parent addtemp ' + role + ' 1h', role);
   for (const permission of ['arcranks.use', 'arcranks.rankup', 'arcranks.admin.grant']) {
     await grantPermission(player, permission);
   }
