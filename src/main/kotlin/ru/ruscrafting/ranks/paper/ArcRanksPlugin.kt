@@ -68,6 +68,7 @@ import ru.ruscrafting.ranks.progress.DynamicTickCadence
 import ru.ruscrafting.ranks.progress.EliteMobsProgressListener
 import ru.ruscrafting.ranks.progress.PeriodicProgressSampler
 import ru.ruscrafting.ranks.progress.ProgressBuffer
+import ru.ruscrafting.ranks.progress.ProgressMutation
 import ru.ruscrafting.ranks.progress.RankProgressListener
 import ru.ruscrafting.ranks.promotion.MySqlPromotionRepository
 import ru.ruscrafting.ranks.promotion.PromotionConfiguration
@@ -88,6 +89,7 @@ import ru.arc.paper.display.PaperPacketDisplays
 import java.nio.file.Files
 import java.time.Clock
 import java.time.Duration
+import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -239,27 +241,23 @@ open class ArcRanksPlugin : JavaPlugin() {
             var deliverDailyRewards: (java.util.UUID) -> Unit = {}
             val progressBuffer = ProgressBuffer(
                 maximumEntriesProvider = { configuration.current().settings.maximumBufferEntries },
-                writer = { id, mutations -> progress.applyMutations(id, mutations).also { future ->
-                    future.whenCompleteSync(callbackTasks) { _, failure ->
-                        if (failure == null) {
-                            if (
-                                server.getPlayer(id)?.isOnline == true &&
-                                mutations.any { it.metric == ProgressMetric.ACTIVE_MINUTES }
-                            ) {
-                                playerService.refreshAfterActiveTimePersistence(id).whenComplete { _, refreshFailure ->
-                                    if (refreshFailure != null) {
-                                        logger.log(
-                                            java.util.logging.Level.WARNING,
-                                            "Could not refresh cached ArcRanks active-time progress for $id",
-                                            refreshFailure,
-                                        )
-                                    }
-                                }
+                writer = progressWriter(callbackTasks, progress::applyMutations) { id, mutations ->
+                    if (
+                        server.getPlayer(id)?.isOnline == true &&
+                        mutations.any { it.metric == ProgressMetric.ACTIVE_MINUTES }
+                    ) {
+                        playerService.refreshAfterActiveTimePersistence(id).whenComplete { _, refreshFailure ->
+                            if (refreshFailure != null) {
+                                logger.log(
+                                    java.util.logging.Level.WARNING,
+                                    "Could not refresh cached ArcRanks active-time progress for $id",
+                                    refreshFailure,
+                                )
                             }
-                            deliverDailyRewards(id)
                         }
                     }
-                } },
+                    deliverDailyRewards(id)
+                },
             ).also { buffer = it }
             val eligiblePerks: (java.util.UUID) -> Collection<ru.ruscrafting.ranks.perk.PerkId> = { playerId ->
                 val source = cache.perkProgress(playerId)
@@ -1011,6 +1009,23 @@ open class ArcRanksPlugin : JavaPlugin() {
             ArcRanksLiveArea.RANK_RULES,
             ArcRanksLiveArea.MASTERY,
         )
+    }
+}
+
+internal fun progressWriter(
+    callbacks: LifecycleTaskScope,
+    persist: (UUID, List<ProgressMutation>) -> CompletableFuture<Unit>,
+    onPersisted: (UUID, List<ProgressMutation>) -> Unit,
+): (UUID, List<ProgressMutation>) -> CompletableFuture<Unit> {
+    // The final flush starts after gameplay callbacks close. Bind their token while
+    // active and always return the storage future so shutdown waits for the commit.
+    val token = callbacks.token()
+    return { playerId, mutations ->
+        persist(playerId, mutations).also { write ->
+            write.whenCompleteSync(callbacks, token) { _, failure ->
+                if (failure == null) onPersisted(playerId, mutations)
+            }
+        }
     }
 }
 

@@ -63,6 +63,46 @@ class PeriodicProgressSamplerTest : StringSpec({
         tasks.close()
     }
 
+    "shutdown preserves verified active time while neighbor planning is still pending" {
+        val world = mockk<World>()
+        every { world.name } returns "world"
+        every { world.uid } returns UUID.randomUUID()
+        val active = creativePlayer(world, UUID.randomUUID())
+        every { active.gameMode } returns GameMode.SURVIVAL
+        val idle = creativePlayer(world, UUID.randomUUID())
+        every { idle.idleDuration } returns Duration.ofDays(1)
+        val server = mockk<Server>()
+        every { server.onlinePlayers } returns listOf(active, idle)
+        val settings = ArcRanksSettings.loadFresh(Files.createTempDirectory("arcranks-stop-sampling")) {
+            "test-secret"
+        }
+        val writes = mutableListOf<Pair<UUID, ProgressMutation>>()
+        val buffer = ProgressBuffer(16) { id, batch ->
+            writes += batch.map { id to it }
+            CompletableFuture.completedFuture(Unit)
+        }
+        val scheduler = TestTaskScheduler()
+        val tasks = LifecycleTaskScope(scheduler)
+        val work = BudgetedTaskQueue(tasks, maximumSteps = 1)
+        val pendingWorker = ArrayDeque<Runnable>()
+        PeriodicProgressSampler(server, { settings }, buffer, null, tasks, work,
+            Executor(pendingWorker::addLast), { throw it }).sampleMinutes(1)
+        scheduler.tick(8)
+        pendingWorker.size shouldBe 1
+        work.close()
+        tasks.close()
+        pendingWorker.removeFirst().run()
+        scheduler.tick(8)
+        buffer.flushAll().join()
+
+        writes.size shouldBe 1
+        val (id, mutation) = writes.single()
+        id shouldBe active.uniqueId
+        mutation.metric shouldBe ProgressMetric.ACTIVE_MINUTES
+        (mutation as ProgressMutation.Add).delta shouldBe 1L
+        mutation.questDeltas shouldBe mapOf("active" to 1L)
+    }
+
     "immutable neighbor planning preserves worlds and exact three dimensional distance" {
         val world = UUID.randomUUID()
         val first = RankSamplePlayer(UUID.randomUUID(), world, -1.0, 64.0, 0.0, true, null)

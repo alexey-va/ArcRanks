@@ -69,8 +69,12 @@ at cutover because historical aggregates mixed actions and bonuses. One raw
 action counts once even if multiple cards advanced. Admin grants cannot
 write these activity metrics. See [the progression table](README.md#player-flow).
 
-Local high-frequency counters use a bounded coalescing buffer. A successful
-promotion always flushes that player's buffer before evaluation. External
+Local high-frequency counters use a bounded coalescing buffer. Active minutes
+enter it when the online, world, mode and idle checks pass, before asynchronous
+neighbor planning. Shutdown cancels gameplay callbacks and waits for all
+accepted batches, including writes queued behind an earlier commit, before
+closing SQL. Cache refresh and reward delivery belong to the live runtime.
+A successful promotion always flushes that player's buffer before evaluation. External
 plugins use `RankProgressApi`, whose durable `source + eventId` identity makes
 delivery idempotent across retries and servers.
 

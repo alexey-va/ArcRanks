@@ -49,6 +49,11 @@ class PeriodicProgressSampler(
                 if (player.isOnline && collection.allowsWorld(player.world.name) && ProgressEventRules.activeSample(
                         player.gameMode, player.idleDuration.seconds.coerceAtLeast(0), current.maximumIdleSeconds,
                     )) {
+                    // A quit or stop can cancel the later neighbor pass. The active
+                    // sample is already valid and must be included in the next flush.
+                    if (collection.activeEnabled) {
+                        buffer.recordCounter(player.uniqueId, ProgressMetric.ACTIVE_MINUTES, minutes, mapOf("active" to minutes))
+                    }
                     val gameplay = collection.allows(player.gameMode.name, player.world.name)
                     val location = player.location
                     val wealth = if (gameplay && collection.wealthEnabled) {
@@ -70,7 +75,6 @@ class PeriodicProgressSampler(
                     if (results.hasNext()) {
                         val (player, neighbors) = results.next()
                         if (server.getPlayer(player.id)?.isOnline == true) {
-                            if (collection.activeEnabled) buffer.recordCounter(player.id, ProgressMetric.ACTIVE_MINUTES, minutes, mapOf("active" to minutes))
                             if (player.gameplay && collection.communityEnabled && neighbors >= collection.communityMinimumNearbyPlayers) {
                                 buffer.recordCounter(player.id, ProgressMetric.COMMUNITY_MINUTES, minutes, mapOf("community" to minutes))
                             }
