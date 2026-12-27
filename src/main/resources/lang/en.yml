@@ -239,6 +239,178 @@ duration:
   days-hours-minutes: '<days>d <hours>h <minutes>m'
 dialogs:
   atlas:
+    reward: '<#ffdd8a>Reward</color>'
+    key-spawn: '<#e8dfd2>Enter Spawn to receive the key.</color>'
+    time-left: '<#e8dfd2>Time left</color>'
+    next-set: '<#e8dfd2>Next reset</color>'
+    clan-damage: '<#d7e5ef>At least <minimum> clanmates must damage the same enemy.</color>'
+    clan-dungeon: '<#d7e5ef>At least <minimum> clanmates must start and finish the run together.</color>'
+    clan-arena: '<#d7e5ef>Play on one team, duel or join a free-for-all with at least <minimum> clanmates in the match.</color>'
+    clan-campaign: '<#d7e5ef>At least <minimum> clanmates. Any order.</color>'
+    clan-limit: '<#d7e5ef>You can cover <cap>% of each goal. Clanmates cover the rest.</color>'
+    clan-complete: '<#9bd48d>✔ Project complete</color>'
+    renown: '<#99f1c9>+<renown> clan renown</color>'
+    objective-unavailable: '<#ffb277>Objective unavailable. Try again later.</color>'
+    choose-one: '<#ffdd8a>Choose one option.</color>'
+    optional: '<#92bed8>not required</color>'
+    bonus-included: '<#9bd48d>Includes +<extra-money> coins</color>'
+    bonus-missed: '<#92bed8>No bonus</color>'
+    material:
+      harvest_wheat: 'Wheat'
+      harvest_carrots: 'Carrots'
+      harvest_potatoes: 'Potatoes'
+      harvest_beetroots: 'Beetroots'
+      fish_cod: 'Cod'
+      fish_salmon: 'Salmon'
+      fish_pufferfish: 'Pufferfish'
+      fish_tropical_fish: 'Tropical fish'
+      craft_bread: 'Bread'
+      craft_torch: 'Torches'
+      craft_chest: 'Chests'
+      craft_paper: 'Paper'
+    action:
+      craft_bread: 'Craft bread'
+      craft_torch: 'Craft torches'
+      harvest_wheat: 'Harvest ripe wheat'
+      travel: 'Travel without teleporting (blocks)'
+      play_active: 'Stay active (minutes)'
+      dungeon: 'Clear any EliteMobs dungeon'
+      sidejob_order: 'Finish side jobs at Spawn'
+      farm_job: 'Help finish farm shifts · /arcfarms'
+      smelt_iron_ingot: 'Take iron ingots from a furnace'
+      smelt_baked_potato: 'Take baked potatoes from a furnace'
+      enchant: 'Enchant items at an enchanting table'
+      breed: 'Breed baby animals'
+      build: 'Place blocks by hand'
+      decorate: 'Hang item frames or paintings'
+      craft_stone_bricks: 'Craft stone bricks'
+      build_stone_bricks: 'Place stone bricks by hand'
+      fish: 'Catch loot with a regular fishing rod'
+    guide:
+      crops: '<#d7e5ef>Harvest ripe crops. Each plant counts once.</color>'
+      catch: '<#d7e5ef>Use a regular rod on Survival. If the Atlas is on, run <#ffdd8a>/fish off</color>.</color>'
+      crafts: '<#d7e5ef>Shift-clicking counts every item you craft.</color>'
+      work_choice: '<#d7e5ef>Choose a job in /arcfarms and contribute to each shift.</color>'
+      team_shift: '<#d7e5ef>Team up in /arcfarms. At least two players must contribute to each shift.</color>'
+      builder_choice: '<#d7e5ef>For the tool, check the preview and run /builder confirm. Place new blocks.</color>'
+      homestead: '<#d7e5ef>Harvest ripe plant blocks. Use new spots. Reuse a spot after 6 hours.</color>'
+      weekly_workshop: '<#d7e5ef>Take ingots by hand. Anvils do not count.</color>'
+      weekly_builder: '<#d7e5ef>Use new spots for blocks and decorations. A spot counts again after 6 hours.</color>'
+      weekly_expedition: '<#d7e5ef>Start at the Guild on Spawn and stay until victory.</color>'
+      weekly_ranch: '<#d7e5ef>Feed pairs of animals. Harvest ripe plant blocks. Take the potatoes by hand.</color>'
+      weekly_trail: '<#d7e5ef>On Survival, fish, treasure and junk all count. If the Atlas is on, run <#ffdd8a>/fish off</color>.</color>'
+    instructions:
+      harvest:
+        - 'Ripe crop blocks'
+        - '<#d7e5ef>Break mature wheat, carrots, potatoes, beetroots, cocoa or sweet berry bushes.</color>'
+        - '<#d7e5ef>Each block counts once, regardless of drops.</color>'
+      crop:
+        - 'Ripe plants harvested'
+        - '<#d7e5ef>Break a mature plant. Each block counts once, regardless of drops.</color>'
+      fish:
+        - 'Catches with a regular fishing rod'
+        - '<#d7e5ef>Fish, treasure and junk all count.</color>'
+        - '<#d7e5ef>Fish on Survival. If the Atlas is on, run <#ffdd8a>/fish off</color>.</color>'
+      species:
+        - 'Catches of this species'
+        - '<#d7e5ef>Use a regular rod on Survival. If the Atlas is on, run <#ffdd8a>/fish off</color>.</color>'
+      breed:
+        - 'Baby animals born'
+        - '<#d7e5ef>Feed a pair of animals the right food. The offspring count for the player who fed them.</color>'
+      craft:
+        - 'Items made in the crafting grid'
+        - '<#d7e5ef>Shift-clicking counts every item crafted.</color>'
+      smelt:
+        - 'Items taken from the furnace'
+        - '<#d7e5ef>Collect the finished items by hand.</color>'
+      enchant:
+        - 'Items enchanted at an enchanting table'
+        - '<#d7e5ef>Use any suitable item. Combining enchantments on an anvil does not count.</color>'
+      smith:
+        - 'Smithing table uses'
+        - '<#d7e5ef>Upgrade or trim gear, then take the result.</color>'
+      travel:
+        - 'Blocks travelled'
+        - '<#d7e5ef>Teleporting adds no distance.</color>'
+      advancement:
+        - 'New advancements'
+        - '<#d7e5ef>Choose Adventure, Nether or End advancements.</color>'
+        - '<#d7e5ef>Recipes and root advancements do not count.</color>'
+      dungeon:
+        - 'EliteMobs dungeon wins'
+        - '<#d7e5ef>“To the dungeons” takes you to the Guild at Spawn.</color>'
+        - '<#d7e5ef>Start a run with the NPC and stay until victory.</color>'
+      dungeon_mines:
+        - 'Wins in The Mines'
+        - '<#d7e5ef>Find the entrance in the Adventurers Guild at Spawn.</color>'
+        - '<#d7e5ef>Start a run with the NPC and stay until victory.</color>'
+      dungeon_challenge:
+        - 'Wins in any EliteMobs dungeon'
+        - '<#d7e5ef>Start at the Guild on Spawn and stay until victory.</color>'
+        - '<#d7e5ef>After a death, wins count without a bonus.</color>'
+      build:
+        - 'New blocks placed by hand'
+        - '<#d7e5ef>Use new spots. Reuse a spot after 6 hours.</color>'
+      decorate:
+        - 'Item frames and paintings in new spots'
+        - '<#d7e5ef>The same spot counts again after 6 hours.</color>'
+      builder_use:
+        - 'Builds confirmed'
+        - '<#d7e5ef>/builder fill, /builder replace or /builder paste.</color>'
+        - '<#d7e5ef>Check the preview, then use /builder confirm.</color>'
+        - '<#d7e5ef>Place new blocks. Demolition and undo do not count.</color>'
+      builder_blocks:
+        - 'Blocks placed with the building tool'
+        - '<#d7e5ef>/builder fill, /builder replace or /builder paste.</color>'
+        - '<#d7e5ef>Check the preview, then use /builder confirm.</color>'
+        - '<#d7e5ef>Up to 128 new blocks count per action. A spot counts again after 6 hours.</color>'
+      trade:
+        - 'Villager trades'
+        - '<#d7e5ef>Take the result of a trade with a villager. Purchases from players do not count.</color>'
+      contract_items:
+        - 'Items accepted for open orders'
+        - '<#d7e5ef>Find a client at Spawn in the Order Book.</color>'
+        - '<#d7e5ef>Right-click the client to deliver the items.</color>'
+      contract_deliveries:
+        - 'Deliveries for open orders'
+        - '<#d7e5ef>Find a client at Spawn in the Order Book.</color>'
+        - '<#d7e5ef>Right-click them. Each batch counts once.</color>'
+      community:
+        - 'Minutes near another player'
+        - '<#d7e5ef>Both of you must be active in the same world and stay within 64 blocks of each other.</color>'
+      play_active:
+        - 'Minutes of active play'
+        - '<#d7e5ef>Survival, Adventure and Creative all count. Time spent AFK does not.</color>'
+      job:
+        - 'Shifts completed'
+        - '<#d7e5ef>Choose the job in /arcfarms. Contribute to each shift and finish it successfully.</color>'
+      sidejob_order:
+        - 'Side jobs completed at Spawn'
+        - '<#d7e5ef>Bar, forge, stables or auction.</color>'
+        - '<#d7e5ef>Finish the order. A full shift is optional.</color>'
+      furniture_craft:
+        - 'Furniture collected from the carpenter'
+        - '<#d7e5ef>Craft and collect it at Evan’s workshop on Spawn.</color>'
+        - '<#d7e5ef>Buying or placing furniture does not count.</color>'
+      casino_play:
+        - 'Games finished with a cash bet'
+        - '<#d7e5ef>Play slots, blackjack, poker or cash arcade games.</color>'
+        - '<#d7e5ef>Any bet counts. You can win or lose. Cancelled and refunded games do not count.</color>'
+      mount_ride:
+        - 'Blocks ridden on your own mount'
+        - '<#d7e5ef>Summon any mount you own and ride it. Teleporting adds no distance.</color>'
+      forge:
+        - 'Items accepted at the forge'
+        - '<#d7e5ef>Right-click the client at the forge on Spawn. Choose an open order for the resource and deliver it.</color>'
+      vote:
+        - 'Votes confirmed'
+        - '<#d7e5ef>Use /vote, choose a site and vote for the server. Wait for confirmation.</color>'
+      discord_link:
+        - 'Discord link confirmed'
+        - '<#d7e5ef>Use /discord and follow the steps until the account link is confirmed.</color>'
+      telegram_link:
+        - 'Telegram link confirmed'
+        - '<#d7e5ef>Use /telegram and follow the steps until the account link is confirmed.</color>'
     benefits: '<#ffffff>Benefits ›</color>'
     journal: '<#ffffff>Quests ›</color>'
     journal-daily: '<#ffffff>Daily quests <done>/<total> ›</color>'

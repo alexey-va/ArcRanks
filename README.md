@@ -52,6 +52,10 @@ without an empty filler row. Quest completion shows its title, quest name and ac
 - `/quests` and `/rank quests` open the journal with story, personal and clan quests.
   `/quests daily`, `/rank daily` and `/rank contracts` open personal quests.
   `/quests weekly` opens the weekly list. `/quests clan` opens clan projects.
+  Quest details show the deadline and progress first. A checklist keeps one
+  counter per target, a chain marks the current step, and an alternative
+  states how many options are required. The payout follows the objectives,
+  including any conditions for receiving the key on Spawn.
   `/rank legacy-contracts` remains available for previously accepted rewards.
 - `/perks` and `/rank perks` manage two freely switchable slots and three saved sets.
 - `/rankup` opens a separate confirmation showing rank, balance and price.
@@ -287,7 +291,7 @@ release handoff.
 Do not run `integrationTest` locally. The disposable MySQL suite is owned by
 the CI integration job.
 
-The production artifact is `build/libs/ArcRanks-0.16.4.jar`. Deployment and the
+The production artifact is `build/libs/ArcRanks-<version>.jar` from `shadowJar`. Deployment and the
 LuckPerms permission rebalance are separate reviewed operations; this source
 checkout does not mutate production.
 

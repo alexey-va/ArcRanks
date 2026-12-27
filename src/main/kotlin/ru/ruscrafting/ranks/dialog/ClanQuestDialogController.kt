@@ -111,7 +111,15 @@ class ClanQuestDialogController(
     private fun detail(player: Player, board: ClanQuestBoard, state: ClanQuestProgress) {
         val values = boardValues(board) + questValues(player, state)
         val blocked = !board.contributionAllowed && !state.completed
-        val rule = tr(if (state.quest.groupActivity) "dialogs.atlas.group-rule" else "dialogs.atlas.cap-rule", player, values)
+        val quest = state.quest
+        val guide = when (quest.textId) {
+            "elite_hunt", "boss_hunt", "combat_patrol" -> "damage"
+            "dungeon_run" -> "dungeon"
+            "arena_training" -> "arena"
+            "battle_campaign" -> "campaign"
+            else -> null
+        }
+        val rule = tr(if (quest.groupActivity) "dialogs.atlas.group-rule" else "dialogs.atlas.cap-rule", player, values)
         present(player, PaperDialogScreen(
             id = DETAIL_ID, title = tr("clan-dialog.detail-title", player, values),
             body = listOf(
@@ -120,9 +128,6 @@ class ClanQuestDialogController(
                     tr("dialogs.atlas.contributors", player) to tr("dialogs.atlas.contributor-count", player, values),
                 ),
                 RankAtlas.panel(wide = true) {
-                    // Both campaign destinations are already listed in the objective column.
-                    if (state.quest.textId == "battle_campaign") line(tr("dialogs.atlas.any-order", player))
-                    else line(tr("clan-quests.${state.quest.textId}.description", player), TextAlignment.LEFT)
                     table(
                         listOf("objective", "clan", "you").map { tr("clan-dialog.$it-label", player) },
                         state.quest.plan.steps.mapIndexed { index, step -> listOf(
@@ -136,9 +141,17 @@ class ClanQuestDialogController(
                                 )),
                         ) },
                     )
-                    line(if (blocked) tr("dialogs.atlas.bound", player, values) else rule)
-                    line(tr(if (state.completed) "clan-dialog.reward-earned" else "clan-dialog.reward", player, values))
-                    if (!blocked) line(tr("clan-dialog.reset", player, values))
+                    when {
+                        blocked -> line(tr("dialogs.atlas.bound", player, values), TextAlignment.LEFT)
+                        !quest.groupActivity -> line(tr("dialogs.atlas.clan-limit", player, values), TextAlignment.LEFT)
+                        guide == null -> line(tr("clan-quests.${quest.textId}.description", player), TextAlignment.LEFT)
+                        else -> line(tr("dialogs.atlas.clan-$guide", player, values), TextAlignment.LEFT)
+                    }
+                },
+                RankAtlas.panel(wide = true) {
+                    fact(tr(if (state.completed) "dialogs.atlas.clan-complete" else "dialogs.atlas.reward", player) to
+                        tr("dialogs.atlas.renown", player, values))
+                    if (!blocked) line(tr("clan-dialog.reset", player, values), TextAlignment.LEFT)
                 },
             ),
             buttons = buildList {
@@ -157,7 +170,8 @@ class ClanQuestDialogController(
                 }
                 val tip = TooltipLayout.dialog(buildList {
                     add(tr("clan-dialog.reset", player, values))
-                    if (blocked) add(rule)
+                    add(rule)
+                    if (blocked || !quest.groupActivity) add(tr("clan-quests.${quest.textId}.description", player))
                     add(tr("clan-dialog.renown-explanation", player))
                 })
                 add(button("clan_refresh", tr("clan-dialog.refresh", player), tip) { loadBoard(player, state.quest.id) })

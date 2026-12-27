@@ -15,6 +15,8 @@ import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
+import ru.ruscrafting.ranks.config.ArcRanksSettings
+import ru.ruscrafting.ranks.config.locationsFor
 import ru.ruscrafting.ranks.quest.DailyQuest
 import ru.ruscrafting.ranks.quest.DailyQuestBoard
 import ru.ruscrafting.ranks.quest.DailyQuestProgress
@@ -224,6 +226,8 @@ class DailyQuestDialogControllerTest : FunSpec({
 
     test("the whole configured catalog keeps each objective reachable through its unique row") {
         val templates = dialogQuestCatalog.pool
+        val destinations = ArcRanksSettings.loadFresh(java.nio.file.Path.of("src/main/resources")) { "test-password" }
+            .questTravelLocations
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("QuestCatalogPages")
             val player = paper.addPlayer("QuestCatalog")
@@ -235,7 +239,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                 val board = DailyQuestBoard(LocalDate.parse("2026-10-28"), templates.map { DailyQuestProgress(it, 0) },
                     replacementsLeft = 2)
                 try {
-                    controller(plugin, CompletableFuture.completedFuture(board), capture, tasks, state, locale)
+                    controller(plugin, CompletableFuture.completedFuture(board), capture, tasks, state, locale,
+                        travelLocations = destinations::locationsFor)
                         .beginFlowAndOpen(player)
                     paper.performTicks(2)
                     val periods = templates.groupBy { it.period }.toSortedMap().values.toList()
@@ -257,6 +262,27 @@ class DailyQuestDialogControllerTest : FunSpec({
                             click(capture, player, goal.id.value)
                             val detail = capture.screens.last()
                             detail.id shouldBe "ranks.daily.detail"
+                            val body = detail.atlasVariant(false).body.map { plain.serialize(it.text) }
+                            check(body.none { "dialogs.atlas." in it || "daily." in it || "<target>" in it }) {
+                                "Unresolved detail for ${quest.id}: $body"
+                            }
+                            check(body[1].contains("0/${quest.plan?.steps?.first()?.target ?: quest.target}")) {
+                                "Missing first objective for ${quest.id}: $body"
+                            }
+                            if (quest.plan != null) {
+                                check(body.none { "Выполните все пункты" in it || "Complete all" in it }) { body }
+                                quest.plan.steps.forEachIndexed { index, step ->
+                                    check(body[1].lines()[index].contains("0/${step.target}")) { body }
+                                }
+                            }
+                            if (quest.crateKey != null) {
+                                check(body.last().contains(if (language == "ru") "Спавн" else "Spawn")) { body }
+                            }
+                            if (quest.money > 0) check(body.last().contains("+${quest.money}")) { body }
+                            if (quest.itemPreset != null) check(body.last().contains("${quest.itemAmount} × ")) { body }
+                            if (quest.objective.startsWith("fish") || quest.plan?.steps?.any { it.objective.startsWith("fish") } == true) {
+                                check(body[1].contains("/fish off") && "/fish on" !in body[1]) { body }
+                            }
                             exportDialogPreview(detail, "objective-$language-${quest.id}")
                             click(capture, player, "daily_footer")
                             paper.performTicks(2)
@@ -308,11 +334,12 @@ class DailyQuestDialogControllerTest : FunSpec({
                     click(capture, player, "goal_hierarchy")
                     val detail = capture.screens.last()
                     val bodies = detail.atlasVariant(false).body.map { plain.serialize(it.text) }
-                    val heading = if (sample == "en") "Quest reward" else "Награда за задание"
+                    val heading = if (sample == "en") "Reward" else "Награда"
                     bodies.first().contains(if (sample == "en") "Progress" else "Прогресс") shouldBe true
                     bodies.first().contains("💰") shouldBe false
                     val rewards = bodies.last()
-                    (rewards.indexOf(heading) > 0) shouldBe true
+                    bodies.size shouldBe 3
+                    rewards.startsWith(heading) shouldBe true
                     (rewards.indexOf("💰") > rewards.indexOf(heading)) shouldBe true
                     rewards.contains(if (sample == "en") "Path progress" else "Развитие пути") shouldBe false
                     detail.buttons.first().id.value shouldBe "track"
@@ -531,7 +558,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     val detail = capture.screens.last()
                     detail.buttons.any { it.id.value == "replace" } shouldBe false
                     val body = detail.body.joinToString("\n") { plain.serialize(it.text.atlasVariant(false)) }
-                    body.contains(if (language == "ru") "при входе в хаб" else "enter the hub") shouldBe true
+                    body.contains(if (language == "ru") "при входе на Спавн" else "Enter Spawn") shouldBe true
                     body.contains(if (language == "ru") "Недельная реликвия" else "Weekly Relic") shouldBe true
                     body.contains("💰") shouldBe false
                     body.contains(if (language == "ru") "4 дн. 11 ч." else "4d 11h") shouldBe true
@@ -545,7 +572,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     capture.screens.last().goals() shouldBe catalog.goals()
                     click(capture, player, "goal_no_payout")
                     val noPayout = capture.screens.last().body.joinToString { plain.serialize(it.text.atlasVariant(false)) }
-                    noPayout.contains(if (language == "ru") "Награда за задание" else "Quest reward") shouldBe false
+                    noPayout.contains(if (language == "ru") "Награда" else "Reward") shouldBe false
                     click(capture, player, "daily_footer")
                     paper.performTicks(2)
                     click(capture, player, "goal_daily_crop")
@@ -596,7 +623,7 @@ class DailyQuestDialogControllerTest : FunSpec({
             val quest = DailyQuest.ALL.first().copy(
                 textId = "harvest",
                 objective = "harvest",
-                money = 450,
+                money = 1400,
                 tokens = 2,
             )
             val board = DailyQuestBoard(LocalDate.parse("2026-09-13"), listOf(DailyQuestProgress(quest, 9)))
@@ -610,10 +637,49 @@ class DailyQuestDialogControllerTest : FunSpec({
                 PlainTextComponentSerializer.plainText().serialize(card.tooltip).contains("Редкое задание") shouldBe true
 
                 click(capture, player, "goal_${quest.id}")
-                PlainTextComponentSerializer.plainText().serialize(capture.screens.last().title.atlasVariant(false)).startsWith("★ ") shouldBe true
+                val detail = capture.screens.last().atlasVariant(false)
+                val plain = PlainTextComponentSerializer.plainText()
+                plain.serialize(detail.title).startsWith("★ ") shouldBe true
+                val reward = plain.serialize(detail.body.last().text)
+                reward.contains("+1400💰") shouldBe true
+                reward.contains("Жетоны +2") shouldBe true
+                exportDialogPreview(capture.screens.last(), "rare-harvest-ru")
             } finally {
                 tasks.close()
             }
+        }
+    }
+
+    test("a finished challenge distinguishes its included bonus and payout status") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestChallengeReceipt")
+            val player = paper.addPlayer("ChallengePlayer")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val quest = dialogQuestCatalog.pool.single { it.id == "dungeon_challenge" }
+            val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })
+            try {
+                for (payout in DailyRewardState.entries) {
+                    val capture = PresenterCapture(export = false)
+                    val value = if (payout == DailyRewardState.PENDING) 0L else quest.target
+                    val progress = DailyQuestProgress(quest, quest.target, payout, challengeValue = value)
+                    val board = DailyQuestBoard(LocalDate.parse("2026-10-28"), listOf(progress))
+                    controller(plugin, CompletableFuture.completedFuture(board), capture, tasks, actualLocale = locale)
+                        .beginFlowAndOpen(player)
+                    paper.performTicks(2)
+                    click(capture, player, "goal_${quest.id}")
+                    val detail = capture.screens.last()
+                    val reward = PlainTextComponentSerializer.plainText().serialize(detail.body.last().text.atlasVariant(false))
+                    reward.contains("+${quest.payoutMoneyIncludingEarnedChallenge(value)}💰") shouldBe true
+                    reward.contains(if (value == 0L) "Без бонуса" else "монет учтён") shouldBe true
+                    reward.contains(when (payout) {
+                        DailyRewardState.GRANTED -> "все награды начислены"
+                        DailyRewardState.PENDING -> "награда выдаётся"
+                        DailyRewardState.RECOVERY -> "Сообщите администрации"
+                    }) shouldBe true
+                    detail.buttons.isEmpty() shouldBe true
+                    exportDialogPreview(detail, "challenge-${payout.name.lowercase()}-ru")
+                }
+            } finally { tasks.close() }
         }
     }
 
@@ -637,7 +703,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     paper.performTicks(2)
                     click(capture, player, "goal_expedition_supply")
                     val detail = capture.screens.last()
-                    val first = PlainTextComponentSerializer.plainText().serialize(detail.body.last().text.atlasVariant(false))
+                    val first = PlainTextComponentSerializer.plainText().serialize(detail.body[1].text.atlasVariant(false))
                         .replace(Regex("\\p{Co}"), "").replace(Regex("\\s+"), " ")
                     first.contains(if (language == "ru") "любое подземелье" else "any EliteMobs dungeon") shouldBe true
                     first.contains(if (language == "ru") "К подземельям" else "To the dungeons") shouldBe true
@@ -750,13 +816,14 @@ class DailyQuestDialogControllerTest : FunSpec({
                     click(capture, player, "goal_angler_collection")
                     val body = capture.screens.last().body.joinToString("\n") { plain.serialize(it.text.atlasVariant(false)) }
                     body.contains("Достаточно любых 2 из 4 вариантов.") shouldBe true
-                    body.contains("Условия выполнены.") shouldBe completed
+                    body.contains("не требуется") shouldBe completed
+                    body.contains("обычной удочкой") shouldBe true
                     if (completed) {
                         body.contains("Текущий этап:") shouldBe false
-                        body.contains("✔ Поймайте треску — 2/2") shouldBe true
-                        body.contains("✔ Поймайте лосося — 2/2") shouldBe true
-                        body.contains("Поймайте иглобрюха — не требуется") shouldBe true
-                        body.contains("Поймайте тропическую рыбу — не требуется") shouldBe true
+                        body.contains("✔ Треска 2/2") shouldBe true
+                        body.contains("✔ Лосось 2/2") shouldBe true
+                        body.contains("Иглобрюх не требуется") shouldBe true
+                        body.contains("Тропическая рыба не требуется") shouldBe true
                         body.contains("0/1") shouldBe false
                     }
                 }
@@ -789,6 +856,7 @@ private fun controller(
     actualLocale: RankLocale? = null,
     clanFailure: Boolean = false,
     replacement: DailyQuestBoard? = null,
+    travelLocations: (String) -> List<String> = { if (it == "furniture.craft") listOf("workshop") else emptyList() },
 ): DailyQuestDialogController {
     val runtimeCtor = PaperDialogRuntime::class.java.declaredConstructors.first { it.parameterCount == 2 }.apply { isAccessible = true }
     val presenter: (Player, PaperDialogScreen, Any) -> Unit = { _, screen, registration -> capture.present(screen, registration) }
@@ -820,7 +888,7 @@ private fun controller(
             capture.runtime.openInFlow(player, PaperDialogScreen(title = Component.text("Rank"), buttons = emptyList(), id = "ranks.root"))
         },
         openDungeon = { _, objective -> state.dungeonTravels++; state.dungeonObjective = objective; true },
-        travelLocations = { if (it == "furniture.craft") listOf("workshop") else emptyList() },
+        travelLocations = travelLocations,
         travel = { _, objective, location -> state.travel = objective to location; true },
         loadClanQuests = { if (clanFailure) CompletableFuture.failedFuture(IllegalStateException("unavailable")) else CompletableFuture.completedFuture(null) },
         openClanQuests = { player ->

@@ -56,7 +56,12 @@ class ClanQuestDialogControllerTest : FunSpec({
                     capture.last().id shouldBe "ranks.clan.detail"
                     capture.text().contains("1/2") shouldBe true
                     capture.text().contains("2/2") shouldBe true
-                    capture.text().contains(if (language == "ru") "ваши участия" else "your participations") shouldBe true
+                    val detail = capture.last()
+                    detail.body.size shouldBe 3
+                    plain(detail.body[1].text).contains("1/2") shouldBe true
+                    plain(detail.body.last().text).contains(if (language == "ru") "славе клана" else "clan renown") shouldBe true
+                    val tip = plain(detail.buttons.single { it.id.value == "clan_refresh" }.tooltip)
+                    tip.contains(if (language == "ru") "ваши участия" else "your participations") shouldBe true
                     capture.text().contains("+1") shouldBe true
                     capture.text().contains("60%") shouldBe false
                     capture.text().contains("💰") shouldBe false
