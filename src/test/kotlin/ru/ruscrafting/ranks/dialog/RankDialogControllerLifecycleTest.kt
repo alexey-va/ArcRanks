@@ -104,7 +104,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
                         text.contains(label) shouldBe early
                     }
                     if (state == "short") {
-                        text.contains("74 999.75💰") shouldBe true
+                        text.contains("349 999.75💰") shouldBe true
                         text.contains("0.25💰") shouldBe true
                     }
                     if (state == "partial") {
@@ -135,12 +135,12 @@ class RankDialogControllerLifecycleTest : FunSpec({
                     confirm.buttons.any { it.id.value == "confirm" } shouldBe ready
                     if (state == "full") {
                         confirm.words().contains(plainText(locale.render(target.displayNameKey))) shouldBe true
-                        plainText(confirm.buttons.single().label.atlasVariant(false)).contains("75 000💰") shouldBe true
+                        plainText(confirm.buttons.single().label.atlasVariant(false)).contains("350 000💰") shouldBe true
                         exportDialogPreview(confirm, "rank-confirm-$lang")
                     }
                     if (state == "authorized") {
                         plainText(confirm.buttons.single().label.atlasVariant(false)).contains(plainText(locale.render("dialogs.purchase.finish"))) shouldBe true
-                        confirm.words().contains("75 000💰") shouldBe false
+                        confirm.words().contains("350 000💰") shouldBe false
                     }
                     if (state == "partial") confirm.words().contains("${goal.value - 1} / ${goal.value}") shouldBe true
                     verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
@@ -332,16 +332,16 @@ class RankDialogControllerLifecycleTest : FunSpec({
             }
             val rich = overview(70_815_703.3691198)
             exportDialogPreview(rich, "rank-citizen-ru")
-            rich.words().contains("5 000💰") shouldBe true
+            rich.words().contains("30 000💰") shouldBe true
             rich.words().contains("70M💰") shouldBe true
             overview(1_000_000.0).words().contains("1M💰") shouldBe true
             overview(999_999.999).words().contains("999 999.99💰") shouldBe true
             overview(0.001).words().contains("<0.01💰") shouldBe true
-            val almost = overview(4_999.9999)
-            almost.words().contains("4 999.99💰") shouldBe true
+            val almost = overview(29_999.9999)
+            almost.words().contains("29 999.99💰") shouldBe true
             almost.words().contains("0.0001💰") shouldBe true
             almost.buttons.any { it.id.value == "promote" } shouldBe false
-            overview(5_000.0).buttons.any { it.id.value == "promote" } shouldBe true
+            overview(30_000.0).buttons.any { it.id.value == "promote" } shouldBe true
         }
     }
 

@@ -23,18 +23,19 @@ cost the same. Time and goals are cumulative and survive promotions.
 
 | Next rank | Full hours | Early hours | One early goal | Coins |
 | --- | ---: | ---: | --- | ---: |
-| Peasant | 2 | 1 | Harvest a crop | 250 |
-| Citizen | 8 | 6 | 1 NPC delivery or 3 personal quests | 1,500 |
-| Artisan | 20 | 16 | Enchant an item or complete 10 personal quests | 5,000 |
-| Knight | 45 | 36 | 1 dungeon or 15 personal quests | 12,000 |
-| Baron | 90 | 75 | 64 fish or 25 personal quests | 25,000 |
-| Count | 160 | 135 | 3 weekly or 40 personal quests | 45,000 |
-| Prince | 260 | 240 | 50 personal quests, 10 dungeons or 300 fish | 75,000 |
-| Caesar | 400 | 360 | 100 personal quests, 8 weekly quests or 20 dungeons | 150,000 |
+| Peasant | 2 | 1 | Harvest a crop | 3,000 |
+| Citizen | 8 | 6 | 1 NPC delivery or 3 personal quests | 12,000 |
+| Artisan | 20 | 16 | Enchant an item or complete 10 personal quests | 30,000 |
+| Knight | 45 | 36 | 1 dungeon or 15 personal quests | 65,000 |
+| Baron | 90 | 75 | 64 fish or 25 personal quests | 125,000 |
+| Count | 160 | 135 | 3 weekly or 40 personal quests | 225,000 |
+| Prince | 260 | 240 | 50 personal quests, 10 dungeons or 300 fish | 350,000 |
+| Caesar | 400 | 360 | 100 personal quests, 8 weekly quests or 20 dungeons | 600,000 |
 
 Prices and thresholds live in `ranks.yml`. Example: a Count with 274 active
-hours can confirm Prince for 75,000 coins with no additional goals. Already
-held ranks require no retroactive purchase.
+hours can confirm Prince for 350,000 coins with no additional goals. The eight
+purchases cost 1,410,000 coins in total. Previously earned ranks require no
+additional payment. See the [balance assessment](docs/economy/rank-quest-balance-20261227.md).
 
 Player chat notifications use the existing `arc:rank_chevron_large` glyph
 (U+E52A, height 27, ascent 26, advance 27) beside a three-row block. There is no
@@ -216,7 +217,7 @@ live-reloadable:
   viewers as they move;
 - shutdown flush timeout and health-report period;
 - rank requirements, prices and benefits, existing perk tuning,
-  contracts, and weekly-kit contents/settings while their persistent identities
+  personal quest rewards, contracts, and weekly-kit contents/settings while their persistent identities
   and rank topology remain unchanged.
 
 The following paths are restart-only. If any is changed, reload reports the
@@ -306,7 +307,7 @@ under `native/` for checking both branches in a client. Use
 `./scripts/render-dialog-tables --resource-pack /path/to/RusCraftingResource-1.21.11.zip`
 for a static preview. Set `--ops-root` to the ops checkout if needed.
 
-### Personal weekly quests
+### Personal daily and weekly quests
 
 Personal quests use one native scrolling list per period. Every assigned quest
 has one button with its name, progress and rewards. Clicking anywhere on that
@@ -314,16 +315,22 @@ row opens the same details. The header shows completed quests, the period total
 and time remaining. The other period, rank and clan shortcuts follow the list.
 If there are no weekly assignments, `/quests weekly` opens daily quests or the
 empty board. Switching periods or returning from details reloads the board.
-Three weekly quests are selected from eight
-fixed checklists; they keep progress overnight and reset Monday at 03:00 Moscow.
-Each completed weekly quest awards one ordinary key for **Недельная реликвия**
-(`case_weekly`), up to three keys per UUID per week. Weekly cards have no reroll,
-rank difficulty multiplier, coin reward or premium-token reward. Daily assignments
-and existing rewards retain their terms.
+
+Daily lists contain 6–21 quests. At the starting rank quick tasks pay 50 coins,
+regular tasks 100, longer tasks 200, and farm shifts and dungeon runs 300.
+Two of the quests instead pay 400 coins and one token each. Rank multipliers
+apply to daily rewards. Issued quests and replacements keep the original price.
+
+Three weekly quests are selected from eight fixed checklists. They keep progress
+overnight and reset Monday at 03:00 Moscow. Each new weekly quest awards
+1,500 coins and one ordinary key for **Недельная реликвия** (`case_weekly`).
+The limit is 4,500 coins and three keys per UUID per week. Weekly cards have
+no reroll, rank multiplier or premium-token reward. Previously assigned key-only
+quests retain their terms.
 
 If a key cannot be delivered on the current backend or inventory is full, its
-reward remains pending. The weekly crate is on Spawn; entering the hub retries
-delivery. Earned ordinary keys remain usable after the quest week ends.
+delivery remains pending. Joining Spawn retries the key without repeating a
+successful coin payment. Earned ordinary keys remain usable after the quest week ends.
 
 Quest display preferences are available from `/mm` → Settings → Quest display.
 The quest catalog keeps rank and clan navigation below the goals.

@@ -29,6 +29,25 @@ class ArcRanksConfigurationTest : StringSpec({
         first.fingerprints.files.keys.contains("clan-quests.yml") shouldBe true
     }
 
+    "changes to promotion prices and personal rewards reload together without a restart" {
+        val root = Files.createTempDirectory("arcranks-price-reload")
+        val loader = ArcRanksConfigLoader(root) { "test-secret" }
+        val current = loader.load(1)
+        Config(root, "ranks.yml").apply {
+            setLong("ranks.peasant.price-coins", 250L)
+            saveStrict()
+        }
+        Config(root, "daily-quests.yml").apply {
+            setLong("rewards.money", 50L)
+            setLong("quests.weekly_harvest.money", 0L)
+            saveStrict()
+        }
+        val old = loader.load(2)
+        val changes = ArcRanksConfigDiffer.diff(old, current)
+        changes.restartRequired shouldBe emptySet()
+        changes.liveAreas shouldBe setOf(ArcRanksLiveArea.RANK_RULES, ArcRanksLiveArea.PROGRESS)
+    }
+
     "clan catalog reload is isolated frozen progress configuration and cannot add currency rewards" {
         val root = Files.createTempDirectory("arcranks-config-clan")
         val loader = ArcRanksConfigLoader(root) { "test-secret" }

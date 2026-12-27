@@ -73,18 +73,19 @@ class DailyQuestCatalogTest : StringSpec({
         shouldThrow<IllegalArgumentException> { config.copy(weeklyCount = 4) }
         shouldThrow<IllegalArgumentException> { config.copy(weeklyCount = -1) }
     }
-    "bundled weekly composites keep three fixed key rewards independently of daily advanced limits" {
+    "bundled weeklies pay a fixed amount and key regardless of rank and daily limits" {
         val configured = catalog()
         val dailyOnly = configured.copy(pool = configured.pool.filter { it.period == QuestPeriod.DAILY }, weeklyCount = 0)
         val weeklies = configured.pool.filter { it.period == QuestPeriod.WEEKLY }
         configured.weeklyCount shouldBe 3
         weeklies.size shouldBe 8
-        weeklies.all { it.plan != null && !it.scaleTarget && !it.rareEligible && it.money == 0L &&
+        weeklies.all { it.plan != null && !it.scaleTarget && !it.rareEligible && it.money == 1_500L &&
             it.tokens == 0L && it.crateKey == "case_weekly" && it.crateKeyAmount == 1 } shouldBe true
         configured.countByRank.keys.forEach { rank ->
             configured.select(player, day, rank) shouldBe dailyOnly.select(player, day, rank)
             val selected = configured.selectWeekly(player, day, rank)
             selected.size shouldBe 3
+            selected.sumOf { it.money } shouldBe 4_500L
             selected.forEach { quest -> quest shouldBe weeklies.single { it.id == quest.id } }
         }
         listOf(0, 1).forEach { dailyLimit ->
@@ -180,6 +181,24 @@ class DailyQuestCatalogTest : StringSpec({
             board.count { it.tokens > 0 } shouldBe 2
         }
     }
+    "daily effort tiers pay once and exclude quick errands from the rare pool" {
+        val catalog = catalog()
+        val daily = catalog.pool.filter { it.period == QuestPeriod.DAILY }
+        daily.groupingBy { it.money }.eachCount() shouldBe mapOf(50L to 16, 100L to 40, 200L to 12, 300L to 4)
+        daily.count { it.rareEligible } shouldBe 52
+        daily.filter { it.money == 50L }.none { it.rareEligible } shouldBe true
+        val prices = daily.associate { it.id to it.money }
+        prices["craft_torch"] shouldBe 50L
+        prices["harvest_wheat"] shouldBe 100L
+        prices["bakery_order"] shouldBe 200L
+        prices["farm_job"] shouldBe 300L
+        prices["dungeon"] shouldBe 300L
+        val challenge = daily.single { it.id == "dungeon_challenge" }
+        val scaled = catalog.scalingByRank.getValue("caesar")
+        val rare = catalog.rare(scaled.apply(challenge), scaled)
+        rare.payoutMoneyIncludingEarnedChallenge(0) shouldBe 1_400L
+        rare.payoutMoneyIncludingEarnedChallenge(rare.target) shouldBe 1_750L
+    }
     "every rank gets two token quests each new day without extra quest slots" {
         val catalog = catalog()
         catalog.countByRank.forEach { (rank, count) ->
@@ -189,12 +208,15 @@ class DailyQuestCatalogTest : StringSpec({
                 board.size shouldBe count
                 board.count { it.tokens > 0 } shouldBe 2
                 board.sumOf { it.tokens } shouldBe 2 * catalog.scalingByRank.getValue(rank).rareTokens!!
-                board.filter { it.tokens > 0 }.all { it.rareEligible } shouldBe true
+                val scaling = catalog.scalingByRank.getValue(rank)
+                board.forEach { assigned ->
+                    val base = catalog.pool.single { it.id == assigned.id }
+                    if (assigned.tokens > 0) base.rareEligible shouldBe true
+                    assigned.money shouldBe scaling.money(if (assigned.tokens > 0) 400L else base.money)
+                }
                 board shouldBe catalog.select(UUID(0, seed), date, rank)
             }
         }
-        val caesar = catalog.select(player, day, "caesar")
-        caesar.sumOf { it.money } shouldBe 4375
         catalog.select(player, day, "caesar", allowRare = false, countOverride = 1)
             .single().tokens shouldBe 0
     }
@@ -255,7 +277,7 @@ class DailyQuestCatalogTest : StringSpec({
         val board = catalog.select(player, day, "caesar")
         board.size shouldBe 21
         board.count { it.tokens > 0 } shouldBe 2
-        board.sumOf { it.money } shouldBe 4375
+        board.filter { it.tokens > 0 }.sumOf { it.money } shouldBe 2_800L
         board.sumOf { it.tokens } shouldBe 6
     }
     "family limits and recent history steer deterministic selection" {
@@ -276,7 +298,7 @@ class DailyQuestCatalogTest : StringSpec({
         catalog.copy(rareChancePercent = 0).select(player, day, "caesar").count { it.tokens > 0 } shouldBe 0
         val board = catalog.copy(rareChancePercent = 100).select(player, day, "caesar")
         board.count { it.tokens > 0 } shouldBe 1
-        board.sumOf { it.money } shouldBe 4025
+        board.single { it.tokens > 0 }.money shouldBe 1_400L
         board.single { it.tokens > 0 }.tokens shouldBe 3
         val rare = board.single { it.tokens > 0 }
         val base = catalog.pool.single { it.id == rare.id }
@@ -334,10 +356,10 @@ class DailyQuestCatalogTest : StringSpec({
         catalog.pool.map { it.objective }.containsAll(listOf("breed:cow", "fish:cod", "smelt:iron_ingot", "craft:bread", "build:glass")) shouldBe true
         var previousTarget = 0L
         var previousMoney = 0L
+        val base = catalog.pool.single { it.id == "harvest" }
+        val harvestOnly = catalog.copy(pool = listOf(base))
         catalog.countByRank.keys.forEach { rank ->
-            val board = catalog.select(player, day, rank)
-            val quest = board.first()
-            val base = catalog.pool.single { it.id == quest.id }
+            val quest = harvestOnly.select(player, day, rank).single()
             quest shouldBe catalog.scalingByRank.getValue(rank).apply(base)
             (quest.target >= previousTarget) shouldBe true
             (quest.money > previousMoney) shouldBe true
@@ -346,7 +368,7 @@ class DailyQuestCatalogTest : StringSpec({
         }
         val last = catalog.scalingByRank.getValue("caesar").apply(catalog.pool.single { it.id == "harvest" })
         last.target shouldBe 192
-        last.money shouldBe 175
+        last.money shouldBe 350
         last.bonus shouldBe 20
     }
     "plans scale by step targets and rare selection excludes vote and social quests" {
@@ -384,7 +406,7 @@ class DailyQuestCatalogTest : StringSpec({
         val scale = DailyQuestScaling(targetPercent = 115, moneyPercent = 120)
         val base = catalog().pool.single { it.id == "harvest" }
         scale.apply(base).target shouldBe 74
-        scale.apply(base).money shouldBe 60
+        scale.apply(base).money shouldBe 120
         runCatching { DailyQuestScaling(targetPercent = 0) }.isFailure shouldBe true
         runCatching { DailyQuestScaling(rareTokens = 0) }.isFailure shouldBe true
         runCatching { catalog().copy(rareMoney = 1_000_000) }.isFailure shouldBe true

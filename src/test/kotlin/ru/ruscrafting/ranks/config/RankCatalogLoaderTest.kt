@@ -22,6 +22,10 @@ class RankCatalogLoaderTest : StringSpec({
         catalog.ranks.map { it.id.value }.shouldContainExactly(
             "settler", "peasant", "citizen", "artisan", "knight", "baron", "count", "prince", "caesar",
         )
+        catalog.ranks.map { it.priceCoins }.shouldContainExactly(
+            0L, 3_000L, 12_000L, 30_000L, 65_000L, 125_000L, 225_000L, 350_000L, 600_000L,
+        )
+        catalog.ranks.sumOf { it.priceCoins } shouldBe 1_410_000L
         catalog.ranks.map { it.luckPermsGroup }.shouldContainExactly(
             "default", "rank_peasant", "rank_citizen", "rank_artisan", "rank_knight",
             "rank_baron", "rank_count", "rank_prince", "rank_caesar",

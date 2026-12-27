@@ -72,7 +72,7 @@ class RankPassportMenuMockBukkitTest : StringSpec({
                     val offer = requireNotNull(inventory.getItem(harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion")))
                     offer.type shouldBe Material.MAP
                     val offerLore = requireNotNull(offer.itemMeta.lore()).map(::plain)
-                    offerLore.any { "250💰" in it } shouldBe true
+                    offerLore.any { "3 000💰" in it } shouldBe true
                     offerLore.any { "Досрочно с" in it } shouldBe true
                     offerLore.any { "ЛКМ" in it } shouldBe false
                     val artisanLore = requireNotNull(
@@ -176,7 +176,7 @@ class RankPassportMenuMockBukkitTest : StringSpec({
                         val slot = harness.slot(ArcRanksMenuLayouts.PASSPORT, "promotion")
                         val lore = player.openInventory.topInventory.getItem(slot)!!.itemMeta.lore()!!.map(::plain)
                         lore.any { "ЛКМ" in it } shouldBe (state == "ready")
-                        if (state == "short") lore.any { "Не хватает" in it && "250💰" in it } shouldBe true
+                        if (state == "short") lore.any { "Не хватает" in it && "3 000💰" in it } shouldBe true
                         click(paper, player, slot)
                         click(paper, player, slot)
                         paper.performTicks(2)

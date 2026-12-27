@@ -25,7 +25,7 @@ ranks:
     group: rank_peasant
     name-key: ranks.peasant.name
     active-minutes: 120
-    price-coins: 250
+    price-coins: 3000
     early-minutes: 60
     early-goals:
       harvest_count: 1
@@ -35,7 +35,7 @@ ranks:
     group: rank_citizen
     name-key: ranks.citizen.name
     active-minutes: 480
-    price-coins: 1500
+    price-coins: 12000
     early-minutes: 360
     early-goals:
       delivery_count: 1
@@ -46,7 +46,7 @@ ranks:
     group: rank_artisan
     name-key: ranks.artisan.name
     active-minutes: 1200
-    price-coins: 5000
+    price-coins: 30000
     early-minutes: 960
     early-goals:
       enchant_count: 1
@@ -58,7 +58,7 @@ ranks:
     group: rank_knight
     name-key: ranks.knight.name
     active-minutes: 2700
-    price-coins: 12000
+    price-coins: 65000
     early-minutes: 2160
     early-goals:
       dungeon_count: 1
@@ -70,7 +70,7 @@ ranks:
     group: rank_baron
     name-key: ranks.baron.name
     active-minutes: 5400
-    price-coins: 25000
+    price-coins: 125000
     early-minutes: 4500
     early-goals:
       fish_count: 64
@@ -82,7 +82,7 @@ ranks:
     group: rank_count
     name-key: ranks.count.name
     active-minutes: 9600
-    price-coins: 45000
+    price-coins: 225000
     early-minutes: 8100
     early-goals:
       weekly_quest_count: 3
@@ -94,7 +94,7 @@ ranks:
     group: rank_prince
     name-key: ranks.prince.name
     active-minutes: 15600
-    price-coins: 75000
+    price-coins: 350000
     early-minutes: 14400
     early-goals:
       quest_count: 50
@@ -107,7 +107,7 @@ ranks:
     group: rank_caesar
     name-key: ranks.caesar.name
     active-minutes: 24000
-    price-coins: 150000
+    price-coins: 600000
     early-minutes: 21600
     early-goals:
       quest_count: 100

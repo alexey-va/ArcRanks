@@ -12,9 +12,9 @@ For an explicitly authorized local run, use empty disposable MySQL and Redis
 services on loopback and set `E2E_REDIS_CONTAINER` to the Redis service container.
 Stage the verified inputs as in the workflow.
 
-The ACTIVE fixture funds the disposable Vault wallet with 250 coins. Paper
+The ACTIVE fixture funds the disposable Vault wallet with 3,000 coins. Paper
 must show the price before purchase, allow cancellation without a debit, then
-charge exactly 250 coins on confirmation through /rankup. Reconnecting checks
+charge exactly 3,000 coins on confirmation through /rankup. Reconnecting checks
 the persisted Vault balance and the promoted and temporary LuckPerms groups.
 A separate player finishes a personal
 quest through gameplay and checks the actual reward delta across reconnects.

@@ -1,0 +1,370 @@
+{
+  "version": 1,
+  "title": "Classic 27.12.2026. Повышения, личные задания и общественная ферма до Цезаря",
+  "assumptions": [
+    "Чувствительность, не средний онлайн. 5/15/35 активных игроков по 1/2/4 часа в день. На старте кошелёк пуст. Для одной покупки оба пути имеют одну цену. Требуемый стаж по ступеням полный / середина между полным и досрочным / досрочный с выполненной целью.",
+    "Модель в активных днях. Каждая ступень длится до накопления и выполнения условия по стажу. Остаток переносится. На ранг откладывают 80% поступлений. Остальные 20% могут быть переводами, поэтому отдельного уничтожения денег за них нет. Свободный доход усреднён на всём пути. Сроки отдельных покупок см. в описании.",
+    "Каждый день выполнены условные 25/50/100% заданий без предпочтения по цене, за 7 активных дней 0/1/3 недельных. 32 синтетических игрока × 14 дней на каждый ранг и вариант доступа, два каталога. В расчёте использован common. Итоги по ступеням взвешены по длительности и исключают период после последней покупки.",
+    "По 1/3/7 завершённых смен с положительным вкладом за день, то есть 1/1,5/1,75 в час вместе с остальными целями. Оценка базы 863,83 за смену. Перерыв между сменами 60 с. Премию из конечного резерва рассматриваем отдельно, в постоянную выручку она не входит. Перк рынка, усилители и доход от других занятий не включены.",
+    "SELL и автопродажа по нему исключены. Исполненные NPC-заказы, голосования, открытые ключи, денежные мешочки и предметы с последующей продажей не считаются гарантированными деньгами. Жетоны и штуки отдельно. Смена ранга влияет на срок получения следующих наборов. Уже выданные награды заморожены."
+  ],
+  "participants": [
+    5,
+    15,
+    35
+  ],
+  "currencies": {
+    "vault": {
+      "minor_per_unit": 100,
+      "disposable_per_player_day": {
+        "before": [
+          "1226.079",
+          "3147.149894736842",
+          "6994.092444444444"
+        ],
+        "after": [
+          "2035.798524151108",
+          "4976.218447139344",
+          "10844.72051053185"
+        ]
+      },
+      "flows": [
+        {
+          "id": "farm_base",
+          "kind": "mint",
+          "source": "classic/plugins/ArcFarms/config.yml · farm.orders / rewards + ArcFarms 0.47.48",
+          "basis": "Обычная ротация TEAM, 20% редких заказов. В расчёт входит только постоянная выплата без премии работника.",
+          "before": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "863.83",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "1",
+              "3",
+              "7"
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "863.83",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "1",
+              "3",
+              "7"
+            ]
+          }
+        },
+        {
+          "id": "personal_daily",
+          "kind": "mint",
+          "source": "ArcRanks/src/main/resources/daily-quests.yml + board-sample-20261227.csv",
+          "basis": "Сумма за 448 наборов на каждом ранге common / 448 × доля выполненных. Среднее по дням на ступени до следующей покупки. Без доплаты за испытание.",
+          "before": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "668.76875",
+              "1342.447368421053",
+              "2695.805555555556"
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "1680.918155188885",
+              "3414.497344638466",
+              "6866.23349530767"
+            ]
+          }
+        },
+        {
+          "id": "personal_weekly",
+          "kind": "mint",
+          "source": "ArcRanks/src/main/resources/daily-quests.yml · weekly_*",
+          "basis": "Один платёж за цель, без умножения за ранг. За одно окно не больше трёх.",
+          "before": {
+            "enabled": false,
+            "amount_per_event": {
+              "value": "0",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0",
+              "0.142857142857",
+              "0.428571428571"
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1500",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0",
+              "0.142857142857",
+              "0.428571428571"
+            ]
+          }
+        },
+        {
+          "id": "promotion_cycle",
+          "kind": "burn",
+          "source": "ArcRanks/src/main/resources/ranks.yml · PromotionService",
+          "basis": "Сумма восьми однократных платежей. Частота равна единице, делённой на срок пути. После Цезаря расход нулевой.",
+          "before": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "313750",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0.0025",
+              "0.005263157895",
+              "0.011111111111"
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1410000",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0.001443828741",
+              "0.003529232941",
+              "0.007691291142"
+            ]
+          }
+        }
+      ]
+    },
+    "tokens": {
+      "minor_per_unit": 1,
+      "flows": [
+        {
+          "id": "daily_rare",
+          "kind": "mint",
+          "source": "ArcRanks/src/main/resources/daily-quests.yml · rare-per-day",
+          "basis": "Две редких цели по 1/2/3 жетона каждая в зависимости от ранга. Ставки прежние, доли времени до Цезаря меняются.",
+          "before": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0.8875",
+              "1.782894736842",
+              "3.583333333333"
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0.877980837307",
+              "1.77318870383",
+              "3.558330794159"
+            ]
+          }
+        }
+      ]
+    },
+    "case_weekly": {
+      "minor_per_unit": 1,
+      "flows": [
+        {
+          "id": "weekly_key",
+          "kind": "item",
+          "source": "ArcRanks/src/main/resources/daily-quests.yml · crate-key",
+          "basis": "Один физический ключ за выполненную недельную цель. Использование ключа в эту сумму не входит.",
+          "before": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0",
+              "0.142857142857",
+              "0.428571428571"
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0",
+              "0.142857142857",
+              "0.428571428571"
+            ]
+          }
+        }
+      ]
+    },
+    "enchant_supply": {
+      "minor_per_unit": 1,
+      "flows": [
+        {
+          "id": "daily_preset",
+          "kind": "item",
+          "source": "ArcRanks/src/main/resources/daily-quests.yml · item-preset",
+          "basis": "Один предмет в указанных целях. Усреднены только фактические вхождения в модельные наборы.",
+          "before": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0.232659040179",
+              "0.465657307331",
+              "0.932068452381"
+            ]
+          },
+          "after": {
+            "enabled": true,
+            "amount_per_event": {
+              "value": "1",
+              "unit": "major"
+            },
+            "events_per_player_day": [
+              "0.231447996751",
+              "0.465692169804",
+              "0.93336189337"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "prices": [
+    {
+      "id": "peasant",
+      "currency": "vault",
+      "before": {
+        "value": "250",
+        "unit": "major"
+      },
+      "after": {
+        "value": "3000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "citizen",
+      "currency": "vault",
+      "before": {
+        "value": "1500",
+        "unit": "major"
+      },
+      "after": {
+        "value": "12000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "artisan",
+      "currency": "vault",
+      "before": {
+        "value": "5000",
+        "unit": "major"
+      },
+      "after": {
+        "value": "30000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "knight",
+      "currency": "vault",
+      "before": {
+        "value": "12000",
+        "unit": "major"
+      },
+      "after": {
+        "value": "65000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "baron",
+      "currency": "vault",
+      "before": {
+        "value": "25000",
+        "unit": "major"
+      },
+      "after": {
+        "value": "125000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "count",
+      "currency": "vault",
+      "before": {
+        "value": "45000",
+        "unit": "major"
+      },
+      "after": {
+        "value": "225000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "prince",
+      "currency": "vault",
+      "before": {
+        "value": "75000",
+        "unit": "major"
+      },
+      "after": {
+        "value": "350000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "caesar",
+      "currency": "vault",
+      "before": {
+        "value": "150000",
+        "unit": "major"
+      },
+      "after": {
+        "value": "600000",
+        "unit": "major"
+      }
+    },
+    {
+      "id": "total",
+      "currency": "vault",
+      "before": {
+        "value": "313750",
+        "unit": "major"
+      },
+      "after": {
+        "value": "1410000",
+        "unit": "major"
+      }
+    }
+  ]
+}

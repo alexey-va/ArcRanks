@@ -351,6 +351,49 @@ class MySqlProgressRepositoryIntegrationTest : StringSpec({
                     monday.pendingRewards(personalPlayer).join().single { it.id == weekly.rewardId } shouldBe weeklyPayout
                 }
 
+                // Repricing applies to the next weekly assignment without altering an outstanding reward.
+                run {
+                    val weeklyKey = ContractRewardComponent.CrateKey(1, "case_weekly")
+                    val weeklyQuest = DailyQuest(
+                        "weekly_repriced", ProgressMetric.CROPS_HARVESTED, 1, 7, "WHEAT",
+                        objective = "weekly.repriced", money = 0, scaleTarget = false, rareEligible = false,
+                        period = QuestPeriod.WEEKLY, crateKey = weeklyKey.keyId, crateKeyAmount = 1,
+                    )
+                    val dailyQuest = DailyQuest.ALL.first()
+                    var catalog = DailyQuestCatalog(
+                        countByRank = mapOf("caesar" to 1), pool = listOf(dailyQuest, weeklyQuest), weeklyCount = 1,
+                        scalingByRank = mapOf("caesar" to DailyQuestScaling(moneyPercent = 350)), rareChancePercent = 0,
+                    )
+                    fun questsAt(instant: Instant) = MySqlDailyQuestRepository(
+                        runtime, catalog = { catalog }, rank = { CompletableFuture.completedFuture("caesar") },
+                        clock = Clock.fixed(instant, ZoneOffset.UTC),
+                    )
+
+                    val player = UUID.randomUUID()
+                    val sunday = questsAt(Instant.parse("2026-09-13T23:59:59Z"))
+                    val oldAssignment = sunday.board(player).join().quests.single { it.quest.period == QuestPeriod.WEEKLY }
+                    catalog = catalog.copy(pool = listOf(dailyQuest, weeklyQuest.copy(money = 1_500)))
+                    MySqlProgressRepository(runtime, sunday).recordQuestEvent("integration", "weekly-old-price", player,
+                        weeklyQuest.objective, weeklyQuest.target).join() shouldBe ExternalProgressResult.APPLIED
+                    val oldReward = sunday.pendingRewards(player).join().single()
+                    oldReward.id shouldBe oldAssignment.rewardId
+                    oldReward.components shouldBe listOf(weeklyKey)
+
+                    val monday = questsAt(Instant.parse("2026-09-14T00:00:00Z"))
+                    val newAssignment = monday.board(player).join().quests.single { it.quest.period == QuestPeriod.WEEKLY }
+                    newAssignment.quest.money shouldBe 1_500L
+                    val progress = MySqlProgressRepository(runtime, monday)
+                    for (event in listOf("weekly-new-price", "weekly-after-new-completion")) {
+                        progress.recordQuestEvent("integration", event, player, weeklyQuest.objective,
+                            weeklyQuest.target).join() shouldBe ExternalProgressResult.APPLIED
+                    }
+                    val pending = monday.pendingRewards(player).join()
+                    pending.size shouldBe 2
+                    pending.single { it.id == oldAssignment.rewardId } shouldBe oldReward
+                    pending.single { it.id == newAssignment.rewardId }.components shouldBe
+                        listOf(ContractRewardComponent.Money(1_500), weeklyKey)
+                }
+
                 // Deferred native keys must not fill the whole delivery page ahead of newer daily money.
                 run {
                     val backlogPlayer = UUID.randomUUID()

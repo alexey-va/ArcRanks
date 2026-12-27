@@ -325,11 +325,11 @@ test('promotes through the native rank dialog without removing a temporary LuckP
     assert.ok(!dialog.action('paths'), 'Retired path selector must be absent');
     await dialog.click('promote', current => Boolean(actionFrom(current, 'confirm')));
     assert.match(dialog.text(), /Peasant/i);
-    assert.equal(nativeTableRow(dialog.text(), 'One-time price')?.value, 250);
-    assert.equal(nativeTableRow(dialog.text(), 'Your balance')?.value, 250);
+    assert.equal(nativeTableRow(dialog.text(), 'One-time price')?.value, 3000);
+    assert.equal(nativeTableRow(dialog.text(), 'Your balance')?.value, 3000);
     await dialog.clickExit(current => Boolean(actionFrom(current, 'promote')));
     dialog.close();
-    assert.equal(await readBalance(player, signal), 250, 'Cancel must leave the account untouched');
+    assert.equal(await readBalance(player, signal), 3000, 'Cancel must leave the account untouched');
 
     player.chat('/rankup');
     await dialog.waitForAction('confirm');

@@ -180,12 +180,14 @@ with `arc:background`.
 `daily-quests.yml` owns an 80-template pool (72 enabled by default), concrete objective counters, path
 bonuses, coin rewards and a rank-to-count map (6/8/10/12/14/16/18/20/21 by default).
 Selection is deterministic by player and UTC date and interleaves paths. Two eligible quests become rare in every new board (`rewards.rare-per-day: 2`,
-doubled target, 150 coins and 1 token before rank scaling);
-ordinary quests start at 50 coins. `scaling-by-rank` independently controls target,
+400 coins and 1 token before rank scaling). This replaces the ordinary payment.
+Daily entries use `quests.<id>.money` or the 100-coin default. Quick errands pay
+50 coins and cannot become rare. Longer objectives pay 200, farm shifts and
+dungeon objectives 300. `scaling-by-rank` independently controls target,
 money and path-bonus integer percentages and rare token quantities. Defaults
 scale targets from 100% to 300%, coins from 100% to 350%, path bonuses from 100%
-to 200%, rare tokens from 1 to 3. Positive fractions round up; a rare goal doubles
-the already scaled target. Counts and scaling are frozen in the same assignment.
+to 200%, rare tokens from 1 to 3. Positive fractions round up. Only crop counters
+with target scaling enabled double their scaled target when rare. Counts and scaling are frozen in the same assignment.
 All quantities are configurable. Setting `rare-per-day` to zero explicitly restores
 the legacy single-card `rare-chance-percent` lottery. Replacements never roll additional
 token quests; completed or already assigned boards are not rewritten. Material/species-qualified actions
@@ -296,8 +298,9 @@ cannot create another reward. Weekly cards cannot be replaced; unplayed weeks do
 not accumulate. A disabled zero-count week does not freeze an empty assignment, so
 enabling the prepared catalog midweek appends goals without replacing daily rows. Pending and recovery rewards survive both rollovers.
 
-Weekly completions snapshot one ordinary `case_weekly` key and no money or
-premium tokens. On `server-id: spawn`, the optional ArcExcellentCrates service
+Each new weekly assignment snapshots 1,500 coins and one ordinary
+`case_weekly` key, with no premium tokens. Historical key-only assignments
+still use their original terms. Each component has a separate delivery claim. On `server-id: spawn`, the optional ArcExcellentCrates service
 supplies the physical key through `CrateLocationService.keyTemplateAsync`. Only
 an immediately available template from the registered owner can be used under
 the current ledger claim. It must carry the requested physical key ID and no
@@ -305,8 +308,8 @@ periodic key markers.
 ArcRanks clones it with its name, key identity and ItemsAdder data intact, then
 checks room for the entire stack before inventory mutation. A missing provider,
 delayed template or full inventory defers delivery through the existing durable
-reward ledger. Uncertain inventory mutations enter recovery. Survival leaves
-the reward pending until the player's next Spawn join. Earned keys are
+reward ledger. Uncertain inventory mutations enter recovery. Survival can deliver
+the coins and leaves the key pending until the player's next Spawn join. Earned keys are
 transferable and retainable across weeks, independently of the existing expiring
 free weekly key. No cross-server console grant or transient receiver cache is used.
 
