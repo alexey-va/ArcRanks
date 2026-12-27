@@ -48,7 +48,9 @@ without an empty filler row. Quest completion shows its title, quest name and ac
 
 - `/rank` and `/rank dialog` open the native Paper overview. `/rank chest` opens the inventory version.
 - `/rank why` explains the next step or payment status. `/rank benefits` lists benefits.
-- `/quests` opens the journal. `/rank contracts` opens personal quests.
+- `/quests` and `/rank quests` open the journal with story, personal and clan quests.
+  `/quests daily`, `/rank daily` and `/rank contracts` open personal quests.
+  `/quests weekly` opens the first weekly page. `/quests clan` opens clan projects.
   `/rank legacy-contracts` remains available for previously accepted rewards.
 - `/perks` and `/rank perks` manage two freely switchable slots and three saved sets.
 - `/rankup` opens a separate confirmation showing rank, balance and price.
@@ -234,10 +236,11 @@ configuration to another backend.
 ## Progression visibility (0.16.0)
 
 The ordinary ARC sidebar exposes the current rank and `/rank`.
-`/quests` opens the daily quest board directly; `/rank quests` remains compatible.
+The quest button in `/rank` opens the same journal as `/quests`.
 `quest_board_header` and `quest_board_1..3` publish up to three distinct unfinished
 quests, one per row, with the pinned quest first. Each goal and chain step has
-a localized `short-name` for the HUD; menus retain the full `name`. Custom quests
+a localized `short-name` for the HUD and personal quest rows. The tooltip
+and details identify the full objective. Custom quests
 without a short label fall back to their full name. Labels reserve room for the
 complete counter within a 27-character row, using an ellipsis only as a fallback.
 Empty rows disappear; legacy
@@ -289,10 +292,27 @@ checkout does not mutate production.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for authority and failure semantics.
 
+### Native dialogs
+
+The rank overview pairs the current and next rank and shows the quote before
+confirmation. The illustrated variant uses `arc:ranks`, the shared fishing
+controls and the `arc.ui.ranks.atlas` translation in the server pack. Clients
+without that translation get a text version of the same actions and figures.
+
+To export the controller samples, run
+`ARCRANKS_DIALOG_PREVIEW_OUT="$PWD/build/reports/dialog-tables/export" ./gradlew test --tests 'ru.ruscrafting.ranks.dialog.*' --rerun`.
+The export includes illustrated and `plain-` samples plus the original components
+under `native/` for checking both branches in a client. Use
+`./scripts/render-dialog-tables --resource-pack /path/to/RusCraftingResource-1.21.11.zip`
+for a static preview. Set `--ops-root` to the ops checkout if needed.
+
 ### Personal weekly quests
 
-`/quests` and `/rank quests` show daily and weekly cards together. Every card has
-a period badge and an exact deadline. Three weekly quests are selected from eight
+Personal quests have separate daily and weekly pages with up to four rows per
+page. Both the goal and its progress and reward open the same details. The
+header shows completion and time left for that period. If there are no weekly
+assignments, `/quests weekly` opens the first available page or the empty board.
+Three weekly quests are selected from eight
 fixed checklists; they keep progress overnight and reset Monday at 03:00 Moscow.
 Each completed weekly quest awards one ordinary key for **Недельная реликвия**
 (`case_weekly`), up to three keys per UUID per week. Weekly cards have no reroll,
@@ -304,8 +324,8 @@ reward remains pending. The weekly crate is on Spawn; entering the hub retries
 delivery. Earned ordinary keys remain usable after the quest week ends.
 
 Quest display preferences are available from `/mm` → Settings → Quest display.
-The quest catalog keeps rank/clan navigation above the goal buttons and no
-longer changes the HUD mode. Selecting a display mode retains the tracked goal
+The quest catalog keeps rank and clan navigation below the goals.
+Selecting a display mode retains the tracked goal
 and publishes the new mode only after the existing preference save succeeds.
 
 Quest cards show remaining days/hours instead of an absolute “until” date; the

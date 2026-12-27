@@ -3,10 +3,21 @@ package ru.ruscrafting.ranks.dialog
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.TextComponent
 import net.kyori.adventure.text.format.Style
+import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 
 /** Presentation only: split authored field/value text while retaining component styles. */
 internal object RankBenefitLayout {
+    /** The inventory's muted notes and command green lose contrast on the dark panel. */
+    fun forDialog(component: Component): Component {
+        val adapted = when (component.color()?.value()) {
+            0x8c8c8c -> component.color(TextColor.color(0xd4cbdf))
+            0x2bba43 -> component.color(TextColor.color(0x99f1c9))
+            else -> component
+        }
+        return adapted.children(adapted.children().map(::forDialog))
+    }
+
     fun row(component: Component): Pair<Component, Component>? {
         val runs = mutableListOf<TextComponent>()
         fun collect(node: Component, inherited: Style): Boolean {

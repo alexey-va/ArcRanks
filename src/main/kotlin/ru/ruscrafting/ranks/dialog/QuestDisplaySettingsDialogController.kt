@@ -8,13 +8,11 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.whenCompleteSync
-import ru.arc.paper.menu.DialogDecoration
-import ru.arc.paper.menu.DialogTables
-import ru.arc.paper.menu.DialogTextLayout
 import ru.arc.paper.menu.PaperDialogActionId
 import ru.arc.paper.menu.PaperDialogButton
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
+import ru.arc.text.TextAlignment
 import ru.ruscrafting.ranks.quest.QuestDisplayMode
 import ru.ruscrafting.ranks.text.RankLocale
 import java.util.UUID
@@ -58,44 +56,50 @@ class QuestDisplaySettingsDialogController(
         val screen = PaperDialogScreen(
             id = "ranks.quest-display",
             title = tr("quest-display.title", player),
-            body = buildList {
-                add(DialogDecoration.library().headingBody(
-                    tr("quest-display.heading", player), WIDTH, DialogDecoration.HeadingStyle.DIAMOND,
-                ))
-                add(DialogTables.factsBody(QuestDisplayMode.entries.map { choice ->
-                    tr("daily.display.${choice.name.lowercase()}", player) to tr("quest-display.${choice.name.lowercase()}", player)
-                }, DialogTables.FactsLayout.ROWS, DialogTables.PanelSpec(DialogTables.PanelSkin.NAVY, WIDTH, 1, false)))
-                add(DialogTextLayout.modelBody(tr("quest-display.hint", player), width = WIDTH))
+            body = listOf(RankAtlas.panel {
                 val state = when {
                     saving -> "quest-display.saving"
                     notice != null -> notice
                     !ready -> "quest-display.unavailable"
                     else -> null
                 }
-                state?.let { add(DialogTextLayout.modelBody(tr(it, player), width = WIDTH)) }
-            },
+                if (state != null) line(tr(state, player))
+                if (ready) {
+                    line(tr("daily.display.${selected.name.lowercase()}", player))
+                    line(tr("quest-display.${selected.name.lowercase()}", player), TextAlignment.LEFT)
+                }
+                line(tr("quest-display.hint", player), TextAlignment.LEFT)
+            }),
             buttons = when {
                 saving -> emptyList()
-                !ready -> listOf(PaperDialogButton(
-                    id = PaperDialogActionId.of("retry"), label = tr("daily-dialog.retry", player), width = BUTTON_WIDTH,
+                !ready -> listOf(RankAtlas.control(PaperDialogButton(
+                    id = PaperDialogActionId.of("retry"), label = tr("daily-dialog.retry", player), width = RankAtlas.WIDE,
                     onClick = { if (current(player, visit)) open(player) },
-                ))
+                ), RankAtlas.Control.GREEN, RankAtlas.Icon.HOURGLASS))
                 else -> QuestDisplayMode.entries.map { choice ->
-                    PaperDialogButton(
+                    val action = PaperDialogButton(
                         id = PaperDialogActionId.of("mode_${choice.name.lowercase()}"),
                         label = locale().render(if (choice == selected) "quest-display.selected" else "quest-display.choice", player,
                             mapOf("mode" to Component.text(PlainTextComponentSerializer.plainText().serialize(
                                 tr("daily.display.${choice.name.lowercase()}", player),
                             )))),
                         tooltip = tr("quest-display.${choice.name.lowercase()}", player),
-                        width = BUTTON_WIDTH,
+                        width = RankAtlas.WIDE,
                         onClick = { if (current(player, visit)) choose(player, choice) },
                     )
+                    val icon = when (choice) {
+                        QuestDisplayMode.SCOREBOARD -> RankAtlas.Icon.BOOK
+                        QuestDisplayMode.ACTIONBAR -> RankAtlas.Icon.COMPASS
+                        QuestDisplayMode.OFF -> RankAtlas.Icon.GEARS
+                    }
+                    RankAtlas.control(action, if (choice == selected) RankAtlas.Control.GREEN else RankAtlas.Control.BLUE, icon)
                 }
             },
             columns = 1,
         )
-        runtime.openInFlow(player, screen, { open(player) }, { visits.remove(player.uniqueId, visit) }, closeOnEscape(player))
+        val close = closeOnEscape(player)
+        val view = RankAtlas.decorate(player, runtime, locale(), screen, close)
+        runtime.openInFlow(player, view, { open(player) }, { visits.remove(player.uniqueId, visit) }, close)
         return visit
     }
 
@@ -123,8 +127,4 @@ class QuestDisplaySettingsDialogController(
 
     private data class Visit(val token: Long, val generation: Long)
 
-    private companion object {
-        const val WIDTH = 380
-        const val BUTTON_WIDTH = 320
-    }
 }

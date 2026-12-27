@@ -608,6 +608,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                     )
                 },
                 openDailyQuests = questDialogs::beginFlowAndOpen,
+                openWeeklyQuests = questDialogs::beginWeeklyFlowAndOpen,
                 openQuestJournal = questJournal::beginFlowAndOpen,
                 openClanQuests = clanDialogs::open,
                 openQuestDisplaySettings = questDisplaySettings::beginFlowAndOpen,

@@ -59,6 +59,38 @@ class QuestJournalDialogControllerTest : FunSpec({
         }
     }
 
+    test("story pagination dispatches the selected quest by id and never changes tracking") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestPages")
+            val player = paper.addPlayer("JournalPages")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            try {
+                JournalFixture(plugin, player, tasks).use { fixture ->
+                    val stories = (1..9).map { index ->
+                        StoryQuestService.Quest("quest_$index", "Путешествие $index", "Исследуйте маяк.", "Найдите маяк",
+                            1, 3, StoryQuestService.Status.ACTIVE, index == 9)
+                    }
+                    every { fixture.provider.quests(player.uniqueId) } returns stories
+                    fixture.controller.beginFlowAndOpen(player)
+                    fun entries() = fixture.screens.last().buttons.filter { it.id.value.startsWith("story_") }
+                    entries().size shouldBe 4
+                    fixture.plain(entries().first().label).contains("Путешествие 9") shouldBe true
+                    exportDialogPreview(fixture.screens.last(), "journal-first-ru")
+                    fixture.click("previous")
+                    entries().size shouldBe 1
+                    fixture.plain(entries().first().label).contains("Путешествие 8") shouldBe true
+                    exportDialogPreview(fixture.screens.last(), "journal-last-ru")
+                    fixture.click("next")
+                    fixture.click("next")
+                    fixture.plain(entries().first().label).contains("Путешествие 4") shouldBe true
+                    fixture.click("story_0")
+                    verify(exactly = 1) { fixture.provider.open(player.uniqueId, "quest_4") }
+                    verify(exactly = 0) { fixture.provider.track(any(), any()) }
+                }
+            } finally { tasks.close() }
+        }
+    }
+
     test("failed tracking keeps the previous selection and a dismissed save does not reopen the journal") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("QuestJournalSave")
@@ -131,6 +163,6 @@ private class JournalFixture(plugin: Plugin, private val player: Player, tasks: 
     }
     fun dismiss() = click(screens.last().exitButton!!.id.value)
     override fun close() { runtime.close() }
-    fun plain(value: Component): String = PlainTextComponentSerializer.plainText().serialize(value)
+    fun plain(value: Component): String = PlainTextComponentSerializer.plainText().serialize(value.atlasVariant(false))
     fun text(): String = screens.last().body.joinToString("\n") { plain(it.text) }
 }

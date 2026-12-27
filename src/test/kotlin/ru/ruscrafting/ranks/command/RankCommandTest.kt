@@ -163,7 +163,10 @@ class RankCommandTest : StringSpec({
         every { player.hasPermission("arcranks.use") } returns true
         var journal = 0
         var daily = 0
-        val command = rankCommand(openDailyQuests = { daily++ }, openQuestJournal = { journal++ })
+        var weekly = 0
+        val command = rankCommand(
+            openDailyQuests = { daily++ }, openQuestJournal = { journal++ }, openWeeklyQuests = { weekly++ },
+        )
         val quests = namedCommand("quests")
 
         command.onCommand(player, quests, "quests", emptyArray()) shouldBe true
@@ -173,11 +176,16 @@ class RankCommandTest : StringSpec({
         command.onCommand(player, quests, "quests", arrayOf("daily")) shouldBe true
         command.onCommand(player, namedCommand("rank"), "rank", arrayOf("daily")) shouldBe true
         daily shouldBe 2
+        weekly shouldBe 0
+        command.onCommand(player, quests, "quests", arrayOf("Weekly")) shouldBe true
+        command.onCommand(player, quests, "quests", arrayOf("weekly", "extra")) shouldBe true
         command.onCommand(player, quests, "quests", arrayOf("unexpected")) shouldBe true
+        weekly shouldBe 1
         journal shouldBe 2
         daily shouldBe 2
         command.onTabComplete(player, quests, "quests", emptyArray()) shouldBe emptyList()
         command.onTabComplete(player, quests, "quests", arrayOf("un")) shouldBe emptyList()
+        command.onTabComplete(player, quests, "quests", arrayOf("wee")) shouldBe listOf("weekly")
     }
 
     "rank quests remains a compatible daily quest route" {
@@ -259,6 +267,7 @@ private fun testRankLocale() = mockk<RankLocale> {
 
 private fun rankCommand(
     openDailyQuests: (Player) -> Unit = {},
+    openWeeklyQuests: (Player) -> Unit = openDailyQuests,
     openQuestJournal: (Player) -> Unit = openDailyQuests,
     openQuestDisplaySettings: (Player) -> Unit = {},
     dialogs: RankDialogController = mockk(relaxed = true),
@@ -285,6 +294,7 @@ private fun rankCommand(
         dialogs = dialogs,
         status = status,
         openDailyQuests = openDailyQuests,
+        openWeeklyQuests = openWeeklyQuests,
         openQuestJournal = openQuestJournal,
         openQuestDisplaySettings = openQuestDisplaySettings,
     )

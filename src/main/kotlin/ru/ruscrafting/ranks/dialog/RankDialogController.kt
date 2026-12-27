@@ -1,8 +1,9 @@
 package ru.ruscrafting.ranks.dialog
 
 import net.kyori.adventure.text.Component
-import net.kyori.adventure.text.JoinConfiguration
 import net.kyori.adventure.text.format.TextColor
+import net.kyori.adventure.text.format.TextDecoration
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -13,19 +14,17 @@ import ru.arc.observability.StructuredDebugLine
 import ru.arc.paper.menu.PaperDialogActionId
 import ru.arc.paper.menu.PaperDialogBody
 import ru.arc.paper.menu.PaperDialogButton
-import ru.arc.paper.menu.PaperDialogNavigation
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
-import ru.arc.paper.menu.DialogTables
-import ru.arc.paper.menu.DialogDecoration
 import ru.arc.paper.menu.DialogTextLayout
+import ru.arc.text.TextAlignment
 import ru.ruscrafting.ranks.admin.AdminProgressAdvanceResult
 import ru.ruscrafting.ranks.admin.AdminProgressService
 import ru.ruscrafting.ranks.analytics.AnalyticsService
 import ru.ruscrafting.ranks.analytics.TelemetryHealthSnapshot
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.config.PromotionMode
-import ru.ruscrafting.ranks.domain.MasteryLevel
+import ru.ruscrafting.ranks.domain.ProgressMetric
 import ru.ruscrafting.ranks.domain.RankCatalog
 import ru.ruscrafting.ranks.domain.RankDefinition
 import ru.ruscrafting.ranks.domain.SpecializationPath
@@ -120,102 +119,127 @@ class RankDialogController(
             "minutes" to evaluation.activeMinutesCurrent,
             "minutes_required" to evaluation.activeMinutesRequired,
         ))
-        val questSummary = if (quests == null) tr("dialogs.overview.quests-unloaded", player) else tr(
-            "dialogs.overview.quests-progress", player, mapOf(
-                "done" to locale().text(quests.quests.count { it.completed }),
-                "total" to locale().text(quests.quests.size),
-            ),
-        )
+        val earlyHeading = offer.earlyHeading()
+        val earlyGoals = if (earlyHeading == null) emptyList() else offer.earlyGoals()
+        val rankQuestGoals = evaluation.earlyGoals.zip(earlyGoals).mapNotNull { (goal, fact) ->
+            when (goal.metric) {
+                ProgressMetric.QUEST_COUNT, ProgressMetric.WEEKLY_QUEST_COUNT -> fact.first.append(Component.space()).append(fact.second)
+                else -> null
+            }
+        }
+        val summaries = quests?.quests.orEmpty().groupBy { it.quest.period }.toSortedMap().map { (period, entries) ->
+            val key = "dialogs.atlas.journal-${period.name.lowercase()}"
+            val counts = mapOf(
+                "done" to locale().text(entries.count { it.completed }),
+                "total" to locale().text(entries.size),
+            )
+            tr(key, player, counts) to tr("$key-tip", player, counts)
+        }
+        val journal = summaries.firstOrNull()?.first ?: tr("dialogs.atlas.journal", player)
+        val journalTip = buildList {
+            add(tr("dialogs.atlas.journal-tip", player))
+            add(Component.empty())
+            if (summaries.isEmpty()) add(tr("dialogs.overview.quests-unloaded", player))
+            else summaries.forEach { add(it.second) }
+            if (rankQuestGoals.isNotEmpty()) {
+                add(Component.empty())
+                add(tr("dialogs.atlas.journal-rank-tip", player))
+                addAll(rankQuestGoals)
+            }
+        }
         val buttons = buildList {
-            if (offer.blocked == null) add(button("promote", if (offer.authorized) "dialogs.purchase.finish-open" else "dialogs.purchase.open", player, "dialogs.purchase.review") { openPurchase(player) })
-            add(button("benefits", "dialogs.overview.benefits", player) { showBenefitCatalog(player, snapshot) })
-            add(button("daily_quests", tr("dialogs.overview.quests", player), TooltipLayout.dialog(listOf(
-                tr("dialogs.overview.quests-purpose", player), Component.empty(), questSummary,
-            ))) { openDailyQuests(player) })
+            if (offer.blocked == null) add(button("promote", if (offer.authorized) "dialogs.atlas.collect" else "dialogs.purchase.open", player, "dialogs.purchase.review") { openPurchase(player) })
+            add(button("benefits", "dialogs.atlas.benefits", player) { showBenefitCatalog(player, snapshot) })
+            add(button("daily_quests", journal, TooltipLayout.dialog(journalTip)) { openDailyQuests(player) })
             if (settings().features.perks) add(button("perks", "dialogs.overview.perks", player) { openPerks(player) })
             if (player.hasPermission(RankPassportMenu.ADMIN_GRANT_PERMISSION)) {
-                add(button("admin_advance", "dialogs.admin.advance", player, "dialogs.admin.advance-tooltip") { adminAdvance(player) })
+                add(button("admin_advance", "dialogs.atlas.admin-advance", player, "dialogs.admin.advance-tooltip") { adminAdvance(player) })
             }
             if (player.hasPermission(RankPassportMenu.ADMIN_ANALYTICS_PERMISSION)) {
-                add(button("admin_analytics", "dialogs.admin.analytics-button", player, "dialogs.admin.analytics-tooltip") { openAnalytics(player) })
+                add(button("admin_analytics", "dialogs.atlas.admin-analytics", player, "dialogs.admin.analytics-tooltip") { openAnalytics(player) })
             }
         }
-        val rows = buildList {
-            if (offer.target == null) {
-                add(offer.label("played") to locale().renderPlaytime(evaluation.activeMinutesCurrent, null, player))
-            } else {
-                add(offer.label("next") to offer.rankName)
-                add(offer.fullTime())
-                addAll(offer.funds())
-            }
-        }
+        val current = offer.label("current") to tr(evaluation.currentRank.displayNameKey, player)
+        val next = if (offer.target == null) {
+            offer.label("played") to locale().renderPlaytime(evaluation.activeMinutesCurrent, null, player)
+        } else offer.label("next") to offer.rankName
+        val compact = buttons.size > 3
         present(player, PaperDialogScreen(
             id = "ranks.root",
             title = offer.label("title"),
-            body = buildList {
-                feedback?.let { add(PaperDialogBody(it, 365)) }
-                add(RankEmblems.heading(evaluation.currentRank.id,
-                    tr(evaluation.currentRank.displayNameKey, player).colorIfAbsent(TextColor.color(0xf4d87a)),
-                    factTable(rows)))
-                addAll(earlyRequirements(offer))
-                if (offer.blocked != "incomplete" && offer.blocked != "insufficient") {
-                    add(PaperDialogBody(offer.label(offer.blocked ?: if (offer.authorized) "finish-note" else "ready"), 365))
-                }
-            },
+            body = listOf(
+                RankAtlas.header(current, next, evaluation.currentRank.id),
+                RankAtlas.panel(wide = true) {
+                    feedback?.let { line(it) }
+                    if (offer.target != null) {
+                        fact(offer.fullTime())
+                        metrics(offer.funds())
+                    }
+                    earlyHeading?.let { heading ->
+                        line(heading)
+                        metrics(earlyGoals)
+                    }
+                    if (offer.blocked != "incomplete" && offer.blocked != "insufficient") {
+                        line(offer.label(offer.blocked ?: if (offer.authorized) "finish-note" else "ready"))
+                    }
+                },
+            ),
             buttons = buttons.map { action ->
-                val compact = action.copy(width = 164)
-                if (action.id.value == "promote") promotionButton(compact, confirm = false) else compact
+                val id = action.id.value
+                val size = if (compact) RankAtlas.HALF else RankAtlas.WIDE
+                val tone = when (id) {
+                    "promote" -> RankAtlas.Control.GREEN
+                    "daily_quests" -> if (offer.blocked == null) RankAtlas.Control.BLUE else RankAtlas.Control.GREEN
+                    "admin_advance", "admin_analytics" -> RankAtlas.Control.WOOD
+                    else -> RankAtlas.Control.BLUE
+                }
+                val icon = when (id) {
+                    "promote" -> RankAtlas.Icon.SHIELD
+                    "benefits" -> RankAtlas.Icon.MAP
+                    "daily_quests" -> RankAtlas.Icon.BOOK
+                    "perks" -> RankAtlas.Icon.POTION
+                    "admin_advance" -> RankAtlas.Icon.HOURGLASS
+                    else -> RankAtlas.Icon.GEARS
+                }
+                RankAtlas.control(action, tone, icon, size)
             },
-            columns = 2,
+            columns = if (compact) 2 else 1,
         ))
     }
 
-    private fun factTable(rows: List<Pair<Component, Component>>): PaperDialogBody =
-        DialogTables.factsBody(rows, DialogTables.FactsLayout.ROWS,
-            DialogTables.PanelSpec(DialogTables.PanelSkin.ORNATE, maxWidth = 365, columns = 1, fitContent = true))
-
-    private fun earlyRequirements(offer: RankPurchaseView): List<PaperDialogBody> {
-        val heading = offer.earlyHeading() ?: return emptyList()
-        val goals = factTable(offer.earlyGoals())
-        return listOf(PaperDialogBody(joined(heading, Component.empty(), goals.text), 365))
-    }
-
     private fun showBenefitCatalog(player: Player, snapshot: RankPlayerSnapshot) {
-        val currentOrder = snapshot.evaluation?.currentRank?.order ?: 0
-        val ranks = catalog().ranks
-        val threeColumns = ranks.size == 9
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.benefits",
-                title = tr("dialogs.benefits.title", player),
-                // At 1920×1080 with GUI scale 4, the 480px viewport leaves 460px after margins.
-                body = listOf(PaperDialogBody(tr("dialogs.benefits.intro", player), 460)),
-                buttons = ranks.map { rank ->
-                    val stateKey = when {
-                        rank.order < currentOrder -> "dialogs.benefits.completed"
-                        rank.order == currentOrder -> "dialogs.benefits.current"
-                        rank.order == currentOrder + 1 -> "dialogs.benefits.next"
-                        else -> "dialogs.benefits.locked"
-                    }
-                    val caption = singleLineLabel(
-                        tr(stateKey, player),
-                        tr(rank.displayNameKey, player)
-                            .append(Component.space())
-                            .append(navigationMarker()),
-                    )
-                    button(
-                        "rank_${rank.id.value}",
-                        label = RankEmblems.buttonLabel(rank.id, caption),
-                        tooltip = tr("dialogs.benefits.open-tooltip", player),
-                    ) { showBenefits(player, snapshot, rank) }.let {
-                        if (threeColumns) it.copy(width = 152) else it
-                    }
-                },
-                exitButton = back("root", player) { open(player) },
-                columns = if (threeColumns) 3 else 2,
-            ),
+        val evaluation = snapshot.evaluation
+        val currentOrder = evaluation?.currentRank?.order ?: 0
+        val overview = if (evaluation == null) RankAtlas.panel { line(tr("dialogs.benefits.intro", player)) }
+        else RankAtlas.header(
+            tr("dialogs.purchase.current", player) to tr(evaluation.currentRank.displayNameKey, player),
+            evaluation.nextRank?.let { tr("dialogs.purchase.next", player) to tr(it.displayNameKey, player) }
+                ?: (tr("dialogs.purchase.played", player) to locale().renderPlaytime(evaluation.activeMinutesCurrent, null, player)),
+            evaluation.currentRank.id,
         )
+        present(player, PaperDialogScreen(
+            id = "ranks.benefits",
+            title = tr("dialogs.benefits.title", player),
+            body = listOf(overview),
+            buttons = catalog().ranks.map { rank ->
+                val (state, style) = when {
+                    rank.order < currentOrder -> "completed" to RankAtlas.State.COMPLETED
+                    rank.order == currentOrder -> "current" to RankAtlas.State.SELECTED
+                    rank.order == currentOrder + 1 -> "next" to RankAtlas.State.NORMAL
+                    else -> "locked" to RankAtlas.State.LOCKED
+                }
+                val name = tr(rank.displayNameKey, player)
+                val label = singleLineLabel(tr("dialogs.benefits.$state", player), name.append(Component.text(" ›")))
+                val tooltip = TooltipLayout.dialog(listOf(
+                    label, tr("dialogs.benefits.open-tooltip", player), Component.empty(), tr("dialogs.benefits.intro", player),
+                ))
+                val action = button("rank_${rank.id.value}", label, tooltip) { showBenefits(player, snapshot, rank) }
+                val face = tr("dialogs.atlas.rank-$state", player, mapOf("rank" to name))
+                RankAtlas.entry(action, style, rank = rank.id, caption = face)
+            },
+            exitButton = back("root", player) { open(player) },
+            columns = 2,
+        ))
     }
 
     private fun showBenefits(player: Player, snapshot: RankPlayerSnapshot, rank: RankDefinition, page: Int = 0) {
@@ -229,27 +253,27 @@ class RankDialogController(
             groups.last().second += key
         }
         val selected = page.coerceIn(0, (groups.size - 1).coerceAtLeast(0))
-        val content = buildList<PaperDialogBody> {
-            val group = groups.getOrNull(selected)
-            if (group != null) {
-                val rows = mutableListOf<Pair<Component, Component>>()
-                fun flush() {
-                    if (rows.isNotEmpty()) {
-                        add(DialogTables.body(rows.toList(), DialogTables.Spec(rowSeparators = true), headers = null, frame = DialogTables.Frame.COMMON, width = 468, columns = DialogTables.Columns.AUTO))
-                        rows.clear()
-                    }
-                }
+        val content = buildList {
+            val group = groups.getOrNull(selected) ?: return@buildList
+            val heading = tr("dialogs.atlas.section", player, mapOf(
+                "page" to locale().text(selected + 1), "pages" to locale().text(groups.size),
+            ))
+            val current = snapshot.evaluation?.currentRank ?: rank
+            val section = PlainTextComponentSerializer.plainText().serialize(tr(group.first, player))
+            add(RankAtlas.header(
+                tr("dialogs.purchase.current", player) to tr(current.displayNameKey, player),
+                heading to locale().text(section),
+                rank.id,
+            ))
+            add(RankAtlas.panel(wide = true) {
                 group.second.forEach { key ->
-                    val text = tr(key, player)
-                    val row = RankBenefitLayout.row(text)
-                    if (row != null) rows += row else {
-                        flush()
-                        add(DialogTextLayout.modelBody(text, width = 468))
-                    }
+                    val text = RankBenefitLayout.forDialog(TooltipLayout.adaptNativeColors(tr(key, player)))
+                    val pair = RankBenefitLayout.row(text)
+                    if (pair == null || (DialogTextLayout.naturalWidth(text) ?: Int.MAX_VALUE) > 268) {
+                        line(text, TextAlignment.LEFT)
+                    } else fact(pair)
                 }
-                flush()
-                this[0] = RankEmblems.heading(rank.id, tr(group.first, player), first())
-            }
+            })
         }
         present(
             player,
@@ -258,11 +282,15 @@ class RankDialogController(
                 title = tr(rank.displayNameKey, player),
                 body = content,
                 buttons = if (groups.size <= 1) emptyList() else groups.mapIndexed { index, group ->
-                    button("section_$index", Component.text((if (index == selected) "✔ " else "○ ") +
-                        net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(tr(group.first, player)),
-                        TextColor.color(if (index == selected) 0x9bd48d else 0xffffff)), Component.empty()) {
-                        if (index != selected) showBenefits(player, snapshot, rank, index)
-                    }
+                    val title = tr(group.first, player)
+                    val active = index == selected
+                    val caption = Component.text(
+                        (if (active) "✔ " else "○ ") +
+                            PlainTextComponentSerializer.plainText().serialize(title),
+                        TextColor.color(if (active) 0x9bd48d else 0xffffff),
+                    )
+                    val action = button("section_$index", caption, title) { showBenefits(player, snapshot, rank, index) }
+                    RankAtlas.entry(action, if (active) RankAtlas.State.SELECTED else RankAtlas.State.NORMAL)
                 },
                 exitButton = back("benefits", player) { showBenefitCatalog(player, snapshot) },
                 columns = 2,
@@ -280,27 +308,32 @@ class RankDialogController(
     private fun showPerks(player: Player, snapshot: RankPlayerSnapshot) {
         if (!settings().features.perks) return featureDisabled(player, "features.perks")
         val currentCatalog = perksCatalog()
-        val rows = (1..2).map { slot ->
-            val perk = snapshot.perkSlots[slot]?.let(currentCatalog::require)
-            tr("dialog-table.perk-slot", player, mapOf("slot" to locale().text(slot))) to
-                (perk?.let { joined(tr(it.nameKey, player), tr(it.descriptionKey, player)) }
-                    ?: tr("dialogs.common.none", player))
-        }
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.perks",
-                title = tr("dialogs.perks.title", player),
-                body = listOf(body("dialogs.perks.intro", player), DialogTables.body(rows, headers = null, frame = DialogTables.Frame.EPIC, width = 320, columns = DialogTables.Columns.AUTO)),
-                buttons = listOf(
-                    button("slot_1", label = tr("dialogs.perks.choose-slot", player, mapOf("slot" to locale().text(1)))) { showPerkCategories(player, snapshot, 1) },
-                    button("slot_2", label = tr("dialogs.perks.choose-slot", player, mapOf("slot" to locale().text(2)))) { showPerkCategories(player, snapshot, 2) },
-                    button("presets", "dialogs.perks.presets.open", player) { showPerkPresets(player, snapshot) },
-                ),
-                exitButton = back("root", player) { open(player) },
-                columns = 2,
+        val slots = (1..2).map { slot -> snapshot.perkSlots[slot]?.let(currentCatalog::require) }
+        fun slotLabel(slot: Int) = tr("dialogs.purchase.slot-label", player, mapOf("slot" to locale().text(slot)))
+        fun slotPreview(slot: Int) = slotLabel(slot) to tr(slots[slot - 1]?.nameKey ?: "dialogs.common.none", player)
+        present(player, PaperDialogScreen(
+            id = "ranks.perks",
+            title = tr("dialogs.perks.title", player),
+            body = listOf(
+                RankAtlas.header(slotPreview(1), slotPreview(2), snapshot.evaluation?.currentRank?.id),
+                RankAtlas.panel(wide = true) {
+                    if (slots.all { it == null }) line(tr("dialogs.perks.intro", player))
+                    else slots.filterNotNull().forEach { perk ->
+                        line(tr(perk.nameKey, player))
+                        line(tr(perk.descriptionKey, player), TextAlignment.LEFT)
+                    }
+                },
             ),
-        )
+            buttons = (1..2).map { slot ->
+                val tip = tr("dialogs.perks.choose-slot", player, mapOf("slot" to locale().text(slot)))
+                val action = button("slot_$slot", slotLabel(slot), tip) { showPerkCategories(player, snapshot, slot) }
+                RankAtlas.control(action, RankAtlas.Control.BLUE, RankAtlas.Icon.POTION, RankAtlas.HALF)
+            } + RankAtlas.control(button("presets", "dialogs.perks.presets.open", player, "dialogs.perks.presets.intro") {
+                showPerkPresets(player, snapshot)
+            }, RankAtlas.Control.WOOD, RankAtlas.Icon.BOOK, RankAtlas.HALF),
+            exitButton = back("root", player) { open(player) },
+            columns = 2,
+        ))
     }
 
     private fun openPerkPresets(player: Player) = loadSnapshot(
@@ -328,60 +361,52 @@ class RankDialogController(
         presets: Map<PerkPreset, PerkSelection>,
     ) {
         val perkCatalog = perksCatalog()
-        val rows = PerkPreset.entries.map { preset ->
-            val selection = presets[preset] ?: PerkSelection.EMPTY
-            val label = tr("dialogs.perks.presets.${preset.storageId}", player)
-            val preview = if (selection.slots.isEmpty()) {
-                tr("dialogs.perks.presets.empty", player)
-            } else {
-                tr("dialogs.perks.presets.preview", player, mapOf(
-                    "preset" to label,
-                    "slot-1" to presetSlotLabel(player, snapshot, perkCatalog, selection, 1),
-                    "slot-2" to presetSlotLabel(player, snapshot, perkCatalog, selection, 2),
-                ))
-            }
-            label to preview
+        val presetsByName = PerkPreset.entries.associateWith { tr("dialogs.perks.presets.${it.storageId}", player) }
+        val slots = (1..2).map { tr("dialogs.purchase.slot-label", player, mapOf("slot" to locale().text(it))) }
+        fun selection(preset: PerkPreset) = presets[preset] ?: PerkSelection.EMPTY
+        fun preview(preset: PerkPreset, slot: Int): Component {
+            val id = selection(preset).slots[slot] ?: return tr("dialogs.common.none", player)
+            val perk = perkCatalog.perks.firstOrNull { it.id == id } ?: return tr("dialogs.atlas.missing", player)
+            val name = Component.text(PlainTextComponentSerializer.plainText().serialize(tr(perk.nameKey, player)))
+            return if (perk.isUnlocked(snapshot.mastery)) name
+            else tr("dialogs.atlas.goal-locked", player, mapOf("goal" to name))
         }
-        val buttons = PerkPreset.entries.flatMap { preset ->
-            val label = tr("dialogs.perks.presets.${preset.storageId}", player)
+        val buttons = presetsByName.flatMap { (preset, label) ->
+            val saved = selection(preset)
+            val unavailable = saved.slots.values.any { id ->
+                perkCatalog.perks.firstOrNull { it.id == id }?.isUnlocked(snapshot.mastery) != true
+            }
+            val hint = when {
+                saved.slots.isEmpty() -> "dialogs.perks.presets.empty"
+                unavailable -> "dialogs.perks.presets.unavailable"
+                else -> "dialogs.perks.presets.intro"
+            }
+            val apply = button("apply_${preset.storageId}",
+                tr("dialogs.perks.presets.apply", player, mapOf("preset" to label)), tr(hint, player)) {
+                applyPerkPreset(player, preset)
+            }
+            val save = button("save_${preset.storageId}",
+                tr("dialogs.perks.presets.save", player, mapOf("preset" to label)), tr("dialogs.perks.presets.intro", player)) {
+                savePerkPreset(player, preset)
+            }
             listOf(
-                button("apply_${preset.storageId}", label = tr("dialogs.perks.presets.apply", player, mapOf("preset" to label))) {
-                    applyPerkPreset(player, preset)
-                },
-                button("save_${preset.storageId}", label = tr("dialogs.perks.presets.save", player, mapOf("preset" to label))) {
-                    savePerkPreset(player, preset)
-                },
+                RankAtlas.control(apply, RankAtlas.Control.BLUE, RankAtlas.Icon.POTION, RankAtlas.HALF),
+                RankAtlas.control(save, RankAtlas.Control.WOOD, RankAtlas.Icon.BOOK, RankAtlas.HALF),
             )
         }
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.perks.presets",
-                title = tr("dialogs.perks.presets.title", player),
-                body = listOf(body("dialogs.perks.presets.intro", player), DialogTables.body(rows, headers = null, frame = DialogTables.Frame.RARE, width = 320, columns = DialogTables.Columns.AUTO)),
-                buttons = buttons,
-                exitButton = back("perks", player) { openPerks(player) },
-                columns = 2,
-            ),
-            reopen = { openPerkPresets(player) },
-        )
-    }
-
-    private fun presetSlotLabel(
-        player: Player,
-        snapshot: RankPlayerSnapshot,
-        catalog: PerkCatalog,
-        selection: PerkSelection,
-        slot: Int,
-    ): Component {
-        val perkId = selection.slots[slot] ?: return tr("dialogs.common.none", player)
-        val perk = catalog.perks.firstOrNull { it.id == perkId }
-            ?: return tr("dialogs.perks.presets.unavailable", player)
-        return if (!perk.isUnlocked(snapshot.mastery)) {
-            joined(tr(perk.nameKey, player), tr("dialogs.perks.presets.unavailable", player))
-        } else {
-            tr(perk.nameKey, player)
-        }
+        present(player, PaperDialogScreen(
+            id = "ranks.perks.presets",
+            title = tr("dialogs.perks.presets.title", player),
+            body = listOf(RankAtlas.panel(wide = true) {
+                line(tr("dialogs.perks.presets.intro", player))
+                table(listOf(tr("dialogs.atlas.set", player)) + slots, presetsByName.map { (preset, label) ->
+                    listOf(label, preview(preset, 1), preview(preset, 2))
+                })
+            }),
+            buttons = buttons,
+            exitButton = back("perks", player) { openPerks(player) },
+            columns = 2,
+        ), reopen = { openPerkPresets(player) })
     }
 
     private fun savePerkPreset(player: Player, preset: PerkPreset) {
@@ -428,12 +453,13 @@ class RankDialogController(
             PaperDialogScreen(
                 id = "ranks.perks.slot",
                 title = tr("dialogs.perks.slot-title", player, mapOf("slot" to locale().text(slot))),
-                body = listOf(body("dialogs.perks.slot-intro", player, mapOf("slot" to locale().text(slot)))),
+                body = listOf(body("dialogs.atlas.choose-category", player)),
                 buttons = SpecializationPath.entries.map { path ->
-                    button(
+                    val action = button(
                         "category_${path.name.lowercase()}",
                         label = tr("dialogs.perks.path", player, mapOf("path" to tr(path.categoryKey(), player))),
                     ) { showPerkCategory(player, snapshot, slot, path) }
+                    RankAtlas.entry(action, RankAtlas.State.NORMAL, path.icon())
                 },
                 exitButton = back("perks", player) { showPerks(player, snapshot) },
                 columns = 2,
@@ -446,67 +472,76 @@ class RankDialogController(
         val pages = perksCatalog().forPath(path).chunked(3)
         val currentPage = page.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
         val definitions = pages.getOrElse(currentPage) { emptyList() }
-        val cards = definitions.map { perk ->
-            val state = when {
-                perk.id in snapshot.activePerks -> "dialogs.perks.state-active"
-                !perk.isUnlocked(snapshot.mastery) -> "dialogs.perks.state-locked"
-                else -> "dialogs.perks.state-available"
+        val cards = RankAtlas.panel(wide = true) {
+            class Card(perk: PerkDefinition) {
+                val name = tr(perk.nameKey, player).decoration(TextDecoration.BOLD, false)
+                val effect = tr(perk.descriptionKey, player)
+                val rank = requiredRank(player, perk).colorIfAbsent(TextColor.color(0xffdd8a))
+                val state = tr(when {
+                    perk.id in snapshot.activePerks -> "dialogs.perks.state-active"
+                    !perk.isUnlocked(snapshot.mastery) -> "dialogs.perks.state-locked"
+                    else -> "dialogs.perks.state-available"
+                }, player)
+                val status = tr("dialogs.atlas.perk-state", player, mapOf("rank" to rank, "state" to state))
             }
-            DialogTables.body(listOf(
-                tr(perk.nameKey, player) to tr(perk.descriptionKey, player),
-                tr("dialogs.purchase.required-rank", player) to joined(
-                    requiredRank(player, perk), tr(state, player),
-                ),
-            ), DialogTables.Spec(rowSeparators = true), frame = when (perk.requiredMastery) {
-                MasteryLevel.NONE, MasteryLevel.I -> DialogTables.Frame.COMMON
-                MasteryLevel.II -> DialogTables.Frame.RARE
-                MasteryLevel.III, MasteryLevel.IV, MasteryLevel.V, MasteryLevel.VI -> DialogTables.Frame.LEGENDARY
-            }, width = 468, columns = DialogTables.Columns.VALUE_WIDE)
+            val entries = definitions.map(::Card)
+            // Share the same column layout across all cards on a page.
+            val split = entries.any { !fits(it.name, it.status) }
+            entries.forEach { card ->
+                if (!split) {
+                    fact(card.name to card.status)
+                    line(card.effect, TextAlignment.LEFT)
+                } else {
+                    fact(card.name to card.rank)
+                    if (fits(card.effect, card.state)) fact(card.effect to card.state)
+                    else line(Component.empty().append(card.state).append(Component.text(" · ")).append(card.effect), TextAlignment.LEFT)
+                }
+            }
         }
         val buttons = definitions.mapIndexed { index, perk ->
             val selected = snapshot.perkSlots[slot] == perk.id
             val locked = !selected && !perk.isUnlocked(snapshot.mastery)
-            val values = mapOf("perk" to tr(perk.nameKey, player))
-            if (locked) {
-                button(
-                    "perk_${index + 1}",
-                    label = tr("dialogs.perks.unavailable", player, values),
-                    tooltip = tr(
-                        "dialogs.perks.unavailable-tooltip",
-                        player,
-                        values + mapOf("rank" to requiredRank(player, perk)),
-                    ),
-                ) { showPerkCategory(player, snapshot, slot, path, currentPage) }
-            } else {
-                button(
-                    "perk_${index + 1}",
-                    label = tr(if (selected) "dialogs.perks.disable" else "dialogs.perks.select", player, values),
-                    tooltip = tr(perk.descriptionKey, player),
-                ) { changePerk(player, slot, perk.id, selected) }
+            val name = Component.text(PlainTextComponentSerializer.plainText().serialize(tr(perk.nameKey, player)))
+            val style = when {
+                locked -> RankAtlas.State.LOCKED
+                selected -> RankAtlas.State.SELECTED
+                else -> RankAtlas.State.NORMAL
             }
+            val label = if (locked) tr("dialogs.atlas.goal-locked", player, mapOf("goal" to name))
+            else tr(if (selected) "dialogs.perks.disable" else "dialogs.perks.select", player, mapOf("perk" to name))
+            val tooltip = TooltipLayout.dialog(buildList {
+                add(tr(perk.nameKey, player))
+                add(tr(perk.descriptionKey, player))
+                if (locked) add(tr("dialogs.perks.unavailable-tooltip", player, mapOf("rank" to requiredRank(player, perk))))
+            })
+            val action = button("perk_${index + 1}", label, tooltip) {
+                if (locked) showPerkCategory(player, snapshot, slot, path, currentPage)
+                else changePerk(player, slot, perk.id, selected)
+            }
+            RankAtlas.entry(action, style, path.icon())
         }
         val navigation = buildList {
-            if (currentPage > 0) add(button("previous_page", "daily-dialog.previous", player) {
-                showPerkCategory(player, snapshot, slot, path, currentPage - 1)
-            })
-            if (currentPage + 1 < pages.size) add(button("next_page", "daily-dialog.next", player) {
-                showPerkCategory(player, snapshot, slot, path, currentPage + 1)
-            })
+            fun turn(to: Int) {
+                val previous = to < currentPage
+                val caption = tr("dialogs.atlas.turn", player, mapOf("page" to locale().text(to + 1)))
+                val action = button(if (previous) "previous_page" else "next_page", caption) {
+                    showPerkCategory(player, snapshot, slot, path, to)
+                }
+                add(RankAtlas.turn(action, previous))
+            }
+            if (currentPage > 0) turn(currentPage - 1)
+            if (currentPage + 1 < pages.size) turn(currentPage + 1)
         }
-        present(
-            player,
-            PaperDialogScreen(
-                id = "ranks.perks.category",
-                title = tr(path.categoryKey(), player),
-                body = listOf(body("dialogs.perks.path-intro", player, mapOf(
-                    "category" to tr(path.categoryKey(), player),
-                    "slot" to locale().text(slot),
-                ))) + cards,
-                buttons = buttons + navigation,
-                exitButton = back("categories", player) { showPerkCategories(player, snapshot, slot) },
-                columns = 1,
-            ),
-        )
+        present(player, PaperDialogScreen(
+            id = "ranks.perks.category",
+            title = tr("dialogs.atlas.perk-title", player, mapOf(
+                "category" to tr(path.categoryKey(), player), "slot" to locale().text(slot),
+            )),
+            body = listOf(cards),
+            buttons = buttons + navigation,
+            exitButton = back("categories", player) { showPerkCategories(player, snapshot, slot) },
+            columns = 2,
+        ))
     }
 
     private fun requiredRank(player: Player, perk: PerkDefinition): Component {
@@ -570,21 +605,29 @@ class RankDialogController(
             val target = offer.target
             val blocked = offer.blocked
             val bodies = buildList {
-                if (target != null) {
-                    val rows = offer.funds()
-                    val panel = factTable(if (blocked == "incomplete") rows + offer.fullTime() else rows)
-                    add(RankEmblems.heading(target.id, offer.rankName.colorIfAbsent(TextColor.color(0xf4d87a)), panel))
-                }
-                if (blocked == "incomplete") addAll(earlyRequirements(offer))
-                add(PaperDialogBody(offer.label(blocked ?: if (offer.authorized) "finish-note" else "confirm-note"), 365))
+                if (target != null) add(RankAtlas.header(
+                    offer.label("current") to tr(evaluation.currentRank.displayNameKey, player),
+                    offer.label("next") to offer.rankName, target.id,
+                ))
+                add(RankAtlas.panel(wide = true) {
+                    if (target != null) metrics(offer.funds())
+                    if (blocked == "incomplete") {
+                        fact(offer.fullTime())
+                        offer.earlyHeading()?.let { heading ->
+                            line(heading)
+                            metrics(offer.earlyGoals())
+                        }
+                    }
+                    line(offer.label(blocked ?: if (offer.authorized) "finish-note" else "confirm-note"))
+                })
             }
             present(player, PaperDialogScreen(
                 id = "ranks.purchase",
                 title = offer.label("confirm-title"),
                 body = bodies,
-                buttons = if (blocked == null && target != null) listOf(promotionButton(button(
+                buttons = if (blocked == null && target != null) listOf(RankAtlas.control(button(
                     "confirm", offer.label(if (offer.authorized) "finish" else "confirm", mapOf("price" to offer.price))
-                ) { confirmPurchase(player, target, offer) })) else emptyList(),
+                ) { confirmPurchase(player, target, offer) }, RankAtlas.Control.GREEN, RankAtlas.Icon.SHIELD)) else emptyList(),
                 exitButton = button("cancel", "dialogs.purchase.cancel", player) { open(player) }.copy(width = 200),
                 columns = 1,
             ))
@@ -669,16 +712,14 @@ class RankDialogController(
                 PaperDialogScreen(
                     id = "ranks.admin.analytics",
                     title = tr("dialogs.admin.analytics-title", player),
-                    body = listOf(DialogTables.body(
-                        listOf("days", "players", "passport", "accepted", "completed", "perks", "promotions", "dropped").map { key ->
-                            tr("dialog-table.analytics-$key", player) to values.getValue(key)
-                        },
-                        headers = null, frame = DialogTables.Frame.COMMON, width = 320, columns = DialogTables.Columns.AUTO,
-                    )),
+                    body = listOf(RankAtlas.panel(wide = true) {
+                        values.forEach { (key, value) -> fact(tr("dialog-table.analytics-$key", player) to value) }
+                    }),
                     buttons = settings().analytics.windows.map { window ->
-                        button("window_$window", label = tr("dialogs.admin.analytics-window", player, mapOf("days" to locale().text(window)))) {
-                            openAnalytics(player, window)
-                        }
+                        val label = tr("dialogs.admin.analytics-window", player, mapOf("days" to locale().text(window)))
+                        val action = button("window_$window", label) { openAnalytics(player, window) }
+                        val state = if (days == window) RankAtlas.State.SELECTED else RankAtlas.State.NORMAL
+                        RankAtlas.entry(action, state, RankAtlas.Icon.HOURGLASS)
                     },
                     exitButton = back("root", player) { open(player) },
                     columns = 2,
@@ -723,10 +764,7 @@ class RankDialogController(
                 id = "ranks.error",
                 title = tr("dialogs.common.error-title", player),
                 body = listOf(body("dialogs.common.error", player)),
-                buttons = listOf(
-                    button("retry", "dialogs.common.retry", player) { retry(player) },
-                    button("help", "dialogs.common.help", player) { openHelp(player) },
-                ),
+                buttons = errorActions(player, retry),
             ),
         )
     }
@@ -742,14 +780,18 @@ class RankDialogController(
             PaperDialogScreen(
                 id = "ranks.rank-state-error",
                 title = tr("dialogs.common.error-title", player),
-                body = listOf(PaperDialogBody(tr(key, player), 468)),
-                buttons = listOf(
-                    button("retry", "dialogs.common.retry", player) { retry(player) },
-                    button("help", "dialogs.common.help", player) { openHelp(player) },
-                ),
+                body = listOf(body(key, player)),
+                buttons = errorActions(player, retry),
             ),
         )
     }
+
+    private fun errorActions(player: Player, retry: (Player) -> Unit) = listOf(
+        RankAtlas.control(button("retry", "dialogs.common.retry", player) { retry(player) },
+            RankAtlas.Control.GREEN, RankAtlas.Icon.HOURGLASS),
+        RankAtlas.control(button("help", "dialogs.common.help", player) { openHelp(player) },
+            RankAtlas.Control.BLUE, RankAtlas.Icon.MAP),
+    )
 
     private fun featureDisabled(player: Player, feature: String) {
         player.sendMessage(locale().chat("commands.feature-disabled", player, mapOf("feature" to tr(feature, player))))
@@ -766,17 +808,10 @@ class RankDialogController(
         val footer = if (screen.id == "ranks.purchase") screen.exitButton else screen.exitButton.takeUnless { screen.id == "ranks.root" }?.copy(
             label = tr("dialogs.common.back", player), width = 200,
         )
-        val prepared = PaperDialogNavigation.bottom(
-            screen.copy(exitButton = footer),
-            screen.buttons.firstOrNull { it.id.value == "previous_page" }?.let {
-                PaperDialogNavigation.previous(it, tr("daily-dialog.previous", player))
-            },
-            screen.buttons.firstOrNull { it.id.value == "next_page" }?.let {
-                PaperDialogNavigation.next(it, tr("daily-dialog.next", player))
-            },
-        )
-        runtime.openInFlow(player, prepared, reopen ?: reopenFor(player, screen.id), onDismiss,
-            closeOnEscape(player) && footer?.closeDialogBeforeAction != false)
+        val prepared = screen.copy(exitButton = footer)
+        val close = closeOnEscape(player) && footer?.closeDialogBeforeAction != false
+        val view = RankAtlas.decorate(player, runtime, locale(), prepared, close)
+        runtime.openInFlow(player, view, reopen ?: reopenFor(player, screen.id), onDismiss, close)
     }
 
     private fun reopenFor(player: Player, id: String): (() -> Unit)? = when (id) {
@@ -790,18 +825,7 @@ class RankDialogController(
     }
 
     private fun body(key: String, player: Player, values: Map<String, Component> = emptyMap()): PaperDialogBody =
-        PaperDialogBody(tr(key, player, values), 468)
-
-    /** Library frame 12 opens the offer. Only the actual confirmation gets the green check (21). */
-    private fun promotionButton(button: PaperDialogButton, confirm: Boolean = true): PaperDialogButton {
-        val base = if (confirm) 0xF9000 else 0xF9088
-        val frame = DialogDecoration.ButtonFrame(
-            DialogDecoration.Glyph(base, 16), DialogDecoration.Glyph(base + 1, 17), DialogDecoration.Glyph(base + 3, 15),
-        )
-        return button.copy(label = DialogDecoration.library().buttonLabel(
-            button.label, button.width, frame, if (confirm) DialogDecoration.Glyph(0xF9060, 11) else null,
-        ))
-    }
+        RankAtlas.panel { line(tr(key, player, values)) }
 
     private fun back(id: String, player: Player, action: () -> Unit): PaperDialogButton =
         button("back_$id", "dialogs.common.back", player, onClick = action)
@@ -843,17 +867,19 @@ class RankDialogController(
     private fun tr(key: String, player: Player, values: Map<String, Component> = emptyMap()): Component =
         locale().render(key, player, values)
 
-    private fun joined(vararg lines: Component): Component = Component.join(
-        JoinConfiguration.separator(Component.newline()),
-        lines.asList(),
-    )
-
-    private fun navigationMarker(): Component = Component.text("›").color(TextColor.color(0xffffff))
-
     private fun markNavigation(player: Player): Long = serial.incrementAndGet().also { navigation[player.uniqueId] = it }
 
     private fun current(player: Player, token: Long): Boolean =
         player.isOnline && navigation[player.uniqueId] == token
+
+    private fun SpecializationPath.icon() = when (this) {
+        SpecializationPath.FARMING -> RankAtlas.Icon.WHEAT
+        SpecializationPath.INDUSTRY -> RankAtlas.Icon.PICK
+        SpecializationPath.TRADE -> RankAtlas.Icon.AUCTION
+        SpecializationPath.EXPLORATION -> RankAtlas.Icon.COMPASS
+        SpecializationPath.BUILDING -> RankAtlas.Icon.HOUSE
+        SpecializationPath.COMMUNITY -> RankAtlas.Icon.SHIELD
+    }
 
     private fun SpecializationPath.categoryKey() = "dialogs.perk-categories.${name.lowercase()}"
 

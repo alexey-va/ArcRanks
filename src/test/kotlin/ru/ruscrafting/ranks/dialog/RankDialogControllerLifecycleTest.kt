@@ -18,7 +18,6 @@ import io.papermc.paper.connection.PlayerGameConnection
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.menu.DialogTextLayout
-import ru.arc.paper.menu.PaperDialogBody
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
@@ -46,6 +45,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
             val catalog = rankCatalog()
             val target = catalog.require(RankId("prince"))
             val current = catalog.require(RankId("count"))
+            val board = sampleQuestBoard(current.id.value)
             val goal = target.earlyGoals.entries.first()
             val players = mockk<RankPlayerService>()
             for (lang in listOf("ru", "en")) {
@@ -83,13 +83,16 @@ class RankDialogControllerLifecycleTest : FunSpec({
                         "checking" -> PromotionPaymentStatus.CHECKING
                         else -> PromotionPaymentStatus.DUE
                     }
-                    val harness = controller(plugin, players, capture, actualLocale = locale, balance = money, status = status)
+                    val harness = controller(plugin, players, capture, actualLocale = locale, balance = money, status = status,
+                        questBoard = board.takeIf { state == "partial" })
                     harness.controller.beginFlowAndOpen(player)
                     paper.performTicks(2)
-                    val root = capture.screens.last()
+                    val original = capture.screens.last()
+                    exportDialogPreview(original, "rank-$state-$lang")
+                    val root = original.atlasVariant()
                     val text = root.words()
                     root.id shouldBe "ranks.root"
-                    root.emblems() shouldBe listOf(if (state == "top") 0x10B008 else 0x10B006)
+                    root.emblems() shouldBe listOf(if (state == "top") 0xF6028 else 0xF6026)
                     text.contains(plainText(locale.render(catalog.require(rankId).displayNameKey))) shouldBe true
                     root.buttons.map { it.id.value }.containsAll(listOf("benefits", "perks", "daily_quests")) shouldBe true
                     root.buttons.any { it.id.value == "paths" } shouldBe false
@@ -105,32 +108,38 @@ class RankDialogControllerLifecycleTest : FunSpec({
                         text.contains("0.25💰") shouldBe true
                     }
                     if (state == "partial") {
-                        val lines = plainText(root.body.single { plainText(it.text).contains("49 / 50") }.text).lines()
-                        lines[1] shouldBe ""
-                        lines.size shouldBe target.earlyGoals.size + 4 // heading, blank line and two borders
-                        val counterRow = lines.single { it.contains("49 / 50") }
-                        val width = requireNotNull(DialogTextLayout.naturalWidth(Component.text(counterRow)))
-                        (width < 200 && width < root.body.first().width) shouldBe true
+                        val journal = root.buttons.single { it.id.value == "daily_quests" }
+                        val dailyCount = dialogQuestCatalog.countByRank.getValue(current.id.value)
+                        plainText(journal.label).contains("1/$dailyCount") shouldBe true
+                        val tip = plainText(journal.tooltip)
+                        tip.contains("0/${dialogQuestCatalog.weeklyCount}") shouldBe true
+                        tip.contains("49 / 50") shouldBe true
+                        val lines = plainText(root.body.last().text).lines()
+                        val counters = lines.indexOfFirst { it.contains("49 / 50") }
+                        (counters > 0) shouldBe true
+                        val label = plainText(locale.render("rank-trials.${goal.key.name.lowercase()}"))
+                        lines[counters - 1].contains(label) shouldBe true
+                        val plain = original.atlasVariant(false).words()
+                        plain.contains("$label 49 / 50") shouldBe true
                     }
                     if (state == "full") {
                         text.contains("274") shouldBe true
                         text.contains("260") shouldBe true
                     }
                     if (state == "checking") text.contains(plainText(locale.render("dialogs.purchase.uncertain"))) shouldBe true
-                    exportDialogPreview(root, "rank-$state-$lang")
                     harness.controller.beginPromotion(player)
                     paper.performTicks(2)
                     val confirm = capture.screens.last()
                     confirm.id shouldBe "ranks.purchase"
-                    confirm.emblems() shouldBe if (state == "top") emptyList() else listOf(0x10B007)
+                    confirm.emblems() shouldBe if (state == "top") emptyList() else listOf(0xF6027)
                     confirm.buttons.any { it.id.value == "confirm" } shouldBe ready
                     if (state == "full") {
                         confirm.words().contains(plainText(locale.render(target.displayNameKey))) shouldBe true
-                        plainText(confirm.buttons.single().label).contains("75 000💰") shouldBe true
+                        plainText(confirm.buttons.single().label.atlasVariant(false)).contains("75 000💰") shouldBe true
                         exportDialogPreview(confirm, "rank-confirm-$lang")
                     }
                     if (state == "authorized") {
-                        plainText(confirm.buttons.single().label).contains(plainText(locale.render("dialogs.purchase.finish"))) shouldBe true
+                        plainText(confirm.buttons.single().label.atlasVariant(false)).contains(plainText(locale.render("dialogs.purchase.finish"))) shouldBe true
                         confirm.words().contains("75 000💰") shouldBe false
                     }
                     if (state == "partial") confirm.words().contains("${goal.value - 1} / ${goal.value}") shouldBe true
@@ -161,23 +170,34 @@ class RankDialogControllerLifecycleTest : FunSpec({
                 every { players.load(player.uniqueId) } returns CompletableFuture.completedFuture(current)
                 harness.controller.beginFlowAndOpen(player)
                 paper.performTicks(2)
-                val root = capture.screens.last()
-                root.emblems() shouldBe listOf(0x10B000 + index)
+                val original = capture.screens.last()
+                exportDialogPreview(original, "overview-$key")
+                val root = original.atlasVariant()
+                root.emblems() shouldBe listOf(0xF6020 + index)
                 val header = root.body.first().text
-                val art = header.children().first()
-                art.font() shouldBe Key.key("arc:rank_emblems")
+                val art = header.iterator(net.kyori.adventure.text.ComponentIteratorType.DEPTH_FIRST).asSequence()
+                    .filterIsInstance<net.kyori.adventure.text.TextComponent>()
+                    .single { it.content() == Character.toString(0xF6020 + index) }
+                art.font() shouldBe Key.key("arc:ranks")
                 art.shadowColor() shouldBe net.kyori.adventure.text.format.ShadowColor.none()
                 val lines = plainText(header).lines()
-                lines.indexOfFirst { it.contains(plainText(locale.render(rank.displayNameKey))) } shouldBe 8
-                lines[9] shouldBe ""
-                // The first row of the panel must stay in this message to avoid a second widget gap.
-                lines[10].isNotEmpty() shouldBe true
-                exportDialogPreview(root, "overview-$key")
+                lines.size shouldBe 2
+                val name = plainText(locale.render(rank.displayNameKey))
+                lines.last().contains(name) shouldBe true
+                val vanilla = original.atlasVariant(false)
+                vanilla.words().contains(name) shouldBe true
+                vanilla.buttons.map { it.id } shouldBe root.buttons.map { it.id }
+                (vanilla.body.map { it.text } + vanilla.buttons.map { it.label } + vanilla.title + vanilla.exitButton!!.label)
+                    .any { Regex("\\p{Co}").containsMatchIn(plainText(it)) } shouldBe false
             }
-            val fallback = RankEmblems.heading(RankId("custom"), Component.text("Custom"), PaperDialogBody(Component.text("Next")))
-            val fallbackLines = plainText(fallback.text).lines()
-            fallbackLines.first().contains("Custom") shouldBe true
-            fallbackLines.drop(1) shouldBe listOf("", "Next")
+            val fallback = RankAtlas.header(
+                Component.text("Rank") to Component.text("Custom"),
+                Component.text("Next") to Component.text("Unknown"), RankId("custom"),
+            )
+            plainText(fallback.text.atlasVariant(false)).lines() shouldBe listOf("Rank Custom", "Next Unknown")
+            val art = plainText(fallback.text.atlasVariant())
+            art.contains(Character.toString(0xF6010)) shouldBe true
+            art.codePoints().anyMatch { it in 0xF6020..0xF6028 } shouldBe false
             verify(exactly = 0) { harness.promotions.promote(any(), any(), any(), any()) }
         }
     }
@@ -204,11 +224,12 @@ class RankDialogControllerLifecycleTest : FunSpec({
                 click(harness, player, "benefits")
 
                 val menu = capture.screens.last()
+                exportDialogPreview(menu, "catalog-${current.value}-$language")
                 menu.id shouldBe "ranks.benefits"
-                menu.columns shouldBe 3
-                menu.body.single().width shouldBe 460
+                menu.columns shouldBe 2
+                menu.body.single().width shouldBe 300
                 menu.buttons.chunked(menu.columns).forEach { row ->
-                    (row.sumOf { it.width } + (row.size - 1) * 2 + 20 <= 480) shouldBe true
+                    (row.sumOf { it.width } + (row.size - 1) * 2 + 20 <= 320) shouldBe true
                 }
                 menu.buttons.map { it.id.value } shouldBe ids.map { "rank_$it" }
                 menu.buttons.forEachIndexed { index, button ->
@@ -220,27 +241,33 @@ class RankDialogControllerLifecycleTest : FunSpec({
                     }
                     val status = plainText(locale.render("dialogs.benefits.$state"))
                     val name = plainText(locale.render(catalog.ranks[index].displayNameKey))
-                    val codePoint = 0x10B010 + index
+                    val codePoint = 0xF6030 + index
                     val glyph = String(Character.toChars(codePoint))
-                    val icon = button.label.children().first()
+                    val face = button.label.atlasVariant()
+                    val icon = face.iterator(net.kyori.adventure.text.ComponentIteratorType.DEPTH_FIRST).asSequence()
+                        .filterIsInstance<net.kyori.adventure.text.TextComponent>()
+                        .singleOrNull { it.content() == glyph }
+                    checkNotNull(icon) { "Missing $glyph for $state $name in ${plainText(face)}" }
                     plainText(icon) shouldBe glyph
-                    icon.font() shouldBe Key.key("arc:rank_buttons")
+                    icon.font() shouldBe Key.key("arc:ranks")
                     icon.color() shouldBe NamedTextColor.WHITE
                     icon.shadowColor() shouldBe ShadowColor.none()
                     icon.decoration(TextDecoration.ITALIC) shouldBe TextDecoration.State.FALSE
                     icon.decoration(TextDecoration.BOLD) shouldBe TextDecoration.State.FALSE
                     button.label.font() shouldBe null
-                    button.width shouldBe 152
-                    plainText(button.label) shouldBe "$glyph $status $name ›"
-                    button.tooltip shouldBe locale.render("dialogs.benefits.open-tooltip")
+                    button.width shouldBe 143
+                    plainText(face).contains(name) shouldBe true
+                    plainText(button.label.atlasVariant(false)) shouldBe "$status $name ›"
+                    val tip = plainText(button.tooltip)
+                    tip.contains("$status $name") shouldBe true
+                    tip.contains(plainText(locale.render("dialogs.benefits.open-tooltip"))) shouldBe true
                 }
-                exportDialogPreview(menu, "catalog-${current.value}-$language")
 
                 click(harness, player, "rank_knight")
                 val details = capture.screens.last()
                 details.id shouldBe "ranks.benefits.detail"
-                plainText(details.title) shouldBe plainText(locale.render(catalog.ranks[4].displayNameKey))
-                details.emblems() shouldBe listOf(0x10B004)
+                plainText(details.title.atlasVariant(false)) shouldBe plainText(locale.render(catalog.ranks[4].displayNameKey))
+                details.emblems() shouldBe listOf(0xF6024)
                 click(harness, player, "back_benefits")
                 paper.performTicks(2)
                 capture.screens.last().id shouldBe menu.id
@@ -273,10 +300,11 @@ class RankDialogControllerLifecycleTest : FunSpec({
             menu.columns shouldBe 2
             val button = menu.buttons.single()
             button.id.value shouldBe "rank_custom"
-            button.width shouldBe 230
+            button.width shouldBe 143
             val state = plainText(locale.render("dialogs.benefits.current"))
             val name = plainText(locale.render(custom.displayNameKey))
-            plainText(button.label) shouldBe "$state $name ›"
+            plainText(button.label.atlasVariant(false)) shouldBe "$state $name ›"
+            plainText(button.label.atlasVariant()).codePoints().anyMatch { it in 0xF6030..0xF6038 } shouldBe false
         }
     }
 
@@ -375,12 +403,13 @@ class RankDialogControllerLifecycleTest : FunSpec({
                 val ids = capture.screens.last().buttons.map { it.id.value }
                 val sections = mutableListOf(capture.screens.last())
                 ids.drop(1).forEach { id -> click(harness, player, id); sections += capture.screens.last() }
-                val output = sections.flatMap { it.body }.joinToString(" ") { plain.serialize(it.text) }
-                output.contains("Ваш ранг") shouldBe false
+                val output = sections.flatMap { it.body }.joinToString(" ") { plain.serialize(it.text.atlasVariant(false)) }
+                output.contains("Ваш ранг") shouldBe true
                 output.contains("Состояние") shouldBe false
-                sections.forEach { section ->
-                    section.emblems() shouldBe listOf(0x10B000 + index)
-                    check(section.body.isNotEmpty() && section.body.all { body -> body.width == 468 }) {
+                sections.forEachIndexed { page, section ->
+                    exportDialogPreview(section, "benefits-${rank.id.value}-$page")
+                    section.emblems() shouldBe listOf(0xF6020 + index)
+                    check(section.body.size == 2 && section.body.all { body -> body.width <= 300 }) {
                         "${section.id} body widths: ${section.body.map { it.width }}"
                     }
                 }
@@ -395,17 +424,32 @@ class RankDialogControllerLifecycleTest : FunSpec({
             paper.performTicks(2)
             click(harness, player, "perks")
             paper.performTicks(2)
+            exportDialogPreview(capture.screens.last(), "perks-ru")
             click(harness, player, "slot_1")
+            exportDialogPreview(capture.screens.last(), "perk-categories-ru")
+            val perks = PerkCatalogLoader(ru.arc.config.Config(java.nio.file.Path.of("src/main/resources"), "perks.yml")).load()
             SpecializationPath.entries.forEach { path ->
                 click(harness, player, "category_${path.name.lowercase()}")
-                capture.screens.last().body.size shouldBe 4
-                capture.screens.last().body.drop(1).all { it.width == 468 } shouldBe true
-                if (System.getProperty("arcranks.dialogPreview") != null) {
-                    capture.screens.last().body.drop(1).zip(listOf('\uE540', '\uE560', '\uE580')).forEach { (card, frameStart) ->
-                        plain.serialize(card.text).contains(frameStart) shouldBe true
+                val pages = perks.forPath(path).chunked(3)
+                pages.forEachIndexed { index, definitions ->
+                    if (index > 0) click(harness, player, "next_page")
+                    val page = capture.screens.last()
+                    exportDialogPreview(page, "perks-${path.name.lowercase()}-$index")
+                    page.id shouldBe "ranks.perks.category"
+                    page.body.single().width shouldBe 300
+                    if (path == SpecializationPath.INDUSTRY && index == 0) {
+                        plainText(page.body.single().text.atlasVariant()).lines().size shouldBe 6
+                    }
+                    page.buttons.count { it.id.value.startsWith("perk_") } shouldBe definitions.size
+                    page.atlasVariant().buttons.none { plain.serialize(it.label).contains('…') } shouldBe true
+                    page.buttons.any { it.id.value == "next_page" } shouldBe (index < pages.lastIndex)
+                    page.buttons.any { it.id.value == "previous_page" } shouldBe (index > 0)
+                    val content = page.atlasVariant(false).words()
+                    for (perk in definitions) {
+                        content.contains(plain.serialize(locale.render(perk.nameKey))) shouldBe true
+                        content.contains(plain.serialize(locale.render(perk.descriptionKey))) shouldBe true
                     }
                 }
-                capture.screens.last().buttons.count { it.id.value.startsWith("perk_") } shouldBe 3
                 click(harness, player, capture.screens.last().exitButton!!.id.value)
                 paper.performTicks(2)
             }
@@ -456,13 +500,13 @@ class RankDialogControllerLifecycleTest : FunSpec({
             click(harness, player, "slot_1")
             click(harness, player, "category_farming")
             val first = capture.screens.last()
-            plainText(first.buttons.first().label).contains("[Недоступно]") shouldBe false
+            plainText(first.buttons.first().label.atlasVariant(false)).contains("✘") shouldBe false
             click(harness, player, "next_page")
             val second = capture.screens.last()
             plainText(second.buttons.first().tooltip).contains("Рыцарь") shouldBe true
             second.words().contains("мастерство", ignoreCase = true) shouldBe false
             click(harness, player, "previous_page")
-            plainText(capture.screens.last().buttons.first().label) shouldBe plainText(first.buttons.first().label)
+            capture.screens.last().buttons.first().label shouldBe first.buttons.first().label
         }
     }
 
@@ -551,7 +595,8 @@ class RankDialogControllerLifecycleTest : FunSpec({
             screen.buttons.map { it.id.value }.toSet().containsAll(setOf(
                 "apply_mine", "save_mine", "apply_build", "save_build", "apply_trail", "save_trail",
             )) shouldBe true
-            screen.body.joinToString(" ") { plain.serialize(it.text) }.contains("Шахта") shouldBe true
+            exportDialogPreview(screen, "perks-presets-ru")
+            screen.body.joinToString(" ") { plain.serialize(it.text.atlasVariant(false)) }.contains("Шахта") shouldBe true
 
             click(harness, player, "apply_mine")
             paper.performTicks(4)
@@ -642,7 +687,7 @@ class RankDialogControllerLifecycleTest : FunSpec({
 })
 
 private fun PaperDialogScreen.emblems() = body.flatMap { item ->
-    plainText(item.text).codePoints().filter { it in 0x10B000..0x10B008 }.toArray().toList()
+    plainText(item.text.atlasVariant()).codePoints().filter { it in 0xF6020..0xF6028 }.toArray().toList()
 }
 
 private class RankPresenterCapture {
@@ -714,5 +759,5 @@ private fun snapshot(): RankPlayerSnapshot {
 private fun plainText(component: Component): String =
     net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(component)
 
-private fun PaperDialogScreen.words(): String = body.joinToString(" ") { plainText(it.text) }
+private fun PaperDialogScreen.words(): String = body.joinToString(" ") { plainText(it.text.atlasVariant()) }
     .replace(Regex("\\p{Co}"), "").replace(Regex("\\s+"), " ").trim()

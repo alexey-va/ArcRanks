@@ -21,6 +21,12 @@ function plain(value) {
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) return value.map(plain).join('');
   if (typeof value !== 'object') return '';
+  if (value.translate === 'arc.ui.ranks.atlas') {
+    // The test client has no server pack. Read only the same argument it displays.
+    assert.equal(value.fallback, '%s');
+    assert.equal(value.with?.length, 2);
+    return plain(value.with[0]) + plain(value.extra);
+  }
   return [value.text, value.contents, value.extra, value.body].map(plain).join('');
 }
 
@@ -111,6 +117,13 @@ assert.deepEqual(nativeTableRow(capturedDailyDetail, 'Coins'), { value: 150, tar
 const capturedRankPrice = 'One-time price\u{F0F07}\u{F0F05}\u{F0F01}\u{F0F05}75 000💰';
 assert.equal(nativeTableRow(capturedRankPrice, 'One-time price').value, 75000);
 
+const singleReward = plain({
+  translate: 'arc.ui.ranks.atlas', fallback: '%s',
+  with: [{ text: 'Quest reward ', extra: ['+50', '💰'] }, { text: 'illustrated' }],
+});
+assert.equal(singleReward, 'Quest reward +50💰');
+assert.equal(nativeTableRow(singleReward, 'Quest reward').value, 50);
+
 function nativeDialog(player, signal) {
   let dialog;
   const observe = packet => {
@@ -197,7 +210,8 @@ async function readDailyGoal(dialog) {
   await dialog.click(goalKey, current => Boolean(nativeExit(current)));
   const detail = dialog.text();
   const progress = nativeTableRow(detail, 'Progress');
-  const money = nativeTableRow(detail, 'Coins');
+  // The single-currency row is labelled "Quest reward". A token bonus adds a separate Coins row.
+  const money = nativeTableRow(detail, 'Coins') ?? nativeTableRow(detail, 'Quest reward');
   assert.ok(progress, 'Daily detail did not expose a numeric progress target: ' + detail);
   assert.notEqual(progress.target, undefined, 'Daily detail did not expose a numeric progress target: ' + detail);
   assert.ok(money, 'Daily detail did not expose its actual coin reward: ' + detail);

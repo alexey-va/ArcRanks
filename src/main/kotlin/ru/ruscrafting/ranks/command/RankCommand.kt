@@ -65,6 +65,7 @@ class RankCommand(
     private val playAllCelebrations: (Player) -> Int = { 0 },
     private val openQuestDisplaySettings: (Player) -> Unit = {},
     private val openQuestJournal: (Player) -> Unit = openDailyQuests,
+    private val openWeeklyQuests: (Player) -> Unit = openDailyQuests,
 ) : CommandExecutor, TabCompleter {
     class Status(
         val version: String, val generation: Long, val ranks: Int, val questTemplates: Int,
@@ -102,7 +103,8 @@ class RankCommand(
         if (command.name.equals("quests", ignoreCase = true)) {
             if (args.isEmpty()) withPlayer(sender, openQuestJournal)
             else if (args.size == 1 && args[0].lowercase() in setOf("clan", "team")) withPlayer(sender, openClanQuests)
-            else if (args.size == 1 && args[0].lowercase() in setOf("daily", "weekly")) withPlayer(sender, openDailyQuests)
+            else if (args.singleOrNull().equals("daily", true)) withPlayer(sender, openDailyQuests)
+            else if (args.singleOrNull().equals("weekly", true)) withPlayer(sender, openWeeklyQuests)
             else sender.sendMessage(locale().chat("commands.help", sender))
             return true
         }

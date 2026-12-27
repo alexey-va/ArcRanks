@@ -150,7 +150,7 @@ private class DisplayFixture(plugin: Plugin, private val player: Player, tasks: 
         locale = { rankLocale },
     )
 
-    fun plain(component: Component): String = PlainTextComponentSerializer.plainText().serialize(component)
+    fun plain(component: Component): String = PlainTextComponentSerializer.plainText().serialize(component.atlasVariant(false))
     fun text(): String = screens.last().body.joinToString("\n") { plain(it.text) }
     fun click(id: String) {
         val key = registration.javaClass.declaredMethods.first { it.name.startsWith("key") }

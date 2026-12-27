@@ -10,15 +10,13 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.whenCompleteSync
+import ru.arc.paper.menu.DialogTextLayout
 import ru.arc.paper.menu.PaperDialogActionId
 import ru.arc.paper.menu.PaperDialogBody
 import ru.arc.paper.menu.PaperDialogButton
-import ru.arc.paper.menu.PaperDialogNavigation
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
-import ru.arc.paper.menu.DialogTables
-import ru.arc.paper.menu.DialogDecoration
-import ru.arc.paper.menu.DialogTextLayout
+import ru.arc.text.TextAlignment
 import ru.ruscrafting.ranks.quest.DailyQuestBoard
 import ru.ruscrafting.ranks.quest.DailyQuestProgress
 import ru.ruscrafting.ranks.quest.DailyQuestHints
@@ -29,6 +27,7 @@ import ru.ruscrafting.ranks.quest.QuestReplaceResult
 import ru.ruscrafting.ranks.quest.QuestTrackingView
 import ru.ruscrafting.ranks.quest.rewardLore
 import ru.ruscrafting.ranks.text.RankLocale
+import ru.ruscrafting.ranks.text.TooltipLayout
 import ru.ruscrafting.ranks.clan.ClanQuestBoard
 import java.time.LocalDate
 import java.time.Instant
@@ -74,13 +73,21 @@ class DailyQuestDialogController(
         loadBoard(player, page = 0, targetId = CATALOG_ID)
     }
 
+    fun beginWeeklyFlowAndOpen(player: Player) {
+        runtime.beginFlow(player)
+        loadBoard(player, page = 0, targetId = CATALOG_ID, weekly = true)
+    }
+
     @EventHandler
     fun onQuit(event: PlayerQuitEvent) {
         navigation.remove(event.player.uniqueId)
         clanSummaries.remove(event.player.uniqueId)
     }
 
-    private fun loadBoard(player: Player, page: Int, targetId: String, detailId: String? = null, notice: Component? = null) {
+    private fun loadBoard(
+        player: Player, page: Int, targetId: String, detailId: String? = null, notice: Component? = null,
+        weekly: Boolean = false,
+    ) {
         val expectedGeneration = generation()
         val token = showLoading(player, targetId, expectedGeneration)
         val clan = runCatching { loadClanQuests(player.uniqueId) }
@@ -89,7 +96,7 @@ class DailyQuestDialogController(
         load(player.uniqueId).thenCombine(clan) { board, summary -> board to summary }.whenCompleteSync(tasks) { result, failure ->
             if (!current(player, token, expectedGeneration)) return@whenCompleteSync
             if (failure != null || result == null) {
-                showError(player, page, targetId)
+                showError(player, page, targetId, weekly)
                 return@whenCompleteSync
             }
             val (board, summary) = result
@@ -99,87 +106,127 @@ class DailyQuestDialogController(
                 if (state != null) showDetail(player, board, page, state, notice)
                 else showCatalog(player, board, page, notice)
             } else {
-                showCatalog(player, board, page, notice)
+                val requested = if (weekly) pages(board).indexOfFirst { it.firstOrNull()?.quest?.period == QuestPeriod.WEEKLY } else page
+                showCatalog(player, board, requested.coerceAtLeast(0), notice)
             }
         }
     }
 
+    /** Daily pages come first regardless of storage order. Within each period keep the board order. */
+    private fun pages(board: DailyQuestBoard) = board.quests.groupBy { it.quest.period }.toSortedMap().values
+        .flatMap { it.chunked(PAGE_SIZE) }.ifEmpty { listOf(emptyList()) }
+
     private fun showCatalog(player: Player, board: DailyQuestBoard, requestedPage: Int, notice: Component? = null) {
         val shownAt = now()
-        val pages = pageCount(board)
-        val page = requestedPage.coerceIn(0, pages - 1)
-        val start = page * PAGE_SIZE
-        val visible = board.quests.drop(start).take(PAGE_SIZE)
+        val pages = pages(board)
+        val page = requestedPage.coerceIn(pages.indices)
+        val visible = pages[page]
+        val period = visible.firstOrNull()?.quest?.period
         val trackedId = selected(player.uniqueId, board)
+        val pageNumber = tr("dialog-table.page-value", player, mapOf(
+            "page" to locale().text(page + 1), "pages" to locale().text(pages.size),
+        ))
+        val title = if (period == null) tr("daily-dialog.title", player) else tr(
+            "dialogs.atlas.list-${period.name.lowercase()}", player, mapOf("page" to pageNumber),
+        )
         val sections = buildList {
-            notice?.let { add(PaperDialogBody(it, BODY_WIDTH)) }
-            add(DialogDecoration.library().headingBody(
-                tr("daily-dialog.goals-heading", player), BODY_WIDTH, DialogDecoration.HeadingStyle.DIAMOND,
-            ))
-            if (visible.isEmpty()) add(body("daily-dialog.empty", player))
-            else add(DialogTables.groupedFactsBody(
-                QuestPeriod.entries.mapNotNull { period ->
-                    val quests = board.quests.filter { it.quest.period == period }
-                    if (quests.isEmpty()) null else DialogTables.FactsGroup(
-                        tr("daily-dialog.period-${period.name.lowercase()}", player),
-                        listOf(
-                            tr("daily-dialog.completed-label", player) to tr("dialog-table.daily-progress", player, mapOf(
-                                "completed" to locale().text(quests.count { it.completed }),
-                                "total" to locale().text(quests.size),
-                            )),
-                            tr("daily-dialog.remaining-label", player) to locale().renderQuestTimeRemaining(board.expiresAt(quests.first().quest), player, shownAt),
-                        ),
-                    )
-                }, DialogTables.PanelSpec(DialogTables.PanelSkin.ORNATE, BODY_WIDTH, 2, false),
-            ))
-            add(DialogTables.factsBody(listOf(
-                tr("daily-dialog.clan-label", player) to clanSummary(player),
-            ), DialogTables.FactsLayout.ROWS, DialogTables.PanelSpec(DialogTables.PanelSkin.NAVY, BODY_WIDTH, 1, false)))
+            notice?.let { add(RankAtlas.panel { line(it) }) }
+            if (period == null) add(RankAtlas.panel { line(tr("daily-dialog.empty", player)) })
+            else {
+                val periodQuests = board.quests.filter { it.quest.period == period }
+                val done = tr("dialog-table.daily-progress", player, mapOf(
+                    "completed" to locale().text(periodQuests.count { it.completed }),
+                    "total" to locale().text(periodQuests.size),
+                ))
+                val remaining = locale().renderQuestTimeRemaining(board.expiresAt(visible.first().quest), player, shownAt)
+                add(RankAtlas.header(
+                    tr("daily-dialog.completed-label", player) to done,
+                    tr("daily-dialog.remaining-label", player) to remaining,
+                ))
+            }
             if (!trackingEnabled()) add(body("daily-dialog.tracker-disabled-tooltip", player))
-            if (pages > 1) add(body("daily-dialog.page", player, mapOf(
-                "page" to locale().text(page + 1), "pages" to locale().text(pages),
-            )))
         }
         val buttons = buildList {
-            add(button("rank", "daily-dialog.rank", player, "daily-dialog.rank-tooltip") { openRank(player) })
-            add(button("clan", "clan-personal.open", player, "clan-personal.tooltip") { openClanQuests(player) })
-            visible.forEach { state ->
-                val questName = displayQuestName(player, state)
-                val labelKey = when {
-                    state.completed -> "daily-dialog.goal-completed"
-                    state.quest.id in board.unavailableQuestIds -> "daily-dialog.goal-unavailable"
-                    trackedId == state.quest.id -> "daily-dialog.goal-selected"
-                    else -> "daily-dialog.goal"
+            visible.forEachIndexed { index, state ->
+                val quest = state.quest
+                val view = QuestTrackingView.of(state)
+                val style = when {
+                    state.completed -> RankAtlas.State.COMPLETED
+                    quest.id in board.unavailableQuestIds -> RankAtlas.State.LOCKED
+                    trackedId == quest.id -> RankAtlas.State.SELECTED
+                    else -> RankAtlas.State.NORMAL
                 }
-                add(button(
-                    "goal_${state.quest.id}",
-                    tr(labelKey, player, mapOf(
-                        "quest-name" to questName,
-                        "value" to locale().text(QuestTrackingView.of(state).value),
-                        "target" to locale().text(QuestTrackingView.of(state).target),
-                    )),
-                    questTooltip(player, state, board, shownAt),
-                ) { showDetail(player, board, page, state) })
+                // A chain shows the current action. Choice and collection counters belong to the whole objective.
+                val step = view.stepTextId?.takeIf { quest.plan?.mode == QuestMode.CHAIN }
+                val name = shortQuestName(player, state, step)
+                val caption = tr("dialogs.atlas.goal-${style.name.lowercase()}", player, mapOf("goal" to name))
+                val progress = tr("dialogs.atlas.progress", player, mapOf(
+                    "value" to locale().text(if (step == null) state.value else view.value),
+                    "target" to locale().text(if (step == null) quest.target else view.target),
+                ))
+                val values = questValues(player, state, board)
+                val tip = questTooltip(player, state, board, shownAt, values)
+                val action = button("goal_${quest.id}", caption, tip) { showDetail(player, board, page, state) }
+                add(RankAtlas.entry(action, style, questIcon(view.objective)))
+                val coins = if (quest.money > 0) tr("daily.tracking.bossbar-money", player, mapOf("amount" to values.getValue("money"))) else null
+                val tokens = if (quest.tokens > 0) tr("daily.tracking.bossbar-tokens", player, mapOf("amount" to values.getValue("tokens"))) else null
+                val payout = Component.join(JoinConfiguration.separator(Component.space()), listOfNotNull(coins, tokens))
+                val fallback = Component.join(JoinConfiguration.separator(Component.space()), buildList {
+                    add(progress)
+                    coins?.let(::add)
+                    if (quest.tokens > 0) add(tr("dialogs.atlas.tokens", player, values))
+                    if (quest.itemPreset != null) add(tr("dialogs.atlas.item", player, values))
+                    if (quest.crateKey != null) add(tr("daily.tracking.bossbar-key", player, mapOf("amount" to values.getValue("key-amount"))))
+                })
+                add(RankAtlas.facts(
+                    action.copy(id = PaperDialogActionId.of("facts_$index"), label = fallback),
+                    style, progress, payout, quest.itemAmount, quest.crateKeyAmount,
+                ))
             }
-            if (page > 0) add(button("previous", "daily-dialog.previous", player) {
-                loadBoard(player, page - 1, CATALOG_ID)
-            })
-            if (page < pages - 1) add(button("next", "daily-dialog.next", player) {
-                loadBoard(player, page + 1, CATALOG_ID)
+            add(RankAtlas.control(
+                button("rank", "daily-dialog.rank", player, "daily-dialog.rank-tooltip") { openRank(player) },
+                RankAtlas.Control.BLUE, RankAtlas.Icon.SHIELD, RankAtlas.HALF,
+            ))
+            val clanTip = TooltipLayout.dialog(listOf(
+                tr("daily-dialog.clan-label", player), clanSummary(player), Component.empty(), tr("clan-personal.tooltip", player),
+            ))
+            add(RankAtlas.control(
+                button("clan", tr("dialogs.atlas.clan", player), clanTip) { openClanQuests(player) },
+                RankAtlas.Control.GREEN, RankAtlas.Icon.DUEL, RankAtlas.HALF,
+            ))
+            addAll(RankAtlas.navigation(page, pages.size, caption = { to ->
+                val destination = pages[to].first().quest.period.name.lowercase()
+                val values = mapOf("page" to locale().text(to + 1))
+                when {
+                    pages.size != 2 -> tr("dialogs.atlas.turn-$destination", player, values)
+                    pages[0].first().quest.period == pages[1].first().quest.period -> tr("dialogs.atlas.turn", player, values)
+                    else -> tr("daily-dialog.period-$destination", player)
+                }
+            }) { id, to, label ->
+                button(id, label, Component.empty()) {
+                    if (to == page) showCatalog(player, board, page) else loadBoard(player, to, CATALOG_ID)
+                }
             })
         }
-        present(
-            player,
-            PaperDialogScreen(
-                id = CATALOG_ID,
-                title = tr("daily-dialog.title", player),
-                body = sections,
-                buttons = buttons,
-                exitButton = footer(player),
-                columns = 2,
-            ),
-            reopen = { loadBoard(player, page, CATALOG_ID) },
-        )
+        present(player, PaperDialogScreen(
+            id = CATALOG_ID, title = title, body = sections, buttons = buttons, exitButton = footer(player), columns = 2,
+        ), reopen = { loadBoard(player, page, CATALOG_ID) })
+    }
+
+    private fun questIcon(objective: String) = when (DailyQuestHints.category(objective)) {
+        "harvest", "breed", "farm-job" -> RankAtlas.Icon.WHEAT
+        "craft", "smith", "sidejob" -> RankAtlas.Icon.GEARS
+        "mine-job", "lumber-job" -> RankAtlas.Icon.PICK
+        "smelt" -> RankAtlas.Icon.FIRE
+        "decorate", "build", "builder", "furniture" -> RankAtlas.Icon.HOUSE
+        "dungeon" -> RankAtlas.Icon.SWORD
+        "mount" -> RankAtlas.Icon.SADDLE
+        "enchant" -> RankAtlas.Icon.BOOK
+        "trade", "contract", "casino" -> RankAtlas.Icon.AUCTION
+        "active" -> RankAtlas.Icon.HOURGLASS
+        "community", "team" -> RankAtlas.Icon.SHIELD
+        "travel", "fish" -> RankAtlas.Icon.COMPASS
+        else -> RankAtlas.Icon.MAP
     }
 
     private fun showDetail(player: Player, board: DailyQuestBoard, page: Int, state: DailyQuestProgress, notice: Component? = null) {
@@ -188,57 +235,71 @@ class DailyQuestDialogController(
         val view = QuestTrackingView.of(state)
         val questName = displayQuestName(player, state)
         val values = questValues(player, state, board)
-        val detail = buildList {
-            notice?.let { add(PaperDialogBody(it, BODY_WIDTH)) }
-            val objective = buildList {
-                val text = locale()
+        val detail = listOf(
+            RankAtlas.header(
+                if (quest.plan != null) completedGoals(player, values)
+                else tr("dialog-table.progress", player) to tr("dialog-table.progress-value", player, values),
+                tr("daily-dialog.period-${quest.period.name.lowercase()}", player) to
+                    locale().renderQuestTimeRemaining(board.expiresAt(quest), player, shownAt),
+            ),
+            RankAtlas.panel(wide = true) {
+                notice?.let { line(it) }
                 // A chain has one actionable step. A choice must still explain all the alternatives.
                 val step = view.stepTextId?.takeIf { quest.plan?.mode == QuestMode.CHAIN }
-                if (step != null) add(tr("daily-dialog.current-step", player, values))
-                val target = if (step != null) view.target else quest.target
+                if (step != null) line(tr("daily-dialog.current-step", player, values))
                 val objectiveValues = values + mapOf(
-                    "target" to text.text(target).color(TextColor.color(0xffcc78)),
-                    "value" to text.text(if (step != null) view.value else state.value),
+                    "target" to locale().text(if (step != null) view.target else quest.target).color(TextColor.color(0xffcc78)),
+                    "value" to locale().text(if (step != null) view.value else state.value),
                 )
-                addAll(text.renderLines("daily.${step ?: quest.textId}.description", player, objectiveValues))
-            }
-            if (objective.isNotEmpty()) add(DialogTables.filledBody(
-                listOf(listOf(objective.joinLines())), null, BODY_WIDTH, listOf(1), DialogTables.PanelSkin.NAVY,
-            ))
-            if (state.completed || quest.period != QuestPeriod.DAILY) {
-                add(PaperDialogBody(locale().renderQuestPeriodHint(board, state, player), BODY_WIDTH))
-            }
-            add(DialogTables.filledBody(rows = listOf(
-                listOf(tr("dialog-table.quest-period", player), tr("daily.period.${quest.period.name.lowercase()}.label", player)),
-                listOf(tr("dialog-table.quest-remaining", player), locale().renderQuestTimeRemaining(board.expiresAt(quest), player, shownAt)),
-                listOf(tr("dialog-table.progress", player), tr("dialog-table.progress-value", player, values)),
-            ), headers = null, width = 320, columnWeights = listOf(1, 1)))
-            val rewards = buildList {
-                if (quest.money > 0) add(tr("dialog-table.coins", player) to tr("dialog-table.coin-value", player, values))
-                if (quest.tokens > 0) add(tr("dialog-table.tokens", player) to tr("dialog-table.token-value", player, values))
-                if (quest.itemPreset != null) add(tr("dialog-table.item", player) to tr("dialog-table.item-value", player, values))
-                if (quest.crateKey != null) add(tr("dialog-table.crate-key", player) to tr("dialog-table.crate-key-value", player, values))
-            }
-            if (rewards.isNotEmpty()) {
-                add(DialogTextLayout.modelBody(tr("daily-dialog.reward-heading", player), width = 320))
-                add(DialogTables.body(rewards, headers = null, frame = DialogTables.Frame.LEGENDARY, width = 320, columns = DialogTables.Columns.BALANCED))
-            }
-            if (quest.crateKey != null) add(body("daily.key-delivery", player))
-            if (quest.challengePercent > 0) addAll(locale().renderLines(
-                "daily.challenge", player, values + mapOf("target" to locale().text(quest.target)),
-            ).map { PaperDialogBody(it, BODY_WIDTH) })
-            addAll(conditionLines(player, state, values))
-            if (!state.completed && quest.period == QuestPeriod.DAILY && board.replacementsLeft == 0) add(body("daily-dialog.replace-disabled-tooltip", player))
-            if (state.completed) {
-                addAll(locale().renderLines(
-                    when (state.rewardState) {
+                val objective = step ?: quest.textId
+                // The steps already name every crop and the bonus has its own counter below.
+                when (objective) {
+                    "harvest_basket", "dungeon_challenge" ->
+                        line(tr("dialogs.atlas.$objective", player, objectiveValues), TextAlignment.LEFT)
+                    else -> locale().renderLines("daily.$objective.description", player, objectiveValues)
+                        .forEach { line(it, TextAlignment.LEFT) }
+                }
+                val rewards = buildList {
+                    if (quest.money > 0) add(tr("dialog-table.coins", player) to tr("dialog-table.coin-value", player, values))
+                    if (quest.tokens > 0) add(tr("dialog-table.tokens", player) to tr("dialog-table.token-value", player, values))
+                    if (quest.itemPreset != null) add(tr("dialog-table.item", player) to tr("dialog-table.item-value", player, values))
+                    if (quest.crateKey != null) add(tr("dialog-table.crate-key", player) to tr("dialog-table.crate-key-value", player, values))
+                }
+                when {
+                    rewards.size == 1 && quest.money > 0 ->
+                        fact(tr("daily-dialog.reward-heading", player) to rewards.single().second)
+                    rewards.size == 1 && quest.crateKey != null -> line(tr("daily.key-reward", player, values))
+                    rewards.isNotEmpty() -> {
+                        line(tr("daily-dialog.reward-heading", player))
+                        metrics(rewards)
+                    }
+                }
+                if (quest.crateKey != null) line(tr("dialogs.atlas.key-delivery", player))
+                if (quest.challengePercent > 0) {
+                    fact(tr("dialogs.atlas.flawless", player, values) to tr("dialogs.atlas.bonus", player, values))
+                }
+                planLines(player, state, values, showHeading = step == null).forEach { line(TooltipLayout.adaptNativeColors(it), TextAlignment.LEFT) }
+                diagnose(player.uniqueId, state)?.let { reason ->
+                    line(tr("daily-dialog.diagnostic", player, mapOf("reason" to tr("daily.reason.$reason", player))))
+                }
+                if (state.completed || quest.period != QuestPeriod.DAILY) {
+                    line(locale().renderQuestPeriodHint(board, state, player))
+                }
+                if (!state.completed && quest.period == QuestPeriod.DAILY && board.replacementsLeft == 0) {
+                    line(tr("daily-dialog.replace-disabled-tooltip", player))
+                }
+                if (state.completed) {
+                    val result = when (state.rewardState) {
                         DailyRewardState.GRANTED -> "daily.completed"
                         DailyRewardState.RECOVERY -> "daily.recovery"
                         else -> "daily.pending"
-                    }, player, values,
-                ).map { PaperDialogBody(it, BODY_WIDTH) })
-            }
-        }
+                    }
+                    locale().renderLines(result, player, values)
+                        .filter { PlainTextComponentSerializer.plainText().serialize(it).isNotBlank() }
+                        .forEach { line(TooltipLayout.adaptNativeColors(it)) }
+                }
+            },
+        )
         val buttons = buildList {
             if (!state.completed) travelLocations(view.objective).forEach { location ->
                 add(button("travel_$location", "daily.travel.$location.name", player, "daily.travel.$location.tooltip") {
@@ -260,13 +321,13 @@ class DailyQuestDialogController(
                 val tracked = selected(player.uniqueId, board) == quest.id
                 add(button(
                     "track",
-                    tr(if (tracked) "daily-dialog.untrack" else "daily-dialog.track", player, mapOf("quest-name" to questName)),
+                    tr(if (tracked) "dialogs.atlas.tracked" else "dialogs.atlas.track", player),
                     tr("daily-dialog.track-tooltip", player),
                 ) { toggleTracking(player, board, page, quest.id) })
             }
             if (!state.completed && quest.period == QuestPeriod.DAILY) {
                 if (board.replacementsLeft > 0) {
-                    add(button("replace", tr("daily-dialog.replace", player, mapOf("replacements" to locale().text(board.replacementsLeft))), tr("daily-dialog.replace-tooltip", player)) {
+                    add(button("replace", tr("dialogs.atlas.replace", player, values), tr("daily-dialog.replace-tooltip", player)) {
                         replaceQuest(player, board, page, quest.id)
                     })
                 }
@@ -278,11 +339,18 @@ class DailyQuestDialogController(
                 id = DETAIL_ID,
                 title = tr("daily-dialog.detail-title", player, mapOf("quest-name" to questName)),
                 body = detail,
-                buttons = buttons,
+                buttons = buttons.map { action ->
+                    when (action.id.value) {
+                        "track" -> RankAtlas.control(action, RankAtlas.Control.GREEN, RankAtlas.Icon.COMPASS, RankAtlas.HALF)
+                        "replace" -> RankAtlas.control(action, RankAtlas.Control.WOOD, RankAtlas.Icon.HOURGLASS, RankAtlas.HALF)
+                        else -> RankAtlas.control(action, RankAtlas.Control.BLUE, RankAtlas.Icon.MAP, RankAtlas.HALF)
+                    }
+                },
                 exitButton = footer(player),
                 columns = 2,
             ),
             reopen = { loadBoard(player, page, DETAIL_ID, quest.id) },
+            shortTitle = shortQuestName(player, state),
         )
     }
 
@@ -310,58 +378,76 @@ class DailyQuestDialogController(
         )
     }
 
-    private fun questTooltip(player: Player, state: DailyQuestProgress, board: DailyQuestBoard, shownAt: Instant): Component {
+    private fun completedGoals(player: Player, values: Map<String, Component>) =
+        tr("dialogs.atlas.goals-completed", player) to tr("dialogs.atlas.progress", player, values)
+
+    private fun questTooltip(
+        player: Player, state: DailyQuestProgress, board: DailyQuestBoard, shownAt: Instant, values: Map<String, Component>,
+    ): Component {
         val text = locale()
-        val values = questValues(player, state, board)
-        return ru.ruscrafting.ranks.text.TooltipLayout.dialog(buildList {
-            add(text.render("daily.period.${state.quest.period.name.lowercase()}.label", player))
-            add(text.render("daily.period.remaining", player, mapOf("remaining" to text.renderQuestTimeRemaining(board.expiresAt(state.quest), player, shownAt))))
-            add(text.renderQuestPeriodHint(board, state, player))
-            add(Component.empty())
-            addAll(text.renderLines("daily.${state.quest.textId}.lore", player, values))
-            if (state.quest.plan != null) {
-                add(Component.empty())
-                addAll(planLines(player, state, values))
+        val quest = state.quest
+        val plan = quest.plan
+        val unavailable = quest.id in board.unavailableQuestIds
+        // At the minimum GUI size a native tooltip wraps at 160px. Keep the full plan and delivery rules in detail.
+        val rows = buildList {
+            add(displayQuestName(player, state))
+            add(text.render("daily.period.remaining", player, mapOf(
+                "remaining" to text.renderQuestTimeRemaining(board.expiresAt(quest), player, shownAt),
+            )))
+            if (quest.period == QuestPeriod.WEEKLY || state.completed) add(text.renderQuestPeriodHint(board, state, player))
+            when {
+                unavailable -> addAll(text.renderLines("daily.hints.unavailable", player, values))
+                plan?.mode == QuestMode.ANY || plan?.mode == QuestMode.DISTINCT ->
+                    addAll(planLines(player, state, values, showHeading = true, showSteps = false))
+                state.completed -> Unit
+                plan != null -> add(tr("dialogs.atlas.step-tip", player, values))
+                quest.challengePercent > 0 -> {
+                    add(tr("dialogs.atlas.flawless", player, values))
+                    add(tr("dialogs.atlas.bonus", player, values))
+                }
+                else -> {
+                    val lore = text.renderLines("daily.${quest.textId}.lore", player, values)
+                        .firstOrNull { PlainTextComponentSerializer.plainText().serialize(it).isNotBlank() }
+                    val category = DailyQuestHints.category(quest.objective)
+                    val hint = if (lore != null && (DialogTextLayout.naturalWidth(lore) ?: Int.MAX_VALUE) <= 265) lore
+                        else category?.let { tr("daily.next.$it", player) }
+                    if (hint != null) add(hint)
+                }
             }
-            add(Component.empty())
-            DailyQuestHints.categories(state).forEach { category ->
-                addAll(text.renderLines("daily.hints.$category", player, values))
+            if (plan == null) add(tr("daily-dialog.detail", player, values))
+            else {
+                val (label, count) = completedGoals(player, values)
+                add(label.append(Component.space()).append(count))
             }
-            if (state.quest.id in board.unavailableQuestIds) {
-                addAll(text.renderLines("daily.hints.unavailable", player, values))
-            }
-            if (state.quest.challengePercent > 0) addAll(text.renderLines("daily.challenge", player, values))
-            val rewards = state.quest.rewardLore(text, player, values)
+            val rewards = quest.rewardLore(text, player, values)
             if (rewards.isNotEmpty()) {
-                add(Component.empty())
-                addAll(rewards)
+                if (quest.crateKey == null) addAll(rewards)
+                else addAll(rewards - tr("daily.key-delivery", player))
             }
-        })
-    }
-
-    private fun conditionLines(player: Player, state: DailyQuestProgress, values: Map<String, Component>): List<PaperDialogBody> {
-        val text = locale()
-        val lines = mutableListOf<PaperDialogBody>()
-        val plan = planLines(player, state, values)
-        if (plan.isNotEmpty()) lines += DialogTables.filledBody(
-            listOf(listOf(plan.joinLines())), null, BODY_WIDTH, listOf(1), DialogTables.PanelSkin.NAVY,
-        )
-        diagnose(player.uniqueId, state)?.let { reason ->
-            lines += body("daily-dialog.diagnostic", player, mapOf(
-                "reason" to text.render("daily.reason.$reason", player),
-            ))
         }
-        return lines.map { it.copy(text = ru.ruscrafting.ranks.text.TooltipLayout.adaptNativeColors(it.text)) }
+        val simple = plan == null && !state.completed && !unavailable && quest.challengePercent == 0 &&
+            quest.period == QuestPeriod.DAILY && quest.tokens == 0L && quest.itemPreset == null && quest.crateKey == null
+        val tooltip = if (simple) TooltipLayout.dialog(rows.take(2) + Component.empty() + rows.drop(2))
+            else TooltipLayout.adaptNativeColors(Component.join(JoinConfiguration.newlines(), rows))
+        if (quest.money > 0 || quest.tokens == 0L) return tooltip
+        // Token-only reward lore uses a pack glyph. Old packs need an explicit unit as well.
+        val fallback = tooltip.replaceText {
+            it.matchLiteral("\uE516").replacement(tr("dialogs.atlas.token-unit", player))
+        }
+        return RankAtlas.picture(fallback, tooltip)
     }
 
-    private fun planLines(player: Player, state: DailyQuestProgress, values: Map<String, Component>): List<Component> {
+    private fun planLines(
+        player: Player, state: DailyQuestProgress, values: Map<String, Component>, showHeading: Boolean, showSteps: Boolean = true,
+    ): List<Component> {
         val plan = state.quest.plan ?: return emptyList()
         val text = locale()
         val optionalComplete = state.completed && plan.mode in setOf(QuestMode.ANY, QuestMode.DISTINCT)
         return buildList {
-            add(tr(if (plan.mode == QuestMode.DISTINCT) "daily-dialog.distinct" else "daily.mode.${plan.mode.name.lowercase()}", player,
+            if (showHeading) add(tr(if (plan.mode == QuestMode.DISTINCT) "daily-dialog.distinct" else "daily.mode.${plan.mode.name.lowercase()}", player,
                 values + mapOf("required" to text.text(plan.requiredDistinct), "total" to text.text(plan.steps.size))))
             if (optionalComplete) add(tr("daily-dialog.choice-completed", player))
+            if (!showSteps) return@buildList
             plan.steps.forEachIndexed { index, step ->
                 val key = when {
                     state.stepValues[index] >= step.target -> "daily-dialog.step-done"
@@ -430,33 +516,29 @@ class DailyQuestDialogController(
         return token
     }
 
-    private fun showError(player: Player, page: Int, targetId: String) {
+    private fun showError(player: Player, page: Int, targetId: String, weekly: Boolean = false) {
         present(
             player,
             PaperDialogScreen(
                 id = targetId,
                 title = tr("daily-dialog.error-title", player),
                 body = listOf(body("daily-dialog.error", player)),
-                buttons = listOf(button("retry", "daily-dialog.retry", player) { loadBoard(player, page, targetId) }),
+                buttons = listOf(RankAtlas.control(button("retry", "daily-dialog.retry", player) {
+                    loadBoard(player, page, targetId, weekly = weekly)
+                }, RankAtlas.Control.GREEN, RankAtlas.Icon.HOURGLASS)),
                 exitButton = footer(player),
             ),
-            reopen = { loadBoard(player, page, targetId) },
+            reopen = { loadBoard(player, page, targetId, weekly = weekly) },
         )
     }
 
-    private fun present(player: Player, screen: PaperDialogScreen, reopen: (() -> Unit)? = null) {
+    private fun present(
+        player: Player, screen: PaperDialogScreen, reopen: (() -> Unit)? = null, shortTitle: Component? = null,
+    ) {
         val footer = screen.exitButton.takeUnless { screen.id == CATALOG_ID }?.copy(width = 200)
-        val prepared = PaperDialogNavigation.bottom(
-            screen.copy(exitButton = footer),
-            screen.buttons.firstOrNull { it.id.value == "previous" }?.let {
-                PaperDialogNavigation.previous(it, tr("daily-dialog.previous", player))
-            },
-            screen.buttons.firstOrNull { it.id.value == "next" }?.let {
-                PaperDialogNavigation.next(it, tr("daily-dialog.next", player))
-            },
-        )
-        runtime.openInFlow(player, prepared, reopen, { markNavigation(player, generation()) },
-            closeOnEscape(player) && footer?.closeDialogBeforeAction != false)
+        val close = closeOnEscape(player) && footer?.closeDialogBeforeAction != false
+        val prepared = RankAtlas.decorate(player, runtime, locale(), screen.copy(exitButton = footer), close, shortTitle)
+        runtime.openInFlow(player, prepared, reopen, { markNavigation(player, generation()) }, close)
     }
 
     private fun footer(player: Player): PaperDialogButton = button(
@@ -466,7 +548,7 @@ class DailyQuestDialogController(
     ) {}.copy(width = 200)
 
     private fun body(key: String, player: Player, values: Map<String, Component> = emptyMap()): PaperDialogBody =
-        PaperDialogBody(tr(key, player, values), BODY_WIDTH)
+        RankAtlas.panel { line(tr(key, player, values)) }
 
     private fun button(id: String, key: String, player: Player, tooltipKey: String? = null, onClick: () -> Unit): PaperDialogButton =
         button(id, tr(key, player), tooltipKey?.let { tr(it, player) } ?: Component.empty(), onClick)
@@ -487,16 +569,18 @@ class DailyQuestDialogController(
         PlainTextComponentSerializer.plainText().serialize(tr("daily.${state.quest.textId}.name", player)),
     )
 
+    private fun shortQuestName(player: Player, state: DailyQuestProgress, step: String? = null): Component {
+        val short = tr("daily.${step ?: state.quest.textId}.short-name", player)
+        return if (state.quest.tokens > 0) tr("daily.rare-name", player, mapOf("quest-name" to short)) else short
+    }
+
     private fun displayQuestName(player: Player, state: DailyQuestProgress): Component {
-        val name = tr("daily.period.${state.quest.period.name.lowercase()}.name", player,
-            mapOf("quest-name" to questName(player, state)))
+        val name = questName(player, state)
         return if (state.quest.tokens > 0) tr("daily.rare-name", player, mapOf("quest-name" to name)) else name
     }
 
     private fun tr(key: String, player: Player, values: Map<String, Component> = emptyMap()): Component =
         locale().render(key, player, values)
-
-    private fun pageCount(board: DailyQuestBoard): Int = maxOf(1, (board.quests.size + PAGE_SIZE - 1) / PAGE_SIZE)
 
     private fun clanSummary(player: Player): Component {
         val summary = clanSummaries[player.uniqueId]
@@ -521,12 +605,9 @@ class DailyQuestDialogController(
     private data class Navigation(val token: Long, val generation: Long)
     private data class ClanSummary(val board: ClanQuestBoard?, val unavailable: Boolean)
 
-    private fun List<Component>.joinLines(): Component = Component.join(JoinConfiguration.separator(Component.newline()), this)
-
     private companion object {
-        const val PAGE_SIZE = 12
-        const val BODY_WIDTH = 468
-        const val BUTTON_WIDTH = 230
+        const val PAGE_SIZE = 4
+        const val BUTTON_WIDTH = RankAtlas.WIDE
         const val CATALOG_ID = "ranks.daily"
         const val DETAIL_ID = "ranks.daily.detail"
     }

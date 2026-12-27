@@ -7,16 +7,13 @@ import org.bukkit.event.Listener
 import org.bukkit.event.player.PlayerQuitEvent
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.core.whenCompleteSync
-import ru.arc.paper.menu.DialogDecoration
-import ru.arc.paper.menu.DialogTables
-import ru.arc.paper.menu.DialogTextLayout
 import ru.arc.paper.menu.PaperDialogActionId
 import ru.arc.paper.menu.PaperDialogButton
-import ru.arc.paper.menu.PaperDialogNavigation
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.ruscrafting.onboarding.api.StoryQuestService
 import ru.ruscrafting.ranks.text.RankLocale
+import ru.ruscrafting.ranks.text.TooltipLayout
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.logging.Level
@@ -65,27 +62,16 @@ class QuestJournalDialogController(
         val page = requestedPage.coerceIn(0, pages - 1)
         val tracked = ordered.firstOrNull { it.tracked() }
         val daily = if (tracked == null) dailySummary(player) else null
+        val pageValues = mapOf("page" to locale().text(page + 1), "pages" to locale().text(pages))
+        val title = if (pages == 1) tr("quest-journal.title", player)
+            else tr("quest-journal.title", player).append(Component.text("  ")).append(
+                locale().render("dialog-table.page-value", player, pageValues),
+            )
         val screen = PaperDialogScreen(
             id = "ranks.journal",
-            title = tr("quest-journal.title", player),
+            title = title,
             body = buildList {
-                add(DialogDecoration.library().headingBody(tr("quest-journal.current", player), WIDTH,
-                    DialogDecoration.HeadingStyle.DIAMOND))
-                val current = when {
-                    tracked != null -> listOf(
-                        tr("quest-journal.quest", player) to Component.text(tracked.title()),
-                        tr("quest-journal.goal", player) to Component.text(tracked.currentGoal()),
-                        tr("quest-journal.progress", player) to progress(player, tracked),
-                    )
-                    daily != null -> listOf(tr("quest-journal.quest", player) to daily.first,
-                        tr("quest-journal.goal", player) to daily.second)
-                    else -> listOf(tr("quest-journal.quest", player) to tr("quest-journal.none", player))
-                }
-                add(DialogTables.factsBody(current, DialogTables.FactsLayout.ROWS,
-                    DialogTables.PanelSpec(DialogTables.PanelSkin.NAVY, WIDTH, 1, false)))
-                add(DialogDecoration.library().headingBody(tr("quest-journal.stories", player), WIDTH,
-                    DialogDecoration.HeadingStyle.DIAMOND))
-                val state = when {
+                val status = when {
                     saving -> "quest-journal.saving"
                     notice != null -> notice
                     provider == null -> "quest-journal.unavailable"
@@ -93,47 +79,77 @@ class QuestJournalDialogController(
                     snapshot.isEmpty() -> "quest-journal.empty"
                     else -> null
                 }
-                if (state != null) add(DialogTextLayout.modelBody(tr(state, player), width = WIDTH))
-                if (pages > 1) add(DialogTextLayout.modelBody(locale().render("daily-dialog.page", player,
-                    mapOf("page" to locale().text(page + 1), "pages" to locale().text(pages))), width = WIDTH))
+                val current = tracked?.let { Component.text(it.title()) } ?: daily?.first ?: tr("dialogs.common.none", player)
+                val completed = if (snapshot == null) tr("dialogs.common.none", player) else locale().render(
+                    "dialogs.atlas.progress", player, mapOf(
+                        "value" to locale().text(ordered.count { it.status() == StoryQuestService.Status.COMPLETED }),
+                        "target" to locale().text(ordered.size),
+                    ),
+                )
+                add(RankAtlas.header(
+                    tr("dialogs.atlas.tracking", player) to current,
+                    tr("quest-journal.stories", player) to completed,
+                ))
+                add(RankAtlas.panel(wide = true) {
+                    when {
+                        tracked != null -> fact(Component.text(tracked.currentGoal()) to progress(player, tracked))
+                        daily != null -> line(daily.second)
+                        status == null -> line(tr("quest-journal.none", player))
+                    }
+                    if (status != null) line(tr(status, player))
+                })
             },
             buttons = buildList {
                 if (!saving) {
                     ordered.drop(page * PAGE_SIZE).take(PAGE_SIZE).forEachIndexed { index, quest ->
-                        add(button("story_$index", locale().render("quest-journal.${when {
-                            quest.tracked() -> "tracked-entry"
-                            quest.status() == StoryQuestService.Status.COMPLETED -> "completed-entry"
-                            else -> "entry"
-                        }}", player, mapOf("quest" to Component.text(quest.title()))),
-                            Component.text(quest.summary()).append(Component.newline()).append(
-                                tr("quest-journal.status-${quest.status().name.lowercase()}", player)
-                            ).append(Component.newline()).append(progress(player, quest))) {
+                        val state = when {
+                            quest.tracked() -> RankAtlas.State.SELECTED
+                            quest.status() == StoryQuestService.Status.COMPLETED -> RankAtlas.State.COMPLETED
+                            else -> RankAtlas.State.NORMAL
+                        }
+                        val title = Component.text(quest.title())
+                        val caption = when (state) {
+                            RankAtlas.State.SELECTED -> locale().render("dialogs.atlas.goal-selected", player, mapOf("goal" to title))
+                            RankAtlas.State.COMPLETED -> locale().render("quest-journal.completed-entry", player, mapOf("quest" to title))
+                            else -> locale().render("quest-journal.entry", player, mapOf("quest" to title))
+                        }
+                        val tip = TooltipLayout.dialog(listOf(
+                            title, Component.text(quest.summary()),
+                            tr("quest-journal.status-${quest.status().name.lowercase()}", player), progress(player, quest),
+                        ))
+                        val action = button("story_$index", caption, tip) {
                             if (current(player, visit)) openStory(player, quest.id(), page)
-                        })
+                        }
+                        val icon = if (quest.tracked()) RankAtlas.Icon.COMPASS else RankAtlas.Icon.BOOK
+                        add(RankAtlas.entry(action, state, icon))
                     }
-                    if (tracked != null) add(button("stop_tracking", tr("quest-journal.stop", player)) {
-                        if (current(player, visit)) clearTracking(player, page)
-                    })
-                    if (page > 0) add(PaperDialogNavigation.previous(button("previous", tr("daily-dialog.previous", player)) {
-                        if (current(player, visit)) show(player, page - 1)
-                    }, tr("daily-dialog.previous", player)))
-                    if (page < pages - 1) add(PaperDialogNavigation.next(button("next", tr("daily-dialog.next", player)) {
-                        if (current(player, visit)) show(player, page + 1)
-                    }, tr("daily-dialog.next", player)))
                 }
-                add(button("daily", tr("quest-journal.daily", player), tr("quest-journal.daily-tip", player)) {
+                add(RankAtlas.control(button("daily", tr("dialogs.atlas.personal", player), tr("quest-journal.daily-tip", player)) {
                     if (current(player, visit)) openDaily(player)
-                })
-                add(button("clan", tr("quest-journal.clan", player), tr("quest-journal.clan-tip", player)) {
+                }, RankAtlas.Control.GREEN, RankAtlas.Icon.MAP, RankAtlas.HALF))
+                add(RankAtlas.control(button("clan", tr("dialogs.atlas.clan", player), tr("quest-journal.clan-tip", player)) {
                     if (current(player, visit)) openClan(player)
-                })
-                if (!saving) add(button("refresh", tr("quest-journal.refresh", player)) {
-                    if (current(player, visit)) show(player, page)
-                })
+                }, RankAtlas.Control.BLUE, RankAtlas.Icon.DUEL, RankAtlas.HALF))
+                if (!saving) {
+                    if (tracked != null) add(RankAtlas.control(button("stop_tracking",
+                        tr("dialogs.atlas.stop", player), tr("quest-journal.stop", player)) {
+                        if (current(player, visit)) clearTracking(player, page)
+                    }, RankAtlas.Control.WOOD, RankAtlas.Icon.COMPASS, RankAtlas.HALF))
+                    add(RankAtlas.control(button("refresh", tr("quest-journal.refresh", player)) {
+                        if (current(player, visit)) show(player, page)
+                    }, RankAtlas.Control.BLUE, RankAtlas.Icon.HOURGLASS, RankAtlas.HALF))
+                    addAll(RankAtlas.navigation(page, pages, caption = { to ->
+                        locale().render("dialogs.atlas.turn", player, mapOf("page" to locale().text(to + 1)))
+                    }) { id, to, label ->
+                        button(id, label) { if (current(player, visit)) show(player, to) }
+                    })
+                }
             },
             columns = 2,
         )
-        runtime.openInFlow(player, screen, { show(player, page) }, { visits.remove(player.uniqueId, visit) }, closeOnEscape(player))
+        val close = closeOnEscape(player)
+        val view = RankAtlas.decorate(player, runtime, locale(), screen, close)
+        runtime.openInFlow(player, view, { show(player, page) }, { visits.remove(player.uniqueId, visit) }, close)
         return visit
     }
 
@@ -159,12 +175,12 @@ class QuestJournalDialogController(
         mapOf("done" to locale().text(quest.completedSteps()), "total" to locale().text(quest.totalSteps())))
 
     private fun button(id: String, label: Component, tooltip: Component = Component.empty(), action: () -> Unit) = PaperDialogButton(
-        id = PaperDialogActionId.of(id), label = label, tooltip = tooltip, width = BUTTON_WIDTH, onClick = { action() },
+        id = PaperDialogActionId.of(id), label = label, tooltip = tooltip, width = RankAtlas.HALF, onClick = { action() },
     )
 
     private fun tr(key: String, player: Player) = locale().render(key, player)
     private fun current(player: Player, visit: Visit) = player.isOnline && generation() == visit.generation && visits[player.uniqueId] == visit
     private data class Visit(val token: Long, val generation: Long)
 
-    private companion object { const val WIDTH = 420; const val BUTTON_WIDTH = 210; const val PAGE_SIZE = 8 }
+    private companion object { const val PAGE_SIZE = 4 }
 }

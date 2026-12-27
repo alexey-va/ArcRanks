@@ -34,12 +34,12 @@ def collect_glyphs(node, inherited='minecraft:default'):
         for child in node:
             collect_glyphs(child, inherited)
 
-required = ('ranks.root', 'ranks.daily', 'ranks.daily.detail')
-optional = ('rank-partial-ru', 'rank-full-ru', 'rank-short-ru', 'rank-confirm-ru', 'rank-confirm-en', 'ranks.perks')
+required = ('rank-partial-ru', 'quest-journal-ru', 'personal-ru', 'personal-weekly-ru', 'objective-ru-bakery_order')
+optional = ('rank-full-ru', 'rank-short-ru', 'rank-confirm-ru', 'rank-confirm-en', 'perks-ru', 'catalog-settler-ru')
 for identifier in (args.screens or required + tuple(key for key in optional if (exports / f'{key}.json').is_file())):
     path = exports / f'{identifier}.json'
     if not path.is_file():
-        parser.error('Run the controller tests with -PdialogPreviewArcJar=/absolute/path/to/ARC.jar first')
+        parser.error(f'Missing {path}. Run the dialog tests with ARCRANKS_DIALOG_PREVIEW_OUT={exports} first')
     document = json.loads(path.read_text())
     for body in document['components']:
         collect_glyphs(body['text'])
