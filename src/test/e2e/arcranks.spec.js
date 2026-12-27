@@ -21,6 +21,7 @@ function plain(value) {
   if (typeof value === 'string') return value;
   if (Array.isArray(value)) return value.map(plain).join('');
   if (typeof value !== 'object') return '';
+  if (typeof value[''] === 'string' && Object.keys(value).length === 1) return value[''];
   if (value.translate === 'arc.ui.ranks.atlas') {
     // The test client has no server pack. Read only the same argument it displays.
     assert.equal(value.fallback, '%s');
@@ -124,6 +125,14 @@ const singleReward = plain({
 assert.equal(singleReward, 'Quest reward +50💰');
 assert.equal(nativeTableRow(singleReward, 'Quest reward').value, 50);
 
+// Minecraft 26.3 encodes the separators in a mixed NBT list as anonymous strings.
+const dailyProgress = plain({
+  translate: 'arc.ui.ranks.atlas', fallback: '%s',
+  with: [{ text: 'Progress', extra: [{ '': ' ' }, { text: '0 / 6' }, { '': '  ' }, { text: '0%' }] }, 'illustrated'],
+});
+assert.equal(dailyProgress, 'Progress 0 / 6  0%');
+assert.deepEqual(nativeTableRow(dailyProgress, 'Progress'), { value: 0, target: 6 });
+
 function nativeDialog(player, signal) {
   let dialog;
   const observe = packet => {
@@ -207,6 +216,9 @@ async function readDailyGoal(dialog) {
   await dialog.waitForAction('goal_harvest_wheat');
   const goalKey = dialog.actionKeys().find(key => key.startsWith('goal_'));
   assert.equal(goalKey, 'goal_harvest_wheat');
+  const summary = plain(dialog.action('facts_0')?.label);
+  const boardProgress = summary.match(/(\d+)\s*\/\s*(\d+)/);
+  assert.ok(boardProgress, 'Daily board did not expose a numeric progress target: ' + summary);
   await dialog.click(goalKey, current => Boolean(nativeExit(current)));
   const detail = dialog.text();
   const progress = nativeTableRow(detail, 'Progress');
@@ -214,6 +226,8 @@ async function readDailyGoal(dialog) {
   const money = nativeTableRow(detail, 'Coins') ?? nativeTableRow(detail, 'Quest reward');
   assert.ok(progress, 'Daily detail did not expose a numeric progress target: ' + detail);
   assert.notEqual(progress.target, undefined, 'Daily detail did not expose a numeric progress target: ' + detail);
+  assert.deepEqual(progress, { value: Number(boardProgress[1]), target: Number(boardProgress[2]) },
+    'Daily progress must match on the board and in its detail: ' + summary + ' / ' + detail);
   assert.ok(money, 'Daily detail did not expose its actual coin reward: ' + detail);
   await dialog.clickExit(current => [...(current?.actions ?? [])]
     .some(action => actionSuffix(action)?.startsWith('goal_')));
