@@ -216,7 +216,8 @@ async function readDailyGoal(dialog) {
   await dialog.waitForAction('goal_harvest_wheat');
   const goalKey = dialog.actionKeys().find(key => key.startsWith('goal_'));
   assert.equal(goalKey, 'goal_harvest_wheat');
-  const summary = plain(dialog.action('facts_0')?.label);
+  assert.ok(!dialog.actionKeys().some(key => key.startsWith('facts_')), 'One quest must be one action');
+  const summary = plain(dialog.action(goalKey)?.label);
   const boardProgress = summary.match(/(\d+)\s*\/\s*(\d+)/);
   assert.ok(boardProgress, 'Daily board did not expose a numeric progress target: ' + summary);
   await dialog.click(goalKey, current => Boolean(nativeExit(current)));

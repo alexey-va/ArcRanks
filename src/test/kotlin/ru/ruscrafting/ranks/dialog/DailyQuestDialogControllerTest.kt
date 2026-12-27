@@ -43,12 +43,12 @@ class DailyQuestDialogControllerTest : FunSpec({
                     clanFailure = true).beginFlowAndOpen(player)
                 paper.performTicks(2)
                 val catalog = capture.screens.last()
-                catalog.buttons.count { it.id.value.startsWith("goal_") } shouldBe 4
+                catalog.goals().size shouldBe 13
                 val clan = catalog.buttons.single { it.id.value == "clan" }
                 val tip = PlainTextComponentSerializer.plainText().serialize(clan.tooltip)
                 tip.contains("Клановые · неделя") shouldBe true
                 tip.contains("Состояние клана сейчас недоступно") shouldBe true
-                catalog.buttons.takeLast(4).map { it.id.value } shouldBe listOf("rank", "clan", "previous", "next")
+                catalog.buttons.takeLast(2).map { it.id.value } shouldBe listOf("rank", "clan")
                 click(capture, player, "clan")
                 state.clanOpens shouldBe 1
                 capture.screens.last().id shouldBe "ranks.clan"
@@ -59,7 +59,7 @@ class DailyQuestDialogControllerTest : FunSpec({
         }
     }
 
-    test("catalog is paginated into four paired goal rows and keeps the utility row") {
+    test("a daily-only catalog keeps one full-width action per goal and no pagination") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("DailyQuestDialogCatalogTest")
             val player = paper.addPlayer("DailyDialogCatalog")
@@ -80,18 +80,18 @@ class DailyQuestDialogControllerTest : FunSpec({
                 paper.performTicks(2)
                 val catalog = capture.screens.last()
                 catalog.id shouldBe "ranks.daily"
-                catalog.columns shouldBe 2
+                catalog.columns shouldBe 1
                 catalog.buttons.any { it.id.value == "chest" } shouldBe false
-                catalog.buttons.count { it.id.value.startsWith("goal_") } shouldBe 4
-                catalog.buttons.any { it.id.value == "next" } shouldBe true
-                catalog.buttons.any { it.id.value == "rank" } shouldBe true
+                catalog.goals().size shouldBe 13
+                catalog.buttons.map { it.id.value } shouldBe catalog.goals() + listOf("rank", "clan")
+                catalog.buttons.take(13).all { it.width == 290 } shouldBe true
             } finally {
                 tasks.close()
             }
         }
     }
 
-    test("weekly entry skips the daily pages and both directions wrap with stable quest actions") {
+    test("one switch reaches all 21 dailies and returns directly to the week") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("WeeklyPages")
             val player = paper.addPlayer("WeeklyPages")
@@ -111,24 +111,22 @@ class DailyQuestDialogControllerTest : FunSpec({
                     paper.performTicks(2)
                     val weekly = capture.screens.last()
                     weekly.goals() shouldBe weeklies.map { "goal_${it.quest.id}" }
-                    weekly.buttons.any { it.id.value == "next" } shouldBe (count > 0)
-                    weekly.buttons.any { it.id.value == "previous" } shouldBe (count > 0)
+                    weekly.buttons.any { it.id.value == "daily" } shouldBe (count > 0)
+                    weekly.buttons.any { it.id.value == "weekly" } shouldBe false
                     if (count > 0) {
-                        val visited = mutableListOf<String>()
-                        for (rows in quests.chunked(4)) {
-                            click(capture, player, "next")
-                            paper.performTicks(2)
-                            val page = capture.screens.last()
-                            page.goals() shouldBe rows.map { "goal_${it.quest.id}" }
-                            visited += page.goals()
-                        }
-                        visited shouldBe quests.map { "goal_${it.quest.id}" }
-                        click(capture, player, "next")
+                        click(capture, player, "daily")
+                        paper.performTicks(2)
+                        val day = capture.screens.last()
+                        day.goals() shouldBe quests.map { "goal_${it.quest.id}" }
+                        day.buttons.map { it.id.value } shouldBe day.goals() + listOf("weekly", "rank", "clan")
+                        click(capture, player, "goal_daily_${count - 1}")
+                        capture.screens.last().id shouldBe "ranks.daily.detail"
+                        click(capture, player, "daily_footer")
+                        paper.performTicks(2)
+                        capture.screens.last().goals() shouldBe day.goals()
+                        click(capture, player, "weekly")
                         paper.performTicks(2)
                         capture.screens.last().goals() shouldBe weekly.goals()
-                        click(capture, player, "previous")
-                        paper.performTicks(2)
-                        capture.screens.last().goals().last() shouldBe "goal_daily_${count - 1}"
                     }
                 } finally { tasks.close() }
             }
@@ -149,9 +147,9 @@ class DailyQuestDialogControllerTest : FunSpec({
                     paper.performTicks(2)
                     val page = capture.screens.last()
                     page.goals().size shouldBe count
-                    page.buttons.filterNot { it.id.value.startsWith("goal_") || it.id.value.startsWith("facts_") }
+                    page.buttons.filterNot { it.id.value.startsWith("goal_") }
                         .map { it.id.value } shouldBe listOf("rank", "clan")
-                    page.body.isNotEmpty() shouldBe true
+                    page.body.isNotEmpty() shouldBe (count == 0)
                     if (count == 0) exportDialogPreview(page, "daily-empty-en")
                 } finally { tasks.close() }
             }
@@ -176,20 +174,20 @@ class DailyQuestDialogControllerTest : FunSpec({
                         .beginFlowAndOpen(player)
                     paper.performTicks(2)
                     val first = capture.screens.last()
-                    first.goals() shouldBe daily.take(4).map { "goal_${it.quest.id}" }
+                    first.goals() shouldBe daily.map { "goal_${it.quest.id}" }
                     val chain = plain.serialize(first.buttons.first().tooltip.atlasVariant())
                     chain.contains(if (language == "ru") "Выполнено целей 0/2" else "Goals completed 0/2") shouldBe true
                     chain.contains("16/32") shouldBe true
                     chain.contains("0%") shouldBe false
                     for (illustrated in listOf(true, false)) {
-                        val labels = first.atlasVariant(illustrated).buttons.map { plain.serialize(it.label) }
+                        val labels = first.atlasVariant(illustrated).buttons.filter { it.id.value.startsWith("goal_") }.map { plain.serialize(it.label) }
                         labels.first().contains("⚑") shouldBe true
                         labels.any { it.contains("✔") } shouldBe true
                         labels.none { it.contains('…') } shouldBe true
                         if (!illustrated) labels.none { it.contains('') } shouldBe true
                     }
                     exportDialogPreview(first, "personal-$language")
-                    click(capture, player, "previous")
+                    click(capture, player, "weekly")
                     paper.performTicks(2)
                     val last = capture.screens.last()
                     last.goals() shouldBe weekly.map { "goal_${it.quest.id}" }
@@ -199,7 +197,32 @@ class DailyQuestDialogControllerTest : FunSpec({
         }
     }
 
-    test("the configured daily and weekly catalog keeps every quest reachable from either half of its row") {
+    test("the highest rank sees every assigned daily quest exactly once without mixing in weekly rewards") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestListCapacity")
+            val player = paper.addPlayer("QuestListCapacity")
+            val board = sampleQuestBoard("caesar")
+            val daily = board.quests.filter { it.quest.period == QuestPeriod.DAILY }
+            daily.size shouldBe 21
+            for (language in listOf("ru", "en")) {
+                val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { language }, { false })
+                val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+                val capture = PresenterCapture(export = false)
+                val state = ActionState().apply { selected = daily.first().quest.id }
+                try {
+                    controller(plugin, CompletableFuture.completedFuture(board), capture, tasks, state, locale)
+                        .beginFlowAndOpen(player)
+                    paper.performTicks(2)
+                    val catalog = capture.screens.last()
+                    catalog.goals() shouldBe daily.map { "goal_${it.quest.id}" }
+                    catalog.goals().distinct().size shouldBe 21
+                    exportDialogPreview(catalog, "personal-max-$language")
+                } finally { tasks.close() }
+            }
+        }
+    }
+
+    test("the whole configured catalog keeps each objective reachable through its unique row") {
         val templates = dialogQuestCatalog.pool
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("QuestCatalogPages")
@@ -215,19 +238,23 @@ class DailyQuestDialogControllerTest : FunSpec({
                     controller(plugin, CompletableFuture.completedFuture(board), capture, tasks, state, locale)
                         .beginFlowAndOpen(player)
                     paper.performTicks(2)
-                    val pages = templates.groupBy { it.period }.values.flatMap { it.chunked(4) }
-                    for ((page, quests) in pages.withIndex()) {
+                    val periods = templates.groupBy { it.period }.toSortedMap().values.toList()
+                    for ((index, quests) in periods.withIndex()) {
                         val catalog = capture.screens.last()
                         catalog.goals() shouldBe quests.map { "goal_${it.id}" }
-                        exportDialogPreview(catalog, "list-$language-$page")
-                        for ((index, quest) in quests.withIndex()) {
-                            val (goal, facts) = catalog.buttons.drop(2 * index)
-                            goal.id.value shouldBe "goal_${quest.id}"
-                            facts.id.value shouldBe "facts_$index"
-                            goal.tooltip shouldBe facts.tooltip
-                            val label = PlainTextComponentSerializer.plainText().serialize(goal.label.atlasVariant(false))
-                            check("daily." !in label && label.isNotBlank()) { "Missing name for ${quest.id}: $label" }
-                            click(capture, player, if (index % 2 == 0) goal.id.value else facts.id.value)
+                        exportDialogPreview(catalog, "list-$language-$index")
+                        catalog.columns shouldBe 1
+                        catalog.buttons.any { it.id.value.startsWith("facts_") } shouldBe false
+                        for (quest in quests) {
+                            val goal = catalog.buttons.single { it.id.value == "goal_${quest.id}" }
+                            goal.width shouldBe 290
+                            val plain = PlainTextComponentSerializer.plainText()
+                            val label = plain.serialize(goal.label.atlasVariant(false))
+                            check("daily." !in label && label.contains("0/")) { "Missing name or counter for ${quest.id}: $label" }
+                            check(label.codePoints().noneMatch { Character.getType(it) == Character.PRIVATE_USE.toInt() })
+                            val art = plain.serialize(goal.label.atlasVariant())
+                            check('…' !in art && art.contains("0/")) { "Truncated row for ${quest.id}" }
+                            click(capture, player, goal.id.value)
                             val detail = capture.screens.last()
                             detail.id shouldBe "ranks.daily.detail"
                             exportDialogPreview(detail, "objective-$language-${quest.id}")
@@ -235,8 +262,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                             paper.performTicks(2)
                             capture.screens.last().goals() shouldBe catalog.goals()
                         }
-                        if (page < pages.lastIndex) {
-                            click(capture, player, "next")
+                        if (index < periods.lastIndex) {
+                            click(capture, player, "weekly")
                             paper.performTicks(2)
                         }
                     }
@@ -247,7 +274,7 @@ class DailyQuestDialogControllerTest : FunSpec({
         }
     }
 
-    test("daily summary keeps two columns and separates quest progress from its reward") {
+    test("a single row exposes name, progress and reward, while details separate progress from payout") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("DailyQuestHierarchy")
             val player = paper.addPlayer("DailyHierarchy")
@@ -267,14 +294,14 @@ class DailyQuestDialogControllerTest : FunSpec({
                     controller(plugin, CompletableFuture.completedFuture(daily), capture, tasks, state, actualLocale).beginFlowAndOpen(player)
                     paper.performTicks(2)
                     val catalog = capture.screens.last()
-                    catalog.body.single().width shouldBe 300
-                    val text = catalog.atlasVariant(false).body.joinToString(" ") { plain.serialize(it.text) }
+                    catalog.body.isEmpty() shouldBe true
+                    val text = plain.serialize(catalog.title.atlasVariant(false))
                     text.contains(if (sample == "en") "Optional for promotion" else "Для ранга необязательны") shouldBe false
                     text.contains(if (sample == "en") "Hover over a quest" else "Наведите на задание") shouldBe false
                     text.contains(if (sample == "en") "Selected path" else "Выбранный путь") shouldBe false
-                    catalog.buttons.take(2).map { it.id.value } shouldBe listOf("goal_hierarchy", "facts_0")
-                    catalog.buttons[0].tooltip shouldBe catalog.buttons[1].tooltip
-                    val facts = plain.serialize(catalog.buttons[1].label.atlasVariant(false))
+                    val row = catalog.buttons.single { it.id.value == "goal_hierarchy" }
+                    val facts = plain.serialize(row.label.atlasVariant(false))
+                    facts.contains(if (sample == "en") "Harvest" else "Собрать") shouldBe true
                     facts.contains("9/${quest.target}") shouldBe true
                     facts.contains("💰") shouldBe true
                     exportDialogPreview(catalog, "daily-$sample")
@@ -299,7 +326,7 @@ class DailyQuestDialogControllerTest : FunSpec({
         }
     }
 
-    test("rank shortcut keeps the visited daily page in native history") {
+    test("rank shortcut keeps the weekly list in native history") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("DailyQuestRankNavigation")
             val player = paper.addPlayer("DailyRankNavigation")
@@ -307,17 +334,20 @@ class DailyQuestDialogControllerTest : FunSpec({
             val state = ActionState()
             val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
             try {
-                controller(plugin, CompletableFuture.completedFuture(board(13)), capture, tasks, state).beginFlowAndOpen(player)
+                val board = sampleQuestBoard("caesar")
+                controller(plugin, CompletableFuture.completedFuture(board), capture, tasks, state).beginFlowAndOpen(player)
                 paper.performTicks(2)
-                click(capture, player, "next")
+                click(capture, player, "weekly")
                 paper.performTicks(2)
+                val weekly = capture.screens.last().goals()
+                weekly.size shouldBe 3
                 click(capture, player, "rank")
                 state.rankOpens shouldBe 1
                 capture.screens.last().id shouldBe "ranks.root"
                 click(capture, player, capture.screens.last().exitButton!!.id.value)
                 paper.performTicks(2)
                 capture.screens.last().id shouldBe "ranks.daily"
-                capture.screens.last().buttons.first { it.id.value.startsWith("goal_") }.id.value shouldBe "goal_quest_4"
+                capture.screens.last().goals() shouldBe weekly
                 capture.screens.last().buttons.any { it.id.value == "rank" } shouldBe true
             } finally {
                 tasks.close()
@@ -325,7 +355,7 @@ class DailyQuestDialogControllerTest : FunSpec({
         }
     }
 
-    test("detail actions preserve the page and stale config buttons cannot mutate") {
+    test("detail actions preserve the full list and stale config buttons cannot mutate") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("DailyDialogActions")
             val player = paper.addPlayer("DailyActions")
@@ -336,28 +366,57 @@ class DailyQuestDialogControllerTest : FunSpec({
                 val controller = controller(plugin, CompletableFuture.completedFuture(board(13)), capture, tasks, state)
                 controller.beginFlowAndOpen(player)
                 paper.performTicks(2)
-                click(capture, player, "next")
-                paper.performTicks(2)
-                click(capture, player, "goal_quest_4")
+                val goals = capture.screens.last().goals()
+                click(capture, player, "goal_quest_12")
                 capture.screens.last().id shouldBe "ranks.daily.detail"
                 capture.screens.last().buttons.any { it.id.value == "chest" } shouldBe false
                 click(capture, player, "track")
                 paper.performTicks(2)
                 state.tracks shouldBe 1
-                state.selected shouldBe "quest_4"
+                state.selected shouldBe "quest_12"
                 click(capture, player, "replace")
                 paper.performTicks(2)
                 state.replacements shouldBe 1
                 click(capture, player, "daily_footer")
                 paper.performTicks(2)
-                capture.screens.last().buttons.first { it.id.value.startsWith("goal_") }.id.value shouldBe "goal_quest_4"
-                click(capture, player, "goal_quest_4")
+                capture.screens.last().goals() shouldBe goals
+                click(capture, player, "goal_quest_12")
                 state.generation++
                 click(capture, player, "replace")
                 state.replacements shouldBe 1
             } finally {
                 tasks.close()
             }
+        }
+    }
+
+    test("refreshing after a daily replacement cannot select a new weekly assignment") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestReplacementPeriod")
+            val player = paper.addPlayer("ReplacePeriod")
+            val initial = board(1)
+            val old = initial.quests.single().quest
+            val refreshed = initial.copy(quests = listOf(
+                DailyQuestProgress(old.copy(id = "new_week", period = QuestPeriod.WEEKLY), 0),
+                DailyQuestProgress(old.copy(id = "new_day"), 0),
+            ))
+            val capture = PresenterCapture(export = false)
+            val state = ActionState()
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            try {
+                controller(plugin, CompletableFuture.completedFuture(initial), capture, tasks, state, replacement = refreshed)
+                    .beginFlowAndOpen(player)
+                paper.performTicks(2)
+                click(capture, player, "goal_${old.id}")
+                click(capture, player, "replace")
+                paper.performTicks(2)
+                click(capture, player, "track")
+                paper.performTicks(2)
+                state.selected shouldBe "new_day"
+                click(capture, player, "daily_footer")
+                paper.performTicks(2)
+                capture.screens.last().goals() shouldBe listOf("goal_new_day")
+            } finally { tasks.close() }
         }
     }
 
@@ -405,7 +464,7 @@ class DailyQuestDialogControllerTest : FunSpec({
         }
     }
 
-    test("daily and weekly goals share the catalog on separate pages with truthful deadlines and a key-only reward") {
+    test("daily and weekly goals share the catalog as separate lists with truthful deadlines and a key-only reward") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("MixedQuestPeriods")
             val player = paper.addPlayer("MixedQuestViewer")
@@ -431,11 +490,12 @@ class DailyQuestDialogControllerTest : FunSpec({
                         .beginFlowAndOpen(player)
                     paper.performTicks(2)
                     val catalog = capture.screens.last()
-                    catalog.buttons.takeLast(4).map { it.id.value } shouldBe listOf("rank", "clan", "previous", "next")
+                    catalog.buttons.takeLast(2).map { it.id.value } shouldBe listOf("rank", "clan")
                     catalog.buttons.any { it.id.value == "tracker" } shouldBe false
                     catalog.goals() shouldBe listOf("goal_daily_crop", "goal_tokens_only", "goal_no_payout")
-                    plain.serialize(catalog.title.atlasVariant(false)).contains(if (language == "ru") "на день" else "Daily quests") shouldBe true
-                    val catalogText = plain.serialize(catalog.body.single().text.atlasVariant(false))
+                    val catalogText = plain.serialize(catalog.title.atlasVariant(false))
+                    catalogText.contains(if (language == "ru") "На день" else "Daily") shouldBe true
+                    catalogText.contains("✔ 0/3") shouldBe true
                     catalogText.contains(if (language == "ru") "11 ч." else "11h") shouldBe true
                     catalogText.contains("2026") shouldBe false
                     val dailyCard = catalog.buttons.single { it.id.value == "goal_daily_crop" }
@@ -447,12 +507,13 @@ class DailyQuestDialogControllerTest : FunSpec({
                     fallback.contains(if (language == "ru") "+3 жет." else "+3 tokens") shouldBe true
                     fallback.contains('') shouldBe false
                     plain.serialize(dailyCard.tooltip).contains(if (language == "ru") "11 ч." else "11h") shouldBe true
-                    click(capture, player, "next")
+                    click(capture, player, "weekly")
                     paper.performTicks(2)
                     val weeklyPage = capture.screens.last()
                     weeklyPage.goals() shouldBe listOf("goal_weekly_angler")
-                    plain.serialize(weeklyPage.title.atlasVariant(false)).contains(if (language == "ru") "на неделю" else "Weekly quests") shouldBe true
-                    val weekText = plain.serialize(weeklyPage.body.single().text.atlasVariant(false))
+                    val weekText = plain.serialize(weeklyPage.title.atlasVariant(false))
+                    weekText.contains(if (language == "ru") "На неделю" else "Weekly") shouldBe true
+                    weekText.contains("✔ 0/1") shouldBe true
                     weekText.contains(if (language == "ru") "4 дн. 11 ч." else "4d 11h") shouldBe true
                     val weeklyCard = weeklyPage.buttons.single { it.id.value == "goal_weekly_angler" }
                     exportDialogPreview(weeklyPage, "weekly-$language")
@@ -466,7 +527,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     hover.contains(if (language == "ru") "Осталось:" else "Remaining:") shouldBe true
                     exportDialogPreview(catalog, "mixed-periods-$language")
 
-                    click(capture, player, "facts_0")
+                    click(capture, player, "goal_weekly_angler")
                     val detail = capture.screens.last()
                     detail.buttons.any { it.id.value == "replace" } shouldBe false
                     val body = detail.body.joinToString("\n") { plain.serialize(it.text.atlasVariant(false)) }
@@ -479,7 +540,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     click(capture, player, "daily_footer")
                     paper.performTicks(2)
                     capture.screens.last().goals() shouldBe weeklyPage.goals()
-                    click(capture, player, "previous")
+                    click(capture, player, "daily")
                     paper.performTicks(2)
                     capture.screens.last().goals() shouldBe catalog.goals()
                     click(capture, player, "goal_no_payout")
@@ -682,9 +743,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                     tooltip.contains("Достаточно любых 2 из 4 вариантов.") shouldBe true
                     tooltip.contains("Условия выполнены.") shouldBe completed
                     if (completed) {
-                        val facts = capture.screens.last().buttons.single { it.id.value == "facts_0" }
-                        plain.serialize(facts.label.atlasVariant(false)).contains("2/2") shouldBe true
-                        plain.serialize(facts.label.atlasVariant(false)).contains("0/1") shouldBe false
+                        plain.serialize(card.label.atlasVariant(false)).contains("2/2") shouldBe true
+                        plain.serialize(card.label.atlasVariant(false)).contains("0/1") shouldBe false
                         tooltip.contains("Поймайте иглобрюха") shouldBe false
                     }
                     click(capture, player, "goal_angler_collection")
@@ -728,6 +788,7 @@ private fun controller(
     state: ActionState = ActionState(),
     actualLocale: RankLocale? = null,
     clanFailure: Boolean = false,
+    replacement: DailyQuestBoard? = null,
 ): DailyQuestDialogController {
     val runtimeCtor = PaperDialogRuntime::class.java.declaredConstructors.first { it.parameterCount == 2 }.apply { isAccessible = true }
     val presenter: (Player, PaperDialogScreen, Any) -> Unit = { _, screen, registration -> capture.present(screen, registration) }
@@ -741,13 +802,16 @@ private fun controller(
     every { locale.renderQuestPeriodHint(any(), any(), any()) } returns Component.text("period hint")
     return DailyQuestDialogController(
         runtime = capture.runtime,
-        load = { board },
+        load = { if (state.replacements > 0 && replacement != null) CompletableFuture.completedFuture(replacement) else board },
         now = { (board.getNow(null)?.day ?: LocalDate.parse("2026-10-28")).atTime(13, 0).toInstant(ZoneOffset.UTC) },
         selected = { _, _ -> state.selected },
         track = { _, _, id -> state.tracks++; state.selected = id; CompletableFuture.completedFuture(Unit) },
         diagnose = { _, _ -> null },
         trackingEnabled = { true },
-        replace = { _, _, _ -> state.replacements++; CompletableFuture.completedFuture(QuestReplaceResult.UNAVAILABLE) },
+        replace = { _, _, _ ->
+            state.replacements++
+            CompletableFuture.completedFuture(if (replacement == null) QuestReplaceResult.UNAVAILABLE else QuestReplaceResult.REPLACED)
+        },
         generation = { state.generation },
         tasks = tasks,
         locale = { actualLocale ?: previewLocale() ?: locale },

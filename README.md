@@ -50,7 +50,7 @@ without an empty filler row. Quest completion shows its title, quest name and ac
 - `/rank why` explains the next step or payment status. `/rank benefits` lists benefits.
 - `/quests` and `/rank quests` open the journal with story, personal and clan quests.
   `/quests daily`, `/rank daily` and `/rank contracts` open personal quests.
-  `/quests weekly` opens the first weekly page. `/quests clan` opens clan projects.
+  `/quests weekly` opens the weekly list. `/quests clan` opens clan projects.
   `/rank legacy-contracts` remains available for previously accepted rewards.
 - `/perks` and `/rank perks` manage two freely switchable slots and three saved sets.
 - `/rankup` opens a separate confirmation showing rank, balance and price.
@@ -308,10 +308,12 @@ for a static preview. Set `--ops-root` to the ops checkout if needed.
 
 ### Personal weekly quests
 
-Personal quests have separate daily and weekly pages with up to four rows per
-page. Both the goal and its progress and reward open the same details. The
-header shows completion and time left for that period. If there are no weekly
-assignments, `/quests weekly` opens the first available page or the empty board.
+Personal quests use one native scrolling list per period. Every assigned quest
+has one button with its name, progress and rewards. Clicking anywhere on that
+row opens the same details. The header shows completed quests, the period total
+and time remaining. The other period, rank and clan shortcuts follow the list.
+If there are no weekly assignments, `/quests weekly` opens daily quests or the
+empty board. Switching periods or returning from details reloads the board.
 Three weekly quests are selected from eight
 fixed checklists; they keep progress overnight and reset Monday at 03:00 Moscow.
 Each completed weekly quest awards one ordinary key for **Недельная реликвия**

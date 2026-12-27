@@ -262,36 +262,53 @@ internal object RankAtlas {
         return button.copy(width = HALF, label = picture(button.label, art))
     }
 
-    /** The two halves are one logical entry. Neither side performs a reward or tracking action. */
-    fun facts(
-        button: PaperDialogButton, state: State, progress: Component, payout: Component,
+    /** One native button owns the whole quest, including its progress, rewards and hover target. */
+    fun questRow(
+        button: PaperDialogButton, icon: Icon, progress: Component, payout: Component, fallback: Component,
         items: Int = 0, keys: Int = 0,
     ): PaperDialogButton {
+        val label = Component.join(JoinConfiguration.separator(Component.text(" · ", parchment)), button.label, fallback)
+        val row = button.copy(width = 290, label = label)
         val progressWidth = width(progress)
         val payoutWidth = width(payout)
-        val extras = buildList {
-            if (items > 0) add(Component.text("+$items", gold) to 12)
-            if (keys > 0) add(Component.text("+$keys", gold) to 7)
+        if (progressWidth > 270 || payoutWidth > 270) return row
+        val rewards = buildList {
+            if (payoutWidth > 0) add(payout to payoutWidth)
+            fun extra(count: Int, point: Int, advance: Int) {
+                if (count <= 0) return
+                val amount = Component.text("+$count", gold)
+                val badge = amount.append(DialogTextLayout.spacing.padding(1)).append(glyph(BASE + point))
+                add(badge to width(amount) + 1 + advance)
+            }
+            extra(items, 0x60, 12)
+            extra(keys, 0x61, 7)
         }
-        val extraWidth = extras.sumOf { (amount, advance) -> width(amount) + 1 + advance + 4 }
-        if (progressWidth > 128 || payoutWidth > 128 || progressWidth + payoutWidth + extraWidth > 123) {
-            return button.copy(width = HALF)
+        val rewardX = 279 - rewards.sumOf { it.second } - 4 * (rewards.size - 1).coerceAtLeast(0)
+        // Keep a common centre until a large payout needs more room. Give up the icon before the name.
+        val progressX = minOf(190 - progressWidth / 2, rewardX - 6 - progressWidth)
+        val nameWidth = width(button.label)
+        val nameX = if (nameWidth <= progressX - 32) 26 else 6
+        val available = progressX - nameX - 6
+        if (available < 24) return row
+        val name = if (nameWidth <= available) button.label else {
+            val dots = Component.text("…", button.label.color() ?: WHITE)
+            val wrapped = DialogTextLayout.layout(button.label, TextAlignment.LEFT, available - width(dots) + 8)
+                as? TextLayoutResult.Aligned ?: return row
+            Component.empty().children(wrapped.component.children().takeWhile { it != Component.newline() }).append(dots)
         }
-        val art = frame(HALF) {
-            at(-1, glyph(BASE + 7 + state.ordinal), HALF - 1)
-            at(6, progress, progressWidth)
-            var x = 134 - payoutWidth - extraWidth
-            at(x, payout, payoutWidth)
-            x += payoutWidth
-            extras.forEachIndexed { index, (amount, advance) ->
-                x += 4
-                at(x, amount, width(amount))
-                x += width(amount) + 1
-                at(x, glyph(BASE + if (index == 0 && items > 0) 0x60 else 0x61), advance)
-                x += advance
+        val art = frame(row.width) {
+            at(-1, glyph(BASE + 0x56), 145)
+            at(143, glyph(BASE + 0x57), 145)
+            if (nameX == 26) at(5, glyph(BASE + 0x40 + icon.ordinal), icon.advance)
+            at(nameX, name, width(name))
+            at(progressX, progress, progressWidth)
+            var x = rewardX
+            rewards.forEach { (reward, advance) ->
+                at(x, reward, advance)
+                x += advance + 4
             }
         }
-        return button.copy(width = HALF, label = picture(button.label, art))
+        return row.copy(label = picture(label, art))
     }
 
     /** Two pages use tabs. Above two, both arrows keep a useful wrap-around destination. */
