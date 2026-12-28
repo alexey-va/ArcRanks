@@ -548,7 +548,8 @@ open class ArcRanksPlugin : JavaPlugin() {
             val questJournal = ru.ruscrafting.ranks.dialog.QuestJournalDialogController(
                 runtime = dialogRuntime, stories = storyService,
                 openDaily = questDialogs::open, openClan = clanDialogs::open,
-                dailySummary = questTracker::summary, refreshTracking = questTracker::refresh,
+                dailySummary = { player -> questTracker.summary(player)?.let { questDialogs.journalSummary(player, it) } },
+                refreshTracking = questTracker::refresh,
                 tasks = callbackTasks, locale = locale, logger = logger,
                 closeOnEscape = dialogCloseOnEscape, generation = generation,
             )

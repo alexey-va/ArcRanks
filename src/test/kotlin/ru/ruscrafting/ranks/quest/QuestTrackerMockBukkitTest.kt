@@ -24,6 +24,46 @@ import java.util.concurrent.CompletableFuture
 class QuestTrackerMockBukkitTest : StringSpec({
     afterTest { ConfigManager.clear() }
 
+    "journal only reads an available current personal pin and respects hidden hints without clearing it" {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestPinSummary")
+            val player = paper.addPlayer("PinSummary")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })
+            val clock = TrackingTestClock()
+            val quest = DailyQuest.ALL.first().copy(id = "active", textId = "play_active", objective = "active", target = 30)
+            var catalog = DailyQuestCatalog(mapOf("settler" to 1), listOf(quest))
+            var board = DailyQuestBoard(DailyQuest.day(clock.instant()), listOf(DailyQuestProgress(quest, 0)))
+            val pin = TrackedQuest(board.day, quest.id)
+            val storage = MemoryTrackingRepository().also { it.values[player.uniqueId] = pin }
+            var reads = 0
+            val tracker = QuestTracker(plugin, tasks, { catalog }, { locale }, storage,
+                { reads++; CompletableFuture.completedFuture(board) }, clock, serverId = "spawn")
+            try {
+                tracker.install()
+                tracker.summary(player) shouldBe null
+                paper.performTicks(4)
+                val goal = QuestTrackingView("play_active", 0, 30, objective = "active")
+                tracker.summary(player) shouldBe goal
+                catalog = catalog.copy(trackingEnabled = false)
+                tracker.summary(player) shouldBe null
+                catalog = catalog.copy(trackingEnabled = true)
+                reads shouldBe 1
+                board = board.copy(unavailableQuestIds = setOf(quest.id))
+                tracker.refresh(player.uniqueId); paper.performTicks(3)
+                tracker.summary(player) shouldBe null
+                board = board.copy(unavailableQuestIds = emptySet())
+                tracker.selectDisplay(player, QuestDisplayMode.OFF); paper.performTicks(3)
+                tracker.summary(player) shouldBe null
+                tracker.selectDisplay(player, QuestDisplayMode.ACTIONBAR); paper.performTicks(3)
+                tracker.summary(player) shouldBe goal
+                clock.time = clock.time.plusSeconds(86400)
+                tracker.summary(player) shouldBe null
+                storage.values[player.uniqueId] shouldBe pin
+            } finally { tracker.close(); tasks.close() }
+        }
+    }
+
     "scoreboard and bossbar share progress while a tracked story temporarily takes priority" {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("QuestStoryPriority")

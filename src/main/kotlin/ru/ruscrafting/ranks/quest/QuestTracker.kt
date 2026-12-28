@@ -1,7 +1,6 @@
 package ru.ruscrafting.ranks.quest
 
 import net.kyori.adventure.bossbar.BossBar
-import net.kyori.adventure.text.Component
 import org.bukkit.entity.Player
 import org.bukkit.event.EventHandler
 import org.bukkit.event.Listener
@@ -113,19 +112,14 @@ class QuestTracker(
 
     fun displayMode(playerId: UUID): QuestDisplayMode = sessions[playerId]?.mode ?: QuestDisplayMode.SCOREBOARD
 
-    /** Main-thread journal projection; opening the journal never assigns another daily board. */
-    fun summary(player: Player): Pair<Component, Component>? {
-        if (storyTracked(player.uniqueId)) return null
+    /** The journal resolves story priority from its own snapshot. Never load or assign a board here. */
+    fun summary(player: Player): QuestTrackingView? {
         val session = sessions[player.uniqueId] ?: return null
+        if (session.player !== player || !session.loaded || session.mode == QuestDisplayMode.OFF || !catalog().trackingEnabled) return null
         val board = session.board?.takeIf { it.day == DailyQuest.day(clock.instant()) } ?: return null
-        val state = board.quests.firstOrNull { it.quest.id == session.selection?.questId && !it.completed } ?: return null
-        val view = QuestTrackingView.of(state)
-        return locale().render("daily.${state.quest.textId}.name", player) to locale().render(
-            "daily.tracking.bossbar", player, mapOf(
-                "goal" to locale().render("daily.${view.stepTextId ?: view.textId}.name", player),
-                "value" to locale().text(view.value), "target" to locale().text(view.target),
-            ),
-        )
+        val pin = session.selection?.takeIf { it.day == board.day && it.questId !in board.unavailableQuestIds } ?: return null
+        val state = board.quests.firstOrNull { it.quest.id == pin.questId && !it.completed } ?: return null
+        return QuestTrackingView.of(state)
     }
 
     fun displaySettingsAvailable(playerId: UUID): Boolean = sessions[playerId]?.let {

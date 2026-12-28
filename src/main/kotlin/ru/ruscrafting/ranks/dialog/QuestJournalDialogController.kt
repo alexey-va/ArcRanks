@@ -52,7 +52,12 @@ class QuestJournalDialogController(
         val snapshot = runCatching {
             if (provider?.ready(player.uniqueId) == true) provider.quests(player.uniqueId).toList() else null
         }.onFailure { logger.log(Level.WARNING, "Could not read story quest journal for ${player.uniqueId}", it) }.getOrNull()
-        val ordered = snapshot.orEmpty().sortedWith(compareByDescending<StoryQuestService.Quest> { it.tracked() }
+        val tracked = snapshot?.firstOrNull { it.tracked() && it.status() == StoryQuestService.Status.ACTIVE }
+        val suggestion = if (tracked == null) snapshot?.firstOrNull {
+            it.id() == "first_home" && it.status() == StoryQuestService.Status.AVAILABLE
+        } else null
+        val featured = tracked ?: suggestion
+        val ordered = snapshot.orEmpty().sortedWith(compareByDescending<StoryQuestService.Quest> { it == featured }
             .thenBy { when (it.status()) {
                 StoryQuestService.Status.ACTIVE -> 0
                 StoryQuestService.Status.AVAILABLE -> 1
@@ -60,8 +65,7 @@ class QuestJournalDialogController(
             } })
         val pages = maxOf(1, (ordered.size + PAGE_SIZE - 1) / PAGE_SIZE)
         val page = requestedPage.coerceIn(0, pages - 1)
-        val tracked = ordered.firstOrNull { it.tracked() }
-        val daily = if (tracked == null) dailySummary(player) else null
+        val daily = if (featured == null) dailySummary(player) else null
         val pageValues = mapOf("page" to locale().text(page + 1), "pages" to locale().text(pages))
         val title = if (pages == 1) tr("quest-journal.title", player)
             else tr("quest-journal.title", player).append(Component.text("  ")).append(
@@ -79,7 +83,12 @@ class QuestJournalDialogController(
                     snapshot.isEmpty() -> "quest-journal.empty"
                     else -> null
                 }
-                val current = tracked?.let { Component.text(it.title()) } ?: daily?.first ?: tr("dialogs.common.none", player)
+                val heading = when {
+                    suggestion != null -> "quest-journal.suggested"
+                    daily != null -> "quest-journal.personal"
+                    else -> "dialogs.atlas.tracking"
+                }
+                val current = featured?.let { Component.text(it.title()) } ?: daily?.first ?: tr("dialogs.common.none", player)
                 val completed = if (snapshot == null) tr("dialogs.common.none", player) else locale().render(
                     "dialogs.atlas.progress", player, mapOf(
                         "value" to locale().text(ordered.count { it.status() == StoryQuestService.Status.COMPLETED }),
@@ -87,12 +96,13 @@ class QuestJournalDialogController(
                     ),
                 )
                 add(RankAtlas.header(
-                    tr("dialogs.atlas.tracking", player) to current,
+                    tr(heading, player) to current,
                     tr("quest-journal.stories", player) to completed,
                 ))
                 add(RankAtlas.panel(wide = true) {
                     when {
                         tracked != null -> fact(Component.text(tracked.currentGoal()) to progress(player, tracked))
+                        suggestion != null -> line(tr("quest-journal.first-home-tip", player))
                         daily != null -> line(daily.second)
                         status == null -> line(tr("quest-journal.none", player))
                     }
@@ -103,7 +113,7 @@ class QuestJournalDialogController(
                 if (!saving) {
                     ordered.drop(page * PAGE_SIZE).take(PAGE_SIZE).forEachIndexed { index, quest ->
                         val state = when {
-                            quest.tracked() -> RankAtlas.State.SELECTED
+                            quest == tracked -> RankAtlas.State.SELECTED
                             quest.status() == StoryQuestService.Status.COMPLETED -> RankAtlas.State.COMPLETED
                             else -> RankAtlas.State.NORMAL
                         }
@@ -120,7 +130,11 @@ class QuestJournalDialogController(
                         val action = button("story_$index", caption, tip) {
                             if (current(player, visit)) openStory(player, quest.id(), page)
                         }
-                        val icon = if (quest.tracked()) RankAtlas.Icon.COMPASS else RankAtlas.Icon.BOOK
+                        val icon = when (quest) {
+                            tracked -> RankAtlas.Icon.COMPASS
+                            suggestion -> RankAtlas.Icon.HOUSE
+                            else -> RankAtlas.Icon.BOOK
+                        }
                         add(RankAtlas.entry(action, state, icon))
                     }
                 }

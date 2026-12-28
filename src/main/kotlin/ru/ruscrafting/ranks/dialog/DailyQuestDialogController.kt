@@ -320,11 +320,8 @@ class DailyQuestDialogController(
             val value = state.stepValues[index]
             val done = value >= step.target
             val optional = choice && state.completed && !done
-            val label = when {
-                group != null && step.textId in GROUP_LABELS -> "dialogs.atlas.material.${step.textId}"
-                step.textId in STEP_LABELS -> "dialogs.atlas.action.${step.textId}"
-                else -> "daily.${step.textId}.name"
-            }
+            val label = if (group != null && step.textId in GROUP_LABELS) "dialogs.atlas.material.${step.textId}"
+                else stepLabel(step.textId)
             val count = if (optional) tr("dialogs.atlas.optional", player)
                 else tr("dialogs.atlas.progress", player, mapOf("value" to locale().text(value), "target" to locale().text(step.target)))
             val current = chain && index == view.stepIndex
@@ -358,6 +355,17 @@ class DailyQuestDialogController(
         }
         val goal = mark.append(Component.text(PlainTextComponentSerializer.plainText().serialize(label), color))
         fact(goal to if (muted) Component.text(PlainTextComponentSerializer.plainText().serialize(count), color) else count)
+    }
+
+    private fun stepLabel(id: String) = if (id in STEP_LABELS) "dialogs.atlas.action.$id" else "daily.$id.name"
+
+    /** Keep the same counted unit or current step as the personal quest's detail card. */
+    internal fun journalSummary(player: Player, view: QuestTrackingView): Pair<Component, Component> {
+        val name = tr("daily.${view.textId}.name", player)
+        val values = mapOf("value" to locale().text(view.value), "target" to locale().text(view.target))
+        val goal = view.stepTextId?.let { tr(stepLabel(it), player) } ?: instructions(player, view.textId, values).first()
+        val label = if (goal == name) tr("quest-journal.personal-progress", player) else goal
+        return name to label.append(Component.text(" · ")).append(tr("dialogs.atlas.progress", player, values))
     }
 
     /** The first line names the unit being counted. Preserve operator descriptions for unknown and old snapshots. */

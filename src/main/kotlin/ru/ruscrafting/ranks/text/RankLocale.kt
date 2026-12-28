@@ -519,6 +519,7 @@ class RankLocale private constructor(
 
         val DIALOG_SCALAR_PATHS = setOf(
             "quest-journal.title", "quest-journal.current", "quest-journal.stories", "quest-journal.quest",
+            "quest-journal.suggested", "quest-journal.first-home-tip", "quest-journal.personal", "quest-journal.personal-progress",
             "quest-journal.goal", "quest-journal.progress", "quest-journal.none", "quest-journal.steps",
             "quest-journal.entry", "quest-journal.tracked-entry", "quest-journal.completed-entry",
             "quest-journal.status-available", "quest-journal.status-active", "quest-journal.status-completed",

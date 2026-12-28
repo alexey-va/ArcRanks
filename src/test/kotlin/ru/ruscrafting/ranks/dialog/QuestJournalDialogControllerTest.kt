@@ -17,12 +17,80 @@ import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.onboarding.api.StoryQuestService
+import ru.ruscrafting.ranks.quest.QuestTrackingView
 import ru.ruscrafting.ranks.text.RankLocale
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.logging.Logger
 
 class QuestJournalDialogControllerTest : FunSpec({
+    test("first home is an offer before any daily goal and only opens its own details on click") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestJournalStart")
+            val player = paper.addPlayer("JournalStart")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            try {
+                for (language in listOf("ru", "en")) JournalFixture(plugin, player, tasks, language).use { fixture ->
+                    val home = StoryQuestService.Quest("first_home", "Первый дом", "Постройте дом.", "", 0, 4,
+                        StoryQuestService.Status.AVAILABLE, false)
+                    val adventure = StoryQuestService.Quest("adventure", "Первое приключение", "Осмотрите остров.",
+                        "Найдите капитана", 0, 3, StoryQuestService.Status.AVAILABLE, false)
+                    val casino = StoryQuestService.Quest("casino", "Знакомство с казино", "Осмотрите три этажа казино.",
+                        "", 0, 6, StoryQuestService.Status.AVAILABLE, false)
+                    val farm = StoryQuestService.Quest("farm", "Первая смена", "Помогите выполнить заказ на общей ферме.",
+                        "", 0, 2, StoryQuestService.Status.AVAILABLE, false)
+                    every { fixture.provider.quests(player.uniqueId) } returns listOf(adventure, casino, farm, home)
+                    fixture.controller.beginFlowAndOpen(player)
+                    val screen = fixture.screens.single()
+                    fixture.plain(screen.buttons.first().label) shouldBe "Первый дом ›"
+                    fixture.text().contains(if (language == "ru") "С чего начать Первый дом" else "Start here Первый дом") shouldBe true
+                    fixture.text().contains(if (language == "ru") "для старта в Выживании" else "get started in Survival") shouldBe true
+                    screen.buttons.none { it.id.value == "stop_tracking" } shouldBe true
+                    verify(exactly = 0) { fixture.provider.open(any(), any()) }
+                    exportDialogPreview(screen, "journal-start-$language")
+                    fixture.daily = QuestTrackingView("play_active", 0, 30, objective = "active")
+                    fixture.click("refresh")
+                    fixture.text().contains("0/30") shouldBe false
+                    fixture.text().contains("Первый дом") shouldBe true
+                    fixture.click("story_0")
+                    verify(exactly = 1) { fixture.provider.open(player.uniqueId, "first_home") }
+                    verify(exactly = 0) { fixture.provider.track(any(), any()) }
+                }
+            } finally { tasks.close() }
+        }
+    }
+
+    test("personal progress names the counted unit once and stays accessible without the story service") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("QuestJournalPersonal")
+            val player = paper.addPlayer("JournalPersonal")
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            try {
+                for (language in listOf("ru", "en")) JournalFixture(plugin, player, tasks, language).use { fixture ->
+                    val home = StoryQuestService.Quest("first_home", "Первый дом", "Дом построен.", "", 4, 4,
+                        StoryQuestService.Status.COMPLETED, false)
+                    every { fixture.provider.quests(player.uniqueId) } returns listOf(home)
+                    fixture.daily = QuestTrackingView("play_active", 0, 30, objective = "active")
+                    fixture.controller.beginFlowAndOpen(player)
+                    val name = if (language == "ru") "Играть без AFK" else "Play without going AFK"
+                    val units = if (language == "ru") "Минуты активной игры" else "Minutes of active play"
+                    fixture.text().split(name).size shouldBe 2
+                    fixture.text().contains("$units · 0/30") shouldBe true
+                    fixture.text().contains("Первый дом") shouldBe false
+                    exportDialogPreview(fixture.screens.last(), "journal-personal-$language")
+
+                    fixture.available = false
+                    fixture.daily = QuestTrackingView("weekly_trail", 12, 180, "play_active", "active", 2)
+                    fixture.click("refresh")
+                    fixture.text().contains(if (language == "ru") "Играть без AFK, мин · 12/180" else "Stay active (minutes) · 12/180") shouldBe true
+                    fixture.text().contains(if (language == "ru") "недоступны" else "unavailable") shouldBe true
+                    fixture.click("daily")
+                    fixture.dailyOpens shouldBe 1
+                }
+            } finally { tasks.close() }
+        }
+    }
+
     test("journal highlights the tracked story and opens owner details without accepting or tracking") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("QuestJournal")
@@ -31,12 +99,15 @@ class QuestJournalDialogControllerTest : FunSpec({
             try {
                 listOf("ru", "en").forEach { language ->
                     val fixture = JournalFixture(plugin, player, tasks, language)
+                    fixture.daily = QuestTrackingView("play_active", 0, 30, objective = "active")
                     fixture.controller.beginFlowAndOpen(player)
                     val screen = fixture.screens.last()
                     screen.id shouldBe "ranks.journal"
                     screen.columns shouldBe 2
                     fixture.plain(screen.buttons.first().label).contains("Первое приключение") shouldBe true
                     fixture.text().contains("Найдите капитана") shouldBe true
+                    fixture.text().contains(if (language == "ru") "Пройдено шагов · 2 из 3" else "Steps done · 2 of 3") shouldBe true
+                    fixture.text().contains("0/30") shouldBe false
                     exportDialogPreview(screen, "quest-journal-$language")
                     fixture.click("story_0")
                     verify(exactly = 1) { fixture.provider.open(player.uniqueId, "adventure") }
@@ -129,12 +200,13 @@ private class JournalFixture(plugin: Plugin, private val player: Player, tasks: 
     var dailyOpens = 0
     var clanOpens = 0
     var refreshes = 0
+    var daily: QuestTrackingView? = null
     var pending = CompletableFuture.completedFuture<Void?>(null)
     val provider = mockk<StoryQuestService> {
         every { ready(any()) } answers { this@JournalFixture.ready }
         every { quests(any()) } returns listOf(
-            StoryQuestService.Quest("first_home", "Первый дом", "Постройте свой дом.", "Защитите участок", 2, 4, StoryQuestService.Status.ACTIVE, false),
-            StoryQuestService.Quest("adventure", "Первое приключение", "Познакомьтесь с гильдией и островом Примис.", "Найдите капитана", 2, 4, StoryQuestService.Status.ACTIVE, true),
+            StoryQuestService.Quest("first_home", "Первый дом", "Постройте свой дом.", "", 0, 4, StoryQuestService.Status.AVAILABLE, false),
+            StoryQuestService.Quest("adventure", "Первое приключение", "Познакомьтесь с гильдией и островом Примис.", "Найдите капитана", 2, 3, StoryQuestService.Status.ACTIVE, true),
             StoryQuestService.Quest("casino", "Знакомство с казино", "Узнайте правила игр.", "", 0, 6, StoryQuestService.Status.AVAILABLE, false),
             StoryQuestService.Quest("farm", "Первая смена", "Работа на ферме завершена.", "", 2, 2, StoryQuestService.Status.COMPLETED, false),
         )
@@ -148,8 +220,11 @@ private class JournalFixture(plugin: Plugin, private val player: Player, tasks: 
     private val runtime = PaperDialogRuntime::class.java.declaredConstructors.first { it.parameterCount == 2 }
         .apply { isAccessible = true }.newInstance(plugin, presenter) as PaperDialogRuntime
     private val text = RankLocale.fresh(Path.of("src/main/resources"), { language }, { false })
+    private val personal = DailyQuestDialogController(runtime, load = { error("Journal must use cached progress") },
+        tasks = tasks, locale = { text }, openRank = {}, openDungeon = { _, _ -> false })
     val controller = QuestJournalDialogController(runtime, { provider.takeIf { available } },
-        { dailyOpens++ }, { clanOpens++ }, { null }, { refreshes++ }, tasks, { text }, Logger.getLogger("QuestJournalTest"))
+        { dailyOpens++ }, { clanOpens++ }, { daily?.let { personal.journalSummary(player, it) } },
+        { refreshes++ }, tasks, { text }, Logger.getLogger("QuestJournalTest"))
 
     fun click(id: String) {
         val key = registration.javaClass.declaredMethods.first { it.name.startsWith("key") }
