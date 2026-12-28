@@ -17,48 +17,59 @@ class QuestJournalLayoutTest : FunSpec({
         tooltip = Component.text("Свернуть раздел"), onClick = {},
     )
 
-    test("each divider keeps one native action and a visible fold state with and without the pack") {
+    test("joined headers paint one title across the gutter and both halves toggle the section") {
         val captions = mapOf(
             Section.DAILY to "На день 13/21",
             Section.WEEKLY to "Weekly 2/3",
             Section.CLAN to "Клановые 0/3",
         )
         for ((section, title) in captions) for (expanded in listOf(true, false)) {
-            val button = source.copy(label = Component.text(title))
-            val row = QuestJournalLayout.heading(button, section, expanded)
-            row.width shouldBe 143
-            row.copy(width = button.width, label = button.label) shouldBe button
-            val arrow = if (expanded) "▼" else "▶"
-            plain.serialize(row.label.atlasVariant(false)) shouldBe "$title  $arrow"
-            val art = row.label.atlasVariant()
-            val nodes = art.iterable(ComponentIteratorType.DEPTH_FIRST)
+            val id = "section_${section.name.lowercase()}"
+            val button = source.copy(id = PaperDialogActionId.of(id), label = Component.text(title))
+            val toggle = if (expanded) "Свернуть раздел" else "Развернуть раздел"
+            val rows = QuestJournalLayout.heading(button, section, expanded, Component.text(toggle))
+            rows.map { it.id.value } shouldBe listOf(id, "${id}_right")
+            rows.all { it.width == 143 && it.tooltip == button.tooltip && it.onClick === button.onClick } shouldBe true
+            val arrow = if (expanded) "⌵" else "▶"
+            rows.map { plain.serialize(it.label.atlasVariant(false)) } shouldBe listOf(title, "$toggle $arrow")
+            val art = rows.map { it.label.atlasVariant() }
+            val nodes = art.flatMap { it.iterable(ComponentIteratorType.DEPTH_FIRST) }
             nodes.all { it.children().size <= 64 } shouldBe true
             val icon = nodes.single { it.font() == Key.key("arc:dialog_button_icons") }
             plain.serialize(icon) shouldBe Character.toString(section.icon)
-            val visible = plain.serialize(art)
-            visible.contains(title) shouldBe true
-            visible.contains(arrow) shouldBe true
-            visible.contains(Character.toString(if (expanded) 0xF9000 else 0xF9018)) shouldBe true
+            val (left, right) = art.map { plain.serialize(it) }
+            val base = if (expanded) 0xF9000 else 0xF9018
+            left.contains(title) shouldBe false
+            right.contains(title) shouldBe true
+            right.contains(arrow) shouldBe true
+            left.contains(Character.toString(base)) shouldBe true
+            left.contains(Character.toString(base + 3)) shouldBe false
+            right.contains(Character.toString(base)) shouldBe false
+            right.contains(Character.toString(base + 3)) shouldBe true
+            listOf(left, right).all { it.contains("─") } shouldBe true
         }
     }
 
     test("a custom caption wider than the divider keeps a readable native toggle") {
         val title = "Игровые задания ".repeat(5).trim()
         val button = source.copy(label = Component.text(title))
-        val row = QuestJournalLayout.heading(button, Section.DAILY, false)
-        row.label shouldBe row.label.atlasVariant()
-        plain.serialize(row.label) shouldBe "$title  ▶"
-        row.onClick shouldBe button.onClick
+        val rows = QuestJournalLayout.heading(button, Section.DAILY, false, Component.text("Expand"))
+        rows.map { plain.serialize(it.label) } shouldBe listOf(title, "Expand ▶")
+        rows.all { it.onClick === button.onClick } shouldBe true
     }
 
-    test("a tracked story keeps its exact progress at half width and its full accessible name") {
-        val button = source.copy(id = PaperDialogActionId.of("story_first_home"), label = Component.text("⚑ Первый дом"))
-        val row = QuestCompactCard.render(button, RankAtlas.Icon.HOUSE, Component.text("1/4"), RankAtlas.State.SELECTED)
-        row.width shouldBe 143
-        row.copy(width = button.width, label = button.label) shouldBe button
-        plain.serialize(row.label.atlasVariant(false)) shouldBe "⚑ Первый дом 1/4"
-        val art = plain.serialize(row.label.atlasVariant())
-        listOf("⚑ Первый дом", "1/4").all { it in art } shouldBe true
-        art.contains("В процессе") shouldBe false
+    test("the introduction joins the current progress and status without repeating the title") {
+        val name = "⚑ Первый дом 1/4"
+        val button = source.copy(id = PaperDialogActionId.of("story_first_home"), label = Component.text(name))
+        val row = QuestJournalLayout.single(button, RankAtlas.Icon.HOUSE, "home_status", Component.text("В процессе"))
+        row.map { it.id.value } shouldBe listOf("story_first_home", "home_status")
+        row.all { it.width == 143 && it.tooltip == button.tooltip && it.onClick === button.onClick } shouldBe true
+        row.map { plain.serialize(it.label.atlasVariant(false)) } shouldBe listOf(name, "В процессе")
+        val (left, right) = row.map { plain.serialize(it.label.atlasVariant()) }
+        left.contains(Character.toString(0xF6056)) shouldBe true
+        left.contains(name) shouldBe true
+        right.contains(Character.toString(0xF6057)) shouldBe true
+        right.contains("В процессе") shouldBe true
+        right.contains(name) shouldBe false
     }
 })

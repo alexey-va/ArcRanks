@@ -110,9 +110,10 @@ class QuestJournalDialogController(
         }
         val shownAt = now()
         val actions = buildList {
-            if (home != null) add(homeRow(player, visit, home))
-            if (personal != null) addPersonal(player, visit, personal, shownAt)
-            if (team != null && team.quests.isNotEmpty()) addClan(player, visit, team, shownAt)
+            if (home != null) addAll(homeRow(player, visit, home))
+            val clanSection = team?.takeIf { it.quests.isNotEmpty() }
+            if (personal != null) addPersonal(player, visit, personal, shownAt, clanSection != null)
+            if (clanSection != null) addClan(player, visit, clanSection, shownAt)
             if (warning != null) add(RankAtlas.control(button("refresh", tr("quest-journal.refresh", player)) {
                 if (current(player, visit)) open(player, visit.folded)
             }, RankAtlas.Control.BLUE, RankAtlas.Icon.HOURGLASS, size = RankAtlas.HALF))
@@ -134,19 +135,22 @@ class QuestJournalDialogController(
     }
 
     private fun MutableList<PaperDialogButton>.addPersonal(
-        player: Player, visit: Visit, board: DailyQuestBoard, shownAt: Instant,
+        player: Player, visit: Visit, board: DailyQuestBoard, shownAt: Instant, followedByClan: Boolean,
     ) {
-        for (period in QuestPeriod.entries) {
-            val quests = board.quests.filter { it.quest.period == period }
-            if (quests.isEmpty()) continue
+        val groups = board.quests.groupBy { it.quest.period }
+        val periods = QuestPeriod.entries.filter { it in groups }
+        for (period in periods) {
+            val quests = groups.getValue(period)
             val section = when (period) {
                 QuestPeriod.DAILY -> Section.DAILY
                 QuestPeriod.WEEKLY -> Section.WEEKLY
             }
-            add(heading(player, visit, section, quests.count { it.completed }, quests.size,
+            addAll(heading(player, visit, section, quests.count { it.completed }, quests.size,
                 board.expiresAt(quests.first().quest), shownAt))
             if (section in visit.folded) continue
-            addAll(personal.rows(player, board, quests, shownAt, compact = true) { state ->
+            val layout = if (period != periods.last() || followedByClan) DailyQuestDialogController.Rows.BEFORE_SECTION
+                else DailyQuestDialogController.Rows.GRID
+            addAll(personal.rows(player, board, quests, shownAt, layout) { state ->
                 if (leave(player, visit)) personal.showDetail(player, board, state)
             })
         }
@@ -156,7 +160,7 @@ class QuestJournalDialogController(
         player: Player, visit: Visit, board: ClanQuestBoard, shownAt: Instant,
     ) {
         val deadline = QuestPeriod.WEEKLY.endExclusive(board.week).atStartOfDay(ZoneOffset.UTC).toInstant()
-        add(heading(player, visit, Section.CLAN, board.completedCount, board.quests.size, deadline, shownAt))
+        addAll(heading(player, visit, Section.CLAN, board.completedCount, board.quests.size, deadline, shownAt))
         if (Section.CLAN in visit.folded) return
         board.quests.forEach { state ->
             add(clan.row(player, board, state, compact = true) {
@@ -170,7 +174,7 @@ class QuestJournalDialogController(
 
     private fun heading(
         player: Player, visit: Visit, section: Section, done: Int, total: Int, deadline: Instant, shownAt: Instant,
-    ): PaperDialogButton {
+    ): List<PaperDialogButton> {
         val expanded = section !in visit.folded
         val name = section.name.lowercase()
         val values = mapOf(
@@ -178,20 +182,18 @@ class QuestJournalDialogController(
             "time" to locale().renderQuestTimeRemaining(deadline, player, shownAt),
         )
         val caption = locale().render("quest-journal.tab-$name", player, values)
-        val tip = TooltipLayout.dialog(listOf(
-            locale().render("quest-journal.section-$name", player, values),
-            tr(if (expanded) "quest-journal.collapse" else "quest-journal.expand", player),
-        ))
+        val toggle = tr(if (expanded) "quest-journal.collapse" else "quest-journal.expand", player)
+        val tip = TooltipLayout.dialog(listOf(locale().render("quest-journal.section-$name", player, values), toggle))
         val action = button("section_$name", caption, tip) {
             if (current(player, visit)) {
                 visit.folded = if (expanded) visit.folded + section else visit.folded - section
                 render(player, visit)
             }
         }
-        return QuestJournalLayout.heading(action, section, expanded)
+        return QuestJournalLayout.heading(action, section, expanded, toggle)
     }
 
-    private fun homeRow(player: Player, visit: Visit, home: StoryQuestService.Quest): PaperDialogButton {
+    private fun homeRow(player: Player, visit: Visit, home: StoryQuestService.Quest): List<PaperDialogButton> {
         val state = when {
             home.status() == StoryQuestService.Status.COMPLETED -> RankAtlas.State.COMPLETED
             home.tracked() -> RankAtlas.State.SELECTED
@@ -228,7 +230,10 @@ class QuestJournalDialogController(
                 }
             }
         }
-        return QuestCompactCard.render(action, RankAtlas.Icon.HOUSE, progress, state)
+        return QuestJournalLayout.single(
+            action.copy(label = caption.append(Component.space()).append(progress)),
+            RankAtlas.Icon.HOUSE, "home_status", status,
+        )
     }
 
     private fun button(id: String, label: Component, tooltip: Component = Component.empty(), action: () -> Unit) =

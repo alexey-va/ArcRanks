@@ -223,6 +223,9 @@ async function readDailyGoal(dialog) {
   // The dialog codec omits columns when it equals the vanilla default, two.
   assert.equal(dialog.current().columns ?? 2, 2, 'The journal must use a two-column grid');
   assert.ok(dialog.current().actions.every(action => action.width === 143), 'Every journal cell uses half width');
+  const heading = dialog.actionKeys().indexOf('section_daily');
+  assert.equal(heading % 2, 0, 'Start the daily divider on the left');
+  assert.equal(dialog.actionKeys()[heading + 1], 'section_daily_right');
   assert.ok(!dialog.actionKeys().some(key => key.startsWith('facts_')), 'One quest must be one action');
   const summary = plain(dialog.action(goalKey)?.label);
   const boardProgress = summary.match(/(\d+)\s*\/\s*(\d+)/);
@@ -373,7 +376,7 @@ test('completes one daily quest through real gameplay and credits its reward onc
     await dialog.click('daily_quests', expandedDailyJournal);
     assert.ok(!dialog.action('daily'), 'The journal must open directly on the quest list');
     assert.ok(!dialog.action('section_clan') && !dialog.action('clan'), 'A player without a clan has no clan section');
-    await dialog.click('section_daily', current =>
+    await dialog.click('section_daily_right', current =>
       Boolean(actionFrom(current, 'section_daily')) && !actionFrom(current, 'goal_harvest_wheat'));
     await dialog.click('section_daily', expandedDailyJournal);
     goal = await readDailyGoal(dialog);

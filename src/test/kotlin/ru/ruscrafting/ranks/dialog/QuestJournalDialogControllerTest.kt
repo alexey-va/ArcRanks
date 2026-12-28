@@ -36,8 +36,10 @@ class QuestJournalDialogControllerTest : FunSpec({
             val board = daily.join()
             ids() shouldBe buildList {
                 add("story_first_home")
+                add("home_status")
                 QuestPeriod.entries.forEach { period ->
                     add("section_" + period.name.lowercase())
+                    add("section_" + period.name.lowercase() + "_right")
                     addAll(board.quests.filter { it.quest.period == period }.map { "goal_" + it.quest.id })
                 }
             }
@@ -45,6 +47,7 @@ class QuestJournalDialogControllerTest : FunSpec({
             last().body.isEmpty() shouldBe true
             last().buttons.all { it.width == 143 } shouldBe true
             last().buttons.all { plain(it.tooltip).isNotBlank() } shouldBe true
+            checkJoinedRows()
             clanReads shouldBe 0
             val surface = last().buttons.joinToString("\n") { plain(it.label) + plain(it.tooltip) }
             listOf("Первая смена", "Знакомство с казино", "Первое приключение", "Клановые", "Clan quests").forEach {
@@ -90,7 +93,7 @@ class QuestJournalDialogControllerTest : FunSpec({
         }
         for (language in listOf("ru", "en")) withJournal(language) {
             val board = daily.join().copy(quests = assignments)
-            val rows = personal.rows(player, board, assignments, shownAt, compact = true) {}
+            val rows = personal.rows(player, board, assignments, shownAt, DailyQuestDialogController.Rows.GRID) {}
             rows.size shouldBe assignments.size
             for ((row, state) in rows.zip(assignments)) {
                 val label = row.label.atlasVariant(false)
@@ -118,15 +121,22 @@ class QuestJournalDialogControllerTest : FunSpec({
             last().columns shouldBe 2
             last().buttons.all { it.width == 143 } shouldBe true
             last().buttons.size % 2 shouldBe 1
+            checkJoinedRows()
+            all[all.indexOf(days.last()) + 1] shouldBe "single_daily"
+            all[all.indexOf(weeks.last()) + 1] shouldBe "single_weekly"
+            val withoutDays = all - days.toSet() - "single_daily"
             all.none { it in setOf("next", "previous", "clan", "daily", "weekly", "refresh") } shouldBe true
             exportDialogPreview(last(), "journal-max-ru")
-            click("section_daily")
-            ids() shouldBe all - days.toSet()
+            click("section_daily_right")
+            ids() shouldBe withoutDays
+            checkJoinedRows()
             exportDialogPreview(last(), "journal-clan-ru")
             click("section_clan")
-            ids() shouldBe (all - days.toSet()).filterNot { it.startsWith("clan_goal_") }
-            click("section_weekly")
-            ids() shouldBe listOf("story_first_home", "section_daily", "section_weekly", "section_clan")
+            ids() shouldBe withoutDays.filterNot { it.startsWith("clan_goal_") }
+            click("section_weekly_right")
+            ids() shouldBe listOf("story_first_home", "home_status", "section_daily", "section_daily_right",
+                "section_weekly", "section_weekly_right", "section_clan", "section_clan_right")
+            checkJoinedRows()
             exportDialogPreview(last(), "journal-folded-ru")
             dailyReads shouldBe 1
             clanReads shouldBe 1
@@ -140,15 +150,45 @@ class QuestJournalDialogControllerTest : FunSpec({
             ids() shouldBe folded
             dailyReads shouldBe 2
             clanReads shouldBe 2
-            click("section_clan")
+            click("section_clan_right")
             click("clan_goal_dungeon_run")
             last().id shouldBe "ranks.clan.detail"
             dismiss()
             tick()
             last().id shouldBe "ranks.journal"
-            ids() shouldBe all - days.toSet()
+            ids() shouldBe withoutDays
             open()
             ids() shouldBe all
+        }
+    }
+
+    test("odd groups stop before the next divider and only the trailing quest stays centred") {
+        withJournal {
+            available = false
+            val base = daily.join()
+            val oneDay = base.quests.first { it.quest.period == QuestPeriod.DAILY }
+            val oneWeek = base.quests.first { it.quest.period == QuestPeriod.WEEKLY }
+            daily = CompletableFuture.completedFuture(base.copy(quests = listOf(oneWeek, oneDay)))
+            open()
+            val solo = listOf("section_daily", "section_daily_right", "goal_${oneDay.quest.id}", "single_daily",
+                "section_weekly", "section_weekly_right", "goal_${oneWeek.quest.id}")
+            ids() shouldBe solo
+            checkJoinedRows()
+            click("single_daily")
+            last().id shouldBe "ranks.daily.detail"
+            dismiss()
+            tick()
+            ids() shouldBe solo
+            member = "team:7"
+            open()
+            ids().take(10) shouldBe solo + listOf("single_weekly", "section_clan", "section_clan_right")
+            checkJoinedRows()
+            click("single_weekly")
+            last().id shouldBe "ranks.daily.detail"
+            member = null
+            dismiss()
+            tick()
+            ids() shouldBe solo
         }
     }
 
@@ -341,6 +381,24 @@ private class JournalFixture(
 
     fun last() = screens.last()
     fun ids() = last().buttons.map { it.id.value }
+
+    fun checkJoinedRows() {
+        val buttons = last().buttons
+        buttons.forEachIndexed { index, b ->
+            val id = b.id.value
+            val right = when {
+                id == "story_first_home" -> "home_status"
+                id.startsWith("section_") && !id.endsWith("_right") -> "${id}_right"
+                id.startsWith("goal_") && buttons.getOrNull(index + 1)?.id?.value?.startsWith("single_") == true ->
+                    buttons[index + 1].id.value
+                else -> return@forEachIndexed
+            }
+            index % 2 shouldBe 0
+            buttons[index + 1].id.value shouldBe right
+            buttons[index + 1].tooltip shouldBe b.tooltip
+            buttons[index + 1].onClick shouldBe b.onClick
+        }
+    }
 
     fun click(id: String) {
         val key = registration.javaClass.declaredMethods.first { it.name.startsWith("key") }
