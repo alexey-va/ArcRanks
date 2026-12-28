@@ -265,6 +265,12 @@ class RankLocale private constructor(
         renderer.validate(LocaleRequirements(scalarPaths = paths, listPaths = emptySet()))
     }
 
+    internal fun usesRussian(audience: Player): Boolean {
+        fun language(tag: String) = tag.replace('_', '-').substringBefore('-').lowercase()
+        val requested = language(localeTag(audience))
+        return (requested.takeIf { it in catalogs } ?: language(defaultLocale())) == "ru"
+    }
+
     private fun localeTag(audience: CommandSender?): String =
         if (useClientLocale() && audience is Player) audience.locale().toLanguageTag() else defaultLocale()
 
@@ -518,14 +524,11 @@ class RankLocale private constructor(
         )
 
         val DIALOG_SCALAR_PATHS = setOf(
-            "quest-journal.title", "quest-journal.current", "quest-journal.stories", "quest-journal.quest",
-            "quest-journal.suggested", "quest-journal.first-home-tip", "quest-journal.personal", "quest-journal.personal-progress",
-            "quest-journal.goal", "quest-journal.progress", "quest-journal.none", "quest-journal.steps",
-            "quest-journal.entry", "quest-journal.tracked-entry", "quest-journal.completed-entry",
+            "quest-journal.title", "quest-journal.first-home-name", "quest-journal.first-home-tip", "quest-journal.steps",
+            "quest-journal.section-daily", "quest-journal.section-weekly", "quest-journal.section-clan",
+            "quest-journal.collapse", "quest-journal.expand", "quest-journal.renown",
             "quest-journal.status-available", "quest-journal.status-active", "quest-journal.status-completed",
-            "quest-journal.daily", "quest-journal.daily-tip", "quest-journal.clan", "quest-journal.clan-tip",
-            "quest-journal.stop", "quest-journal.refresh", "quest-journal.loading", "quest-journal.unavailable",
-            "quest-journal.empty", "quest-journal.saving", "quest-journal.failed",
+            "quest-journal.personal-error", "quest-journal.clan-error", "quest-journal.unavailable", "quest-journal.refresh",
             "daily-dialog.goals-heading",
             "daily-dialog.period-daily",
             "daily-dialog.period-weekly",

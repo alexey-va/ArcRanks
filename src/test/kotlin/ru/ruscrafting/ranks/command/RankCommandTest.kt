@@ -37,6 +37,7 @@ import ru.ruscrafting.ranks.reload.ArcRanksReloadResult
 import ru.ruscrafting.ranks.service.RankPlayerService
 import ru.ruscrafting.ranks.text.RankLocale
 import java.nio.file.Files
+import java.util.UUID
 
 class RankCommandTest : StringSpec({
     "rank aliases show a permission-filtered overview and only local console sees the debug snapshot" {
@@ -188,6 +189,34 @@ class RankCommandTest : StringSpec({
         command.onTabComplete(player, quests, "quests", arrayOf("wee")) shouldBe listOf("weekly")
     }
 
+    "only confirmed players get the clan completion and explicit clan commands still open" {
+        val playerId = UUID.randomUUID()
+        val player = mockk<Player>(relaxed = true)
+        every { player.uniqueId } returns playerId
+        every { player.hasPermission("arcranks.use") } returns true
+        val console = mockk<ConsoleCommandSender>(relaxed = true)
+        every { console.hasPermission("arcranks.use") } returns true
+        var membership: String? = null
+        val opened = mutableListOf<Player>()
+        val command = rankCommand(openClanQuests = { opened += it }, clanId = { id ->
+            membership.takeIf { id == playerId }
+        })
+        val quests = namedCommand("quests")
+        val rank = namedCommand("rank")
+
+        command.onTabComplete(player, quests, "quests", arrayOf("")) shouldBe listOf("daily", "weekly")
+        command.onTabComplete(player, quests, "quests", arrayOf("cla")) shouldBe emptyList()
+        command.onCommand(player, quests, "quests", arrayOf("clan")) shouldBe true
+        command.onCommand(player, rank, "rank", arrayOf("clan")) shouldBe true
+        opened shouldBe listOf(player, player)
+
+        membership = "justteams:7"
+        command.onTabComplete(player, quests, "quests", arrayOf("")) shouldBe listOf("daily", "weekly", "clan")
+        command.onTabComplete(player, quests, "quests", arrayOf("CLA")) shouldBe listOf("clan")
+        command.onTabComplete(console, quests, "quests", arrayOf("")) shouldBe listOf("daily", "weekly")
+        command.onTabComplete(player, rank, "rank", arrayOf("cla")) shouldBe emptyList()
+    }
+
     "rank quests remains a compatible daily quest route" {
         val player = mockk<Player>(relaxed = true)
         every { player.hasPermission("arcranks.use") } returns true
@@ -274,6 +303,8 @@ private fun rankCommand(
     server: Server = mockk(relaxed = true),
     locale: RankLocale = testRankLocale(),
     status: () -> RankCommand.Status = { error("Unexpected status read") },
+    openClanQuests: (Player) -> Unit = {},
+    clanId: (UUID) -> String? = { null },
 ): RankCommand {
     return RankCommand(
         server = server,
@@ -297,5 +328,7 @@ private fun rankCommand(
         openWeeklyQuests = openWeeklyQuests,
         openQuestJournal = openQuestJournal,
         openQuestDisplaySettings = openQuestDisplaySettings,
+        openClanQuests = openClanQuests,
+        clanId = clanId,
     )
 }

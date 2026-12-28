@@ -497,6 +497,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 load = loadQuestBoard,
                 openClanQuests = clanDialogs::open,
                 loadClanQuests = clanIntegration::board,
+                clanId = clanIntegration::menuClanId,
                 selected = questTracker::selected,
                 diagnose = { id, state -> questDiagnostics.latest(id, ru.ruscrafting.ranks.quest.QuestTrackingView.of(state).objective) },
                 track = trackQuest,
@@ -527,6 +528,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 load = loadQuestBoard,
                 openClanQuests = clanDialogs::open,
                 loadClanQuests = clanIntegration::board,
+                clanId = clanIntegration::menuClanId,
                 selected = questTracker::selected,
                 track = trackQuest,
                 diagnose = { id, state -> questDiagnostics.latest(id, ru.ruscrafting.ranks.quest.QuestTrackingView.of(state).objective) },
@@ -547,9 +549,7 @@ open class ArcRanksPlugin : JavaPlugin() {
             )
             val questJournal = ru.ruscrafting.ranks.dialog.QuestJournalDialogController(
                 runtime = dialogRuntime, stories = storyService,
-                openDaily = questDialogs::open, openClan = clanDialogs::open,
-                dailySummary = { player -> questTracker.summary(player)?.let { questDialogs.journalSummary(player, it) } },
-                refreshTracking = questTracker::refresh,
+                personal = questDialogs, clan = clanDialogs, clanId = clanIntegration::menuClanId,
                 tasks = callbackTasks, locale = locale, logger = logger,
                 closeOnEscape = dialogCloseOnEscape, generation = generation,
             )
@@ -611,6 +611,7 @@ open class ArcRanksPlugin : JavaPlugin() {
                 openDailyQuests = questDialogs::beginFlowAndOpen,
                 openWeeklyQuests = questDialogs::beginWeeklyFlowAndOpen,
                 openQuestJournal = questJournal::beginFlowAndOpen,
+                clanId = clanIntegration::menuClanId,
                 openClanQuests = clanDialogs::open,
                 openQuestDisplaySettings = questDisplaySettings::beginFlowAndOpen,
                 questAdmin = ru.ruscrafting.ranks.command.QuestAdminCommand(

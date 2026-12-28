@@ -40,7 +40,7 @@ import java.util.concurrent.atomic.AtomicLong
 /** Native dialogue view of the daily board; all progress mutations remain in the quest owners. */
 class DailyQuestDialogController(
     private val runtime: PaperDialogRuntime,
-    private val load: (UUID) -> CompletableFuture<DailyQuestBoard>,
+    internal val load: (UUID) -> CompletableFuture<DailyQuestBoard>,
     private val selected: (UUID, DailyQuestBoard) -> String? = { _, _ -> null },
     private val track: (Player, DailyQuestBoard, String) -> CompletableFuture<Unit> = { _, _, _ -> CompletableFuture.completedFuture(Unit) },
     private val diagnose: (UUID, DailyQuestProgress) -> String? = { _, _ -> null },
@@ -58,10 +58,11 @@ class DailyQuestDialogController(
     private val openClanQuests: (Player) -> Unit = {},
     private val loadClanQuests: (UUID) -> CompletableFuture<ClanQuestBoard?> = { CompletableFuture.completedFuture(null) },
     private val now: () -> Instant = { Instant.now() },
+    private val clanId: (UUID) -> String? = { null },
 ) : Listener {
     private val serial = AtomicLong()
     private val navigation = ConcurrentHashMap<UUID, Navigation>()
-    private val clanSummaries = ConcurrentHashMap<UUID, ClanSummary>()
+
 
     /** Entry from another dialog keeps the existing PaperDialogHistory flow. */
     fun open(player: Player) {
@@ -82,7 +83,7 @@ class DailyQuestDialogController(
     @EventHandler
     fun onQuit(event: PlayerQuitEvent) {
         navigation.remove(event.player.uniqueId)
-        clanSummaries.remove(event.player.uniqueId)
+
     }
 
     private fun loadBoard(
@@ -90,9 +91,10 @@ class DailyQuestDialogController(
     ) {
         val expectedGeneration = generation()
         val token = showLoading(player, targetId, expectedGeneration)
-        val clan = runCatching { loadClanQuests(player.uniqueId) }
-            .getOrElse { CompletableFuture.failedFuture(it) }
-            .handle { board, failure -> ClanSummary(board, failure != null) }
+        val memberOf = clanId(player.uniqueId)
+        val clan = if (memberOf == null || detailId != null) CompletableFuture.completedFuture<ClanQuestBoard?>(null)
+        else runCatching { loadClanQuests(player.uniqueId) }.getOrElse { CompletableFuture.failedFuture(it) }
+            .exceptionally { null }
         load(player.uniqueId).thenCombine(clan) { board, summary -> board to summary }.whenCompleteSync(tasks) { result, failure ->
             if (!current(player, token, expectedGeneration)) return@whenCompleteSync
             if (failure != null || result == null) {
@@ -100,20 +102,23 @@ class DailyQuestDialogController(
                 return@whenCompleteSync
             }
             val (board, summary) = result
-            clanSummaries[player.uniqueId] = summary
             val state = detailId?.let { id -> board.quests.firstOrNull { it.quest.id == id } }
             if (state != null) showDetail(player, board, state)
-            else showCatalog(player, board, period)
+            else showCatalog(player, board, period, clan = summary?.takeIf {
+                it.clanId == memberOf && it.clanId == clanId(player.uniqueId)
+            })
         }
     }
 
     /** One native scrolling list per period. Keep board order and restore the period even if assignments change. */
-    private fun showCatalog(player: Player, board: DailyQuestBoard, requested: QuestPeriod, notice: Component? = null) {
+    private fun showCatalog(
+        player: Player, board: DailyQuestBoard, requested: QuestPeriod, notice: Component? = null,
+        clan: ClanQuestBoard? = null,
+    ) {
         val shownAt = now()
         val byPeriod = board.quests.groupBy { it.quest.period }
         val visible = byPeriod[requested] ?: byPeriod.values.firstOrNull().orEmpty()
         val period = visible.firstOrNull()?.quest?.period ?: requested
-        val trackedId = selected(player.uniqueId, board)
         val title = if (visible.isEmpty()) tr("daily-dialog.title", player) else {
             val done = tr("dialogs.atlas.progress", player, mapOf(
                 "value" to locale().text(visible.count { it.completed }),
@@ -129,40 +134,7 @@ class DailyQuestDialogController(
             if (!trackingEnabled()) add(body("daily-dialog.tracker-disabled-tooltip", player))
         }
         val buttons = buildList {
-            visible.forEach { state ->
-                val quest = state.quest
-                val view = QuestTrackingView.of(state)
-                val style = when {
-                    state.completed -> RankAtlas.State.COMPLETED
-                    quest.id in board.unavailableQuestIds -> RankAtlas.State.LOCKED
-                    trackedId == quest.id -> RankAtlas.State.SELECTED
-                    else -> RankAtlas.State.NORMAL
-                }
-                // A chain shows the current action. Choice and collection counters belong to the whole objective.
-                val step = view.stepTextId?.takeIf { quest.plan?.mode == QuestMode.CHAIN }
-                val name = shortQuestName(player, state, step)
-                val caption = tr("dialogs.atlas.goal-${style.name.lowercase()}", player, mapOf("goal" to name))
-                val progress = tr("dialogs.atlas.progress", player, mapOf(
-                    "value" to locale().text(if (step == null) state.value else view.value),
-                    "target" to locale().text(if (step == null) quest.target else view.target),
-                ))
-                val values = questValues(player, state, board)
-                val tip = questTooltip(player, state, board, shownAt, values)
-                val action = button("goal_${quest.id}", caption, tip) { showDetail(player, board, state) }
-                val coins = if (quest.money > 0) tr("daily.tracking.bossbar-money", player, mapOf("amount" to values.getValue("money"))) else null
-                val tokens = if (quest.tokens > 0) tr("daily.tracking.bossbar-tokens", player, mapOf("amount" to values.getValue("tokens"))) else null
-                val payout = Component.join(JoinConfiguration.separator(Component.space()), listOfNotNull(coins, tokens))
-                val fallback = Component.join(JoinConfiguration.separator(Component.space()), buildList {
-                    add(progress)
-                    coins?.let(::add)
-                    if (quest.tokens > 0) add(tr("dialogs.atlas.tokens", player, values))
-                    if (quest.itemPreset != null) add(tr("dialogs.atlas.item", player, values))
-                    if (quest.crateKey != null) add(tr("daily.tracking.bossbar-key", player, mapOf("amount" to values.getValue("key-amount"))))
-                })
-                add(RankAtlas.questRow(
-                    action, questIcon(view.objective), progress, payout, fallback, quest.itemAmount, quest.crateKeyAmount,
-                ))
-            }
+            addAll(rows(player, board, visible, shownAt) { showDetail(player, board, it) })
             byPeriod.forEach { (other, quests) ->
                 if (other == period) return@forEach
                 val id = other.name.lowercase()
@@ -178,17 +150,68 @@ class DailyQuestDialogController(
                 button("rank", "daily-dialog.rank", player, "daily-dialog.rank-tooltip") { openRank(player) },
                 RankAtlas.Control.BLUE, RankAtlas.Icon.SHIELD,
             ))
-            val clanTip = TooltipLayout.dialog(listOf(
-                tr("daily-dialog.clan-label", player), clanSummary(player), Component.empty(), tr("clan-personal.tooltip", player),
-            ))
-            add(RankAtlas.control(
-                button("clan", tr("dialogs.atlas.clan", player), clanTip) { openClanQuests(player) },
-                RankAtlas.Control.GREEN, RankAtlas.Icon.DUEL,
-            ))
+            if (clan != null) {
+                val summary = tr("clan-personal.chest-summary", player, mapOf(
+                    "clan" to locale().text(clan.clanName), "completed" to locale().text(clan.completedCount),
+                    "total" to locale().text(clan.quests.size),
+                ))
+                val tip = TooltipLayout.dialog(listOf(
+                    tr("daily-dialog.clan-label", player), summary, Component.empty(), tr("clan-personal.tooltip", player),
+                ))
+                add(RankAtlas.control(
+                    button("clan", tr("dialogs.atlas.clan", player), tip) {
+                        if (clanId(player.uniqueId) == clan.clanId) openClanQuests(player)
+                        else loadBoard(player, period, CATALOG_ID)
+                    },
+                    RankAtlas.Control.GREEN, RankAtlas.Icon.DUEL,
+                ))
+            }
         }
         present(player, PaperDialogScreen(
             id = CATALOG_ID, title = title, body = sections, buttons = buttons, exitButton = footer(player), columns = 1,
         ), reopen = { loadBoard(player, period, CATALOG_ID) })
+    }
+
+    /** The journal and explicit period shortcuts share exactly the same goal, reward and tooltip. */
+    internal fun rows(
+        player: Player, board: DailyQuestBoard, quests: List<DailyQuestProgress>, shownAt: Instant,
+        onOpen: (DailyQuestProgress) -> Unit,
+    ): List<PaperDialogButton> {
+        val trackedId = selected(player.uniqueId, board)
+        return quests.map { state ->
+            val quest = state.quest
+            val view = QuestTrackingView.of(state)
+            val style = when {
+                state.completed -> RankAtlas.State.COMPLETED
+                quest.id in board.unavailableQuestIds -> RankAtlas.State.LOCKED
+                trackedId == quest.id -> RankAtlas.State.SELECTED
+                else -> RankAtlas.State.NORMAL
+            }
+            // A chain shows the current action. Choice and collection counters belong to the whole objective.
+            val step = view.stepTextId?.takeIf { quest.plan?.mode == QuestMode.CHAIN }
+            val name = shortQuestName(player, state, step)
+            val caption = tr("dialogs.atlas.goal-${style.name.lowercase()}", player, mapOf("goal" to name))
+            val progress = tr("dialogs.atlas.progress", player, mapOf(
+                "value" to locale().text(if (step == null) state.value else view.value),
+                "target" to locale().text(if (step == null) quest.target else view.target),
+            ))
+            val values = questValues(player, state, board)
+            val tip = questTooltip(player, state, board, shownAt, values)
+            val action = button("goal_${quest.id}", caption, tip) { onOpen(state) }
+            val coins = if (quest.money > 0) tr("daily.tracking.bossbar-money", player, mapOf("amount" to values.getValue("money"))) else null
+            val tokens = if (quest.tokens > 0) tr("daily.tracking.bossbar-tokens", player, mapOf("amount" to values.getValue("tokens"))) else null
+            val payout = Component.join(JoinConfiguration.separator(Component.space()), listOfNotNull(coins, tokens))
+            val fallback = Component.join(JoinConfiguration.separator(Component.space()), buildList {
+                add(progress)
+                coins?.let(::add)
+                if (quest.tokens > 0) add(tr("dialogs.atlas.tokens", player, values))
+                if (quest.itemPreset != null) add(tr("dialogs.atlas.item", player, values))
+                if (quest.crateKey != null) add(tr("daily.tracking.bossbar-key", player, mapOf("amount" to values.getValue("key-amount"))))
+            })
+            RankAtlas.questRow(
+                action, questIcon(view.objective), progress, payout, fallback, quest.itemAmount, quest.crateKeyAmount,
+            )
+        }
     }
 
     private fun questIcon(objective: String) = when (DailyQuestHints.category(objective)) {
@@ -207,7 +230,7 @@ class DailyQuestDialogController(
         else -> RankAtlas.Icon.MAP
     }
 
-    private fun showDetail(player: Player, board: DailyQuestBoard, state: DailyQuestProgress, notice: Component? = null) {
+    internal fun showDetail(player: Player, board: DailyQuestBoard, state: DailyQuestProgress, notice: Component? = null) {
         val shownAt = now()
         val quest = state.quest
         val view = QuestTrackingView.of(state)
@@ -358,15 +381,6 @@ class DailyQuestDialogController(
     }
 
     private fun stepLabel(id: String) = if (id in STEP_LABELS) "dialogs.atlas.action.$id" else "daily.$id.name"
-
-    /** Keep the same counted unit or current step as the personal quest's detail card. */
-    internal fun journalSummary(player: Player, view: QuestTrackingView): Pair<Component, Component> {
-        val name = tr("daily.${view.textId}.name", player)
-        val values = mapOf("value" to locale().text(view.value), "target" to locale().text(view.target))
-        val goal = view.stepTextId?.let { tr(stepLabel(it), player) } ?: instructions(player, view.textId, values).first()
-        val label = if (goal == name) tr("quest-journal.personal-progress", player) else goal
-        return name to label.append(Component.text(" · ")).append(tr("dialogs.atlas.progress", player, values))
-    }
 
     /** The first line names the unit being counted. Preserve operator descriptions for unknown and old snapshots. */
     private fun instructions(player: Player, textId: String, values: Map<String, Component>): List<Component> {
@@ -629,19 +643,6 @@ class DailyQuestDialogController(
     private fun tr(key: String, player: Player, values: Map<String, Component> = emptyMap()): Component =
         locale().render(key, player, values)
 
-    private fun clanSummary(player: Player): Component {
-        val summary = clanSummaries[player.uniqueId]
-        val board = summary?.board
-        return tr(when {
-            summary?.unavailable == true -> "clan-personal.chest-unavailable"
-            board == null -> "clan-personal.chest-no-clan"
-            else -> "clan-personal.chest-summary"
-        }, player, if (board == null) emptyMap() else mapOf(
-            "clan" to locale().text(board.clanName), "completed" to locale().text(board.completedCount),
-            "total" to locale().text(board.quests.size),
-        ))
-    }
-
     private fun markNavigation(player: Player, expectedGeneration: Long): Long = serial.incrementAndGet().also {
         navigation[player.uniqueId] = Navigation(it, expectedGeneration)
     }
@@ -650,7 +651,7 @@ class DailyQuestDialogController(
         player.isOnline && generation() == expectedGeneration && navigation[player.uniqueId] == Navigation(token, expectedGeneration)
 
     private data class Navigation(val token: Long, val generation: Long)
-    private data class ClanSummary(val board: ClanQuestBoard?, val unavailable: Boolean)
+
 
     private companion object {
         val SIMPLE_GUIDES = setOf(

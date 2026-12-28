@@ -42,7 +42,7 @@ commands:
     result: '<prefix> <#f4bd6a>ADMIN · <player> · <action>:</color> <#fff0d8><result></color>'
   help: |-
     <prefix> <#fff0d8>/rank</color> <#8c8c8c>— ranks and progression</color>
-    <#22d3ee>/quests</color> <#8c8c8c>— personal quests and rewards</color>
+    <#22d3ee>/quests</color> <#8c8c8c>— quest journal</color>
     <#f4bd6a>/rank chest</color> <#8c8c8c>— open the item-based menu</color>
     <#f4bd6a>/rank why</color> <#8c8c8c>— what remains for the next rank</color>
     <#f4bd6a>/rank benefits</color> <#8c8c8c>— current and future upgrades</color>
@@ -415,7 +415,7 @@ dialogs:
     journal: '<#ffffff>Quests ›</color>'
     journal-daily: '<#ffffff>Daily quests <done>/<total> ›</color>'
     journal-weekly: '<#ffffff>Weekly quests <done>/<total> ›</color>'
-    journal-tip: '<#e8dfd2>Story, personal and clan quests.</color>'
+    journal-tip: '<#e8dfd2>See all available quests and your progress.</color>'
     journal-daily-tip: '<#e8dfd2>Daily quests completed <#99f1c9><done>/<total></color></color>'
     journal-weekly-tip: '<#e8dfd2>Weekly quests completed <#99f1c9><done>/<total></color></color>'
     journal-rank-tip: '<#ffdd8a>All-time rank progress</color>'
@@ -2088,8 +2088,8 @@ daily:
   money-reward:
     - '<italic:false><#b8b8b8>Reward: <#fbbf24><money><white>💰</white>'
   rare-reward:
-    - '<italic:false><#b8b8b8>Reward: <#fbbf24><money><white>💰</white> <#b8b8b8>and <#c084fc><tokens> token(s)'
-    - '<italic:false><#c084fc>Rare quest — increased target.'
+    - '<italic:false><#c084fc>Rare quest'
+    - '<italic:false><#fbbf24>+<money><white>💰</white>  <#92bed8>·  <#c084fc>Tokens +<tokens>'
   item-reward:
     - '<italic:false><#4ade80>Additional reward: <item-amount> × <item>'
   pending:
@@ -2898,10 +2898,19 @@ quest-display:
 
 quest-journal:
   title: '<italic:false><#c4abff><bold>Quest journal</bold></color>'
+  first-home-name: '<italic:false>First Home'
+  section-daily: '<italic:false><#fff0d8>Daily</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'
+  section-weekly: '<italic:false><#fff0d8>Weekly</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'
+  section-clan: '<italic:false><#fff0d8>Clan</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'
+  collapse: '<italic:false><#e8dfd2>Collapse section</color>'
+  expand: '<italic:false><#e8dfd2>Expand section</color>'
+  renown: '<italic:false><#ffdd8a>Renown +<renown></color>'
+  personal-error: '<italic:false><#ffb277>Could not load your personal quests.</color>'
+  clan-error: '<italic:false><#ffb277>Could not load clan quests.</color>'
   current: '<italic:false><#c4abff><bold>Currently tracked</bold></color>'
   stories: '<italic:false><#f4bd6a><bold>Stories finished</bold></color>'
   suggested: '<italic:false><#ffdd8a>Start here</color>'
-  first-home-tip: '<italic:false><#e8dfd2>Open the quest to get started in <#ffdd8a>Survival</color>.</color>'
+  first-home-tip: '<italic:false><#e8dfd2>Choose a spot in Survival, claim your land and build a home.</color>'
   personal: '<italic:false><#ffdd8a>Personal quest</color>'
   personal-progress: '<italic:false><#e8dfd2>Progress</color>'
   quest: '<italic:false><#e8dfd2>Quest</color>'
@@ -2912,7 +2921,7 @@ quest-journal:
   entry: '<italic:false><white><quest> ›</white>'
   tracked-entry: '<italic:false><#9bd48d>✔ <quest> ›</color>'
   completed-entry: '<italic:false><#9bd48d>✔ <quest> ›</color>'
-  status-available: '<italic:false><#f4bd6a>Available to start</color>'
+  status-available: '<italic:false><#f4bd6a>Start</color>'
   status-active: '<italic:false><#c4abff>In progress</color>'
   status-completed: '<italic:false><#9bd48d>Completed</color>'
   daily: '<italic:false><#92bed8>Daily and weekly quests ›</color>'
@@ -2920,9 +2929,9 @@ quest-journal:
   clan: '<italic:false><#e5ba73>Clan quests ›</color>'
   clan-tip: '<italic:false><#e8dfd2>Your clan’s shared goals.</color>'
   stop: '<italic:false><white>Stop tracking</white>'
-  refresh: '<italic:false><white>Refresh</white>'
+  refresh: '<italic:false><white>Try again</white>'
   loading: '<italic:false><#e8dfd2>Stories are loading. Refresh the journal in a few seconds.</color>'
-  unavailable: '<italic:false><#ffb277>Story quests are currently unavailable. Other quests are accessible below.</color>'
+  unavailable: '<italic:false><#ffb277>First Home is unavailable right now.</color>'
   empty: '<italic:false><#e8dfd2>No new stories yet.</color>'
   saving: '<italic:false><#e8dfd2>Saving tracking…</color>'
   failed: '<italic:false><#ffb277>Tracking could not be saved. Please try again.</color>'

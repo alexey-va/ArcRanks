@@ -26,6 +26,19 @@ class ClanQuestIntegration(
         return plugin.server.servicesManager.load(ClanMembershipProvider::class.java)?.find(playerId)
     }
 
+    private var membershipFailureLogged = false
+
+    /** Menu visibility requires positive membership. An unavailable provider must not break personal quests. */
+    fun menuClanId(playerId: UUID): String? = try {
+        membership(playerId)?.clanId().also { membershipFailureLogged = false }
+    } catch (failure: RuntimeException) {
+        if (!membershipFailureLogged) {
+            plugin.logger.log(Level.WARNING, "Could not check clan membership for quest menus", failure)
+            membershipFailureLogged = true
+        }
+        null
+    }
+
     fun board(playerId: UUID): CompletableFuture<ClanQuestBoard?> =
         onMain {
             checkNotNull(plugin.server.servicesManager.load(ClanMembershipProvider::class.java)) {

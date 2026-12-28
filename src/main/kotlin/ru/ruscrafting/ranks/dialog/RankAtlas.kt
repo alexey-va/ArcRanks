@@ -25,6 +25,7 @@ import ru.ruscrafting.ranks.text.RankLocale
 internal object RankAtlas {
     const val HALF = 143
     const val WIDE = 250
+    const val QUEST_WIDTH = 290
     private const val EXIT = 92
     private const val BASE = 0xF6000
     private val ranks = Key.key("arc:ranks")
@@ -47,11 +48,11 @@ internal object RankAtlas {
     fun picture(plain: Component, illustrated: Component): Component =
         Component.translatable("arc.ui.ranks.atlas", "%s", plain, illustrated)
 
-    private fun glyph(point: Int, font: Key = ranks) =
+    fun glyph(point: Int, font: Key = ranks) =
         Component.text(String(Character.toChars(point)), WHITE).font(font).decorations(undecorated)
             .shadowColor(ShadowColor.none())
 
-    private fun frame(width: Int, draw: DialogDecoration.Row.() -> Unit) =
+    fun frame(width: Int, draw: DialogDecoration.Row.() -> Unit) =
         decoration.buttonLabel(width, draw).color(WHITE).decoration(TextDecoration.ITALIC, false)
 
     private fun lines(rows: List<Component>) = Component.join(JoinConfiguration.newlines(), rows)
@@ -268,7 +269,7 @@ internal object RankAtlas {
         items: Int = 0, keys: Int = 0,
     ): PaperDialogButton {
         val label = Component.join(JoinConfiguration.separator(Component.text(" · ", parchment)), button.label, fallback)
-        val row = button.copy(width = 290, label = label)
+        val row = button.copy(width = QUEST_WIDTH, label = label)
         val progressWidth = width(progress)
         val payoutWidth = width(payout)
         if (progressWidth > 270 || payoutWidth > 270) return row

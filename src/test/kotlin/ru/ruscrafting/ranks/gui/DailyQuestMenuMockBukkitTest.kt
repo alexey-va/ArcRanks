@@ -3,6 +3,7 @@ package ru.ruscrafting.ranks.gui
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import org.bukkit.Material
 import org.bukkit.event.inventory.ClickType
 import org.bukkit.event.inventory.InventoryAction
 import org.bukkit.event.inventory.InventoryClickEvent
@@ -11,6 +12,7 @@ import ru.arc.config.ConfigManager
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.testing.MockBukkitTestRuntime
+import ru.ruscrafting.ranks.clan.ClanQuestBoard
 import ru.ruscrafting.ranks.config.ArcRanksSettings
 import ru.ruscrafting.ranks.quest.DailyQuest
 import ru.ruscrafting.ranks.quest.DailyQuestBoard
@@ -63,7 +65,7 @@ class DailyQuestMenuMockBukkitTest : StringSpec({
                         .startsWith(if (index < 21) "[День]" else "[Неделя]") shouldBe true
                 }
                 plain.serialize(inventory.getItem(45)!!.itemMeta.displayName()!!).contains("Ранги") shouldBe true
-                plain.serialize(inventory.getItem(49)!!.itemMeta.displayName()!!).contains("Клановые задания") shouldBe true
+                inventory.getItem(49)?.type shouldBe Material.matchMaterial(settings.gui.background.material)
                 plain.serialize(inventory.getItem(53)!!.itemMeta.displayName()!!).contains("Обновить") shouldBe true
                 val slot = geometry.slots.last()
                 val lore = inventory.getItem(slot)!!.itemMeta.lore()!!.joinToString("\n", transform = plain::serialize)
@@ -83,7 +85,7 @@ class DailyQuestMenuMockBukkitTest : StringSpec({
         }
     }
 
-    "clan entry stays in the footer and does not fail the personal board when its lookup fails" {
+    "unconfirmed membership and unavailable clan rows leave an inactive footer from the first frame" {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("DailyClanChest")
             val player = paper.addPlayer("ClanChestViewer")
@@ -93,21 +95,82 @@ class DailyQuestMenuMockBukkitTest : StringSpec({
             val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
             val board = DailyQuestBoard(LocalDate.parse("2026-10-26"), listOf(DailyQuestProgress(DailyQuest.ALL.first(), 4)))
             var opened = 0
+            var clanLoads = 0
+            var membership: String? = null
             val menu = DailyQuestMenu({ settings }, { locale }, { CompletableFuture.completedFuture(board) },
                 tasks, ArcRanksMenuLayouts(root), { 1 }, {},
                 openClanQuests = { opened++ },
-                loadClanQuests = { CompletableFuture.failedFuture(IllegalStateException("unavailable")) })
-            val plain = PlainTextComponentSerializer.plainText()
+                loadClanQuests = { clanLoads++; CompletableFuture.failedFuture(IllegalStateException("unavailable")) },
+                clanId = { membership })
+            val background = Material.matchMaterial(settings.gui.background.material)
+            try {
+                for (id in listOf(null, "justteams:7")) {
+                    membership = id
+                    menu.open(player)
+                    val inventory = player.openInventory.topInventory
+                    inventory.getItem(22)?.type shouldBe background
+                    paper.performTicks(3)
+                    inventory.getItem(13)?.type shouldBe Material.WHEAT
+                    inventory.getItem(22)?.type shouldBe background
+                    menu.onClick(InventoryClickEvent(player.openInventory, InventoryType.SlotType.CONTAINER, 22,
+                        ClickType.LEFT, InventoryAction.PICKUP_ALL))
+                    (player.openInventory.topInventory === inventory) shouldBe true
+                }
+                clanLoads shouldBe 1
+                opened shouldBe 0
+            } finally { tasks.close() }
+        }
+    }
+
+    "clan entry checks the same clan when a board arrives and again when clicked" {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("DailyClanChestRace")
+            val player = paper.addPlayer("ClanChestSwitcher")
+            val root = Files.createTempDirectory("daily-clan-race")
+            val settings = ArcRanksSettings.loadFresh(root) { "unused-test-password" }
+            val locale = RankLocale.fresh(root, { "ru" }, { false })
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val day = LocalDate.parse("2026-10-26")
+            val board = DailyQuestBoard(day, listOf(DailyQuestProgress(DailyQuest.ALL.first(), 4)))
+            val clanBoard = ClanQuestBoard("justteams:7", "Северные рыцари", day, emptyList(), 0, null)
+            val clanLoad = CompletableFuture<ClanQuestBoard?>()
+            val otherClan = "justteams:8"
+            var membership = clanBoard.clanId
+            var opened = 0
+            val menu = DailyQuestMenu({ settings }, { locale }, { CompletableFuture.completedFuture(board) },
+                tasks, ArcRanksMenuLayouts(root), { 1 }, {},
+                openClanQuests = { opened++ }, loadClanQuests = { clanLoad }, clanId = { membership })
+            val background = Material.matchMaterial(settings.gui.background.material)
+            fun banner() = player.openInventory.topInventory.getItem(22)!!
+            fun clickClan() = menu.onClick(InventoryClickEvent(player.openInventory, InventoryType.SlotType.CONTAINER, 22,
+                ClickType.LEFT, InventoryAction.PICKUP_ALL))
             try {
                 menu.open(player)
+                membership = otherClan
+                clanLoad.complete(clanBoard)
                 paper.performTicks(3)
-                val inventory = player.openInventory.topInventory
-                inventory.getItem(13)!!.type shouldBe org.bukkit.Material.WHEAT
-                val entry = inventory.getItem(22)!!
-                plain.serialize(entry.itemMeta.displayName()!!).contains("Клановые задания") shouldBe true
-                entry.itemMeta.lore()!!.joinToString("\n", transform = plain::serialize).contains("Состояние клана сейчас недоступно") shouldBe true
-                menu.onClick(InventoryClickEvent(player.openInventory, InventoryType.SlotType.CONTAINER, 22,
-                    ClickType.LEFT, InventoryAction.PICKUP_ALL))
+                banner().type shouldBe background
+
+                menu.open(player)
+                membership = clanBoard.clanId
+                paper.performTicks(3)
+                banner().type shouldBe background
+
+                menu.open(player)
+                paper.performTicks(3)
+                banner().type shouldBe Material.WHITE_BANNER
+                val plain = PlainTextComponentSerializer.plainText()
+                plain.serialize(banner().itemMeta.displayName()!!).contains("Клановые задания") shouldBe true
+                banner().itemMeta.lore()!!.any { plain.serialize(it).contains(clanBoard.clanName) } shouldBe true
+                membership = otherClan
+                clickClan()
+                banner().type shouldBe background
+                opened shouldBe 0
+
+                membership = clanBoard.clanId
+                menu.open(player)
+                paper.performTicks(3)
+                clickClan()
                 opened shouldBe 1
             } finally { tasks.close() }
         }

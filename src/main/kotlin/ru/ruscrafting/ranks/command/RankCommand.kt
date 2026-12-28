@@ -38,6 +38,7 @@ import ru.ruscrafting.ranks.service.RankPlayerService
 import ru.ruscrafting.ranks.service.RankPlayerSnapshot
 import ru.ruscrafting.ranks.text.RankLocale
 import ru.ruscrafting.ranks.storage.ExternalProgressResult
+import java.util.UUID
 
 class RankCommand(
     private val server: Server,
@@ -66,6 +67,7 @@ class RankCommand(
     private val openQuestDisplaySettings: (Player) -> Unit = {},
     private val openQuestJournal: (Player) -> Unit = openDailyQuests,
     private val openWeeklyQuests: (Player) -> Unit = openDailyQuests,
+    private val clanId: (UUID) -> String? = { null },
 ) : CommandExecutor, TabCompleter {
     class Status(
         val version: String, val generation: Long, val ranks: Int, val questTemplates: Int,
@@ -151,7 +153,10 @@ class RankCommand(
 
     override fun onTabComplete(sender: CommandSender, command: Command, alias: String, args: Array<out String>): List<String> {
         if (command.name.equals("quests", true) && args.size == 1 && sender.hasPermission("arcranks.use")) {
-            return listOf("daily", "weekly", "clan").filter { it.startsWith(args[0], ignoreCase = true) }
+            return listOf("daily", "weekly", "clan").filter { option ->
+                option.startsWith(args[0], ignoreCase = true) &&
+                    (option != "clan" || sender is Player && clanId(sender.uniqueId) != null)
+            }
         }
         if (!command.name.equals("rank", true) || !localConsole(sender) && !sender.hasPermission("arcranks.use")) {
             return emptyList()

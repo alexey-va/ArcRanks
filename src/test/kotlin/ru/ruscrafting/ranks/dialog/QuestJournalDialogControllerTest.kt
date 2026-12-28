@@ -17,191 +17,250 @@ import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.onboarding.api.StoryQuestService
-import ru.ruscrafting.ranks.quest.QuestTrackingView
+import ru.ruscrafting.ranks.clan.ClanQuestBoard
+import ru.ruscrafting.ranks.quest.DailyQuestBoard
+import ru.ruscrafting.ranks.quest.QuestPeriod
 import ru.ruscrafting.ranks.text.RankLocale
 import java.nio.file.Path
+import java.time.Instant
+import java.time.LocalDate
 import java.util.concurrent.CompletableFuture
 import java.util.logging.Logger
 
 class QuestJournalDialogControllerTest : FunSpec({
-    test("first home is an offer before any daily goal and only opens its own details on click") {
-        MockBukkitTestRuntime.open().use { paper ->
-            val plugin = paper.createSimplePlugin("QuestJournalStart")
-            val player = paper.addPlayer("JournalStart")
-            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
-            try {
-                for (language in listOf("ru", "en")) JournalFixture(plugin, player, tasks, language).use { fixture ->
-                    val home = StoryQuestService.Quest("first_home", "Первый дом", "Постройте дом.", "", 0, 4,
-                        StoryQuestService.Status.AVAILABLE, false)
-                    val adventure = StoryQuestService.Quest("adventure", "Первое приключение", "Осмотрите остров.",
-                        "Найдите капитана", 0, 3, StoryQuestService.Status.AVAILABLE, false)
-                    val casino = StoryQuestService.Quest("casino", "Знакомство с казино", "Осмотрите три этажа казино.",
-                        "", 0, 6, StoryQuestService.Status.AVAILABLE, false)
-                    val farm = StoryQuestService.Quest("farm", "Первая смена", "Помогите выполнить заказ на общей ферме.",
-                        "", 0, 2, StoryQuestService.Status.AVAILABLE, false)
-                    every { fixture.provider.quests(player.uniqueId) } returns listOf(adventure, casino, farm, home)
-                    fixture.controller.beginFlowAndOpen(player)
-                    val screen = fixture.screens.single()
-                    fixture.plain(screen.buttons.first().label) shouldBe "Первый дом ›"
-                    fixture.text().contains(if (language == "ru") "С чего начать Первый дом" else "Start here Первый дом") shouldBe true
-                    fixture.text().contains(if (language == "ru") "для старта в Выживании" else "get started in Survival") shouldBe true
-                    screen.buttons.none { it.id.value == "stop_tracking" } shouldBe true
-                    verify(exactly = 0) { fixture.provider.open(any(), any()) }
-                    exportDialogPreview(screen, "journal-start-$language")
-                    fixture.daily = QuestTrackingView("play_active", 0, 30, objective = "active")
-                    fixture.click("refresh")
-                    fixture.text().contains("0/30") shouldBe false
-                    fixture.text().contains("Первый дом") shouldBe true
-                    fixture.click("story_0")
-                    verify(exactly = 1) { fixture.provider.open(player.uniqueId, "first_home") }
-                    verify(exactly = 0) { fixture.provider.track(any(), any()) }
+    test("one scrollable journal shows only First Home plus all personal assignments, in either language") {
+        for (language in listOf("ru", "en")) withJournal(language) {
+            open()
+            val board = daily.join()
+            ids() shouldBe buildList {
+                add("story_first_home")
+                QuestPeriod.entries.forEach { period ->
+                    add("section_" + period.name.lowercase())
+                    addAll(board.quests.filter { it.quest.period == period }.map { "goal_" + it.quest.id })
                 }
-            } finally { tasks.close() }
+            }
+            last().columns shouldBe 1
+            last().body.isEmpty() shouldBe true
+            last().buttons.all { it.width == 290 } shouldBe true
+            clanReads shouldBe 0
+            val surface = last().buttons.joinToString("\n") { plain(it.label) + plain(it.tooltip) }
+            listOf("Первая смена", "Знакомство с казино", "Первое приключение", "Клановые", "Clan quests").forEach {
+                surface.contains(it) shouldBe false
+            }
+            val home = last().buttons.first()
+            plain(home.label) shouldBe if (language == "ru") "Первый дом · 0/4 Начать" else "First Home · 0/4 Start"
+            if (language == "en") plain(home.tooltip).none { it in 'А'..'я' } shouldBe true
+            surface.contains("жетон(ов)") shouldBe false
+            surface.contains("token(s)") shouldBe false
+            exportDialogPreview(last(), "journal-start-$language")
+            verify(exactly = 0) { provider.open(any(), any()) }
+            verify(exactly = 0) { provider.track(any(), any()) }
+            click("story_first_home")
+            verify(exactly = 1) { provider.open(player.uniqueId, "first_home") }
         }
     }
 
-    test("personal progress names the counted unit once and stays accessible without the story service") {
-        MockBukkitTestRuntime.open().use { paper ->
-            val plugin = paper.createSimplePlugin("QuestJournalPersonal")
-            val player = paper.addPlayer("JournalPersonal")
-            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
-            try {
-                for (language in listOf("ru", "en")) JournalFixture(plugin, player, tasks, language).use { fixture ->
-                    val home = StoryQuestService.Quest("first_home", "Первый дом", "Дом построен.", "", 4, 4,
-                        StoryQuestService.Status.COMPLETED, false)
-                    every { fixture.provider.quests(player.uniqueId) } returns listOf(home)
-                    fixture.daily = QuestTrackingView("play_active", 0, 30, objective = "active")
-                    fixture.controller.beginFlowAndOpen(player)
-                    val name = if (language == "ru") "Играть без AFK" else "Play without going AFK"
-                    val units = if (language == "ru") "Минуты активной игры" else "Minutes of active play"
-                    fixture.text().split(name).size shouldBe 2
-                    fixture.text().contains("$units · 0/30") shouldBe true
-                    fixture.text().contains("Первый дом") shouldBe false
-                    exportDialogPreview(fixture.screens.last(), "journal-personal-$language")
-
-                    fixture.available = false
-                    fixture.daily = QuestTrackingView("weekly_trail", 12, 180, "play_active", "active", 2)
-                    fixture.click("refresh")
-                    fixture.text().contains(if (language == "ru") "Играть без AFK, мин · 12/180" else "Stay active (minutes) · 12/180") shouldBe true
-                    fixture.text().contains(if (language == "ru") "недоступны" else "unavailable") shouldBe true
-                    fixture.click("daily")
-                    fixture.dailyOpens shouldBe 1
-                }
-            } finally { tasks.close() }
+    test("folds are independent, keep every assignment and restore on detail Back without duplicate pages") {
+        withJournal {
+            member = "team:7"
+            daily = CompletableFuture.completedFuture(sampleQuestBoard("caesar"))
+            val data = daily.join()
+            val days = data.quests.filter { it.quest.period == QuestPeriod.DAILY }.map { "goal_" + it.quest.id }
+            val weeks = data.quests.filter { it.quest.period == QuestPeriod.WEEKLY }.map { "goal_" + it.quest.id }
+            open()
+            val all = ids()
+            all.filter { it.startsWith("goal_") } shouldBe days + weeks
+            all.filter { it.startsWith("clan_goal_") } shouldBe clanBoard().quests.map { "clan_goal_" + it.quest.id }
+            all.distinct() shouldBe all
+            all.none { it in setOf("next", "previous", "clan", "daily", "weekly", "refresh") } shouldBe true
+            exportDialogPreview(last(), "journal-max-ru")
+            click("section_daily")
+            ids() shouldBe all - days.toSet()
+            exportDialogPreview(last(), "journal-clan-ru")
+            click("section_clan")
+            ids() shouldBe (all - days.toSet()).filterNot { it.startsWith("clan_goal_") }
+            click("section_weekly")
+            ids() shouldBe listOf("story_first_home", "section_daily", "section_weekly", "section_clan")
+            exportDialogPreview(last(), "journal-folded-ru")
+            dailyReads shouldBe 1
+            clanReads shouldBe 1
+            click("section_weekly")
+            val folded = ids()
+            click(weeks.first())
+            last().id shouldBe "ranks.daily.detail"
+            dismiss()
+            tick()
+            last().id shouldBe "ranks.journal"
+            ids() shouldBe folded
+            dailyReads shouldBe 2
+            clanReads shouldBe 2
+            click("section_clan")
+            click("clan_goal_dungeon_run")
+            last().id shouldBe "ranks.clan.detail"
+            dismiss()
+            tick()
+            last().id shouldBe "ranks.journal"
+            ids() shouldBe all - days.toSet()
+            open()
+            ids() shouldBe all
         }
     }
 
-    test("journal highlights the tracked story and opens owner details without accepting or tracking") {
-        MockBukkitTestRuntime.open().use { paper ->
-            val plugin = paper.createSimplePlugin("QuestJournal")
-            val player = paper.addPlayer("JournalReader")
-            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
-            try {
-                listOf("ru", "en").forEach { language ->
-                    val fixture = JournalFixture(plugin, player, tasks, language)
-                    fixture.daily = QuestTrackingView("play_active", 0, 30, objective = "active")
-                    fixture.controller.beginFlowAndOpen(player)
-                    val screen = fixture.screens.last()
-                    screen.id shouldBe "ranks.journal"
-                    screen.columns shouldBe 2
-                    fixture.plain(screen.buttons.first().label).contains("Первое приключение") shouldBe true
-                    fixture.text().contains("Найдите капитана") shouldBe true
-                    fixture.text().contains(if (language == "ru") "Пройдено шагов · 2 из 3" else "Steps done · 2 of 3") shouldBe true
-                    fixture.text().contains("0/30") shouldBe false
-                    exportDialogPreview(screen, "quest-journal-$language")
-                    fixture.click("story_0")
-                    verify(exactly = 1) { fixture.provider.open(player.uniqueId, "adventure") }
-                    verify(exactly = 0) { fixture.provider.track(any(), any()) }
-                    fixture.controller.open(player)
-                    fixture.click("daily")
-                    fixture.dailyOpens shouldBe 1
-                    fixture.ready = false
-                    fixture.controller.open(player)
-                    fixture.screens.last().buttons.map { it.id.value } shouldBe listOf("daily", "clan", "refresh")
-                    fixture.text().contains(if (language == "ru") "загружаются" else "loading") shouldBe true
-                    fixture.available = false
-                    fixture.controller.open(player)
-                    fixture.text().contains(if (language == "ru") "недоступны" else "unavailable") shouldBe true
-                    fixture.click("clan")
-                    fixture.clanOpens shouldBe 1
-                    fixture.close()
-                }
-            } finally { tasks.close() }
+    test("the journal admits only a matching current clan, including callbacks and old clicks") {
+        withJournal {
+            member = "team:7"
+            team = CompletableFuture()
+            open()
+            ids().contains("section_daily") shouldBe true
+            member = "team:8"
+            team.complete(clanBoard())
+            tick()
+            ids().none { it.contains("clan") } shouldBe true
+            open()
+            ids().none { it.contains("clan") } shouldBe true
+            member = "team:7"
+            open()
+            ids().contains("section_clan") shouldBe true
+            member = null
+            click("clan_goal_dungeon_run")
+            tick()
+            last().id shouldBe "ranks.journal"
+            ids().none { it.contains("clan") } shouldBe true
+            member = "team:7"
+            open()
+            member = null
+            click("section_daily")
+            ids().none { it.contains("clan") } shouldBe true
         }
     }
 
-    test("story pagination dispatches the selected quest by id and never changes tracking") {
-        MockBukkitTestRuntime.open().use { paper ->
-            val plugin = paper.createSimplePlugin("QuestPages")
-            val player = paper.addPlayer("JournalPages")
-            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
-            try {
-                JournalFixture(plugin, player, tasks).use { fixture ->
-                    val stories = (1..9).map { index ->
-                        StoryQuestService.Quest("quest_$index", "Путешествие $index", "Исследуйте маяк.", "Найдите маяк",
-                            1, 3, StoryQuestService.Status.ACTIVE, index == 9)
-                    }
-                    every { fixture.provider.quests(player.uniqueId) } returns stories
-                    fixture.controller.beginFlowAndOpen(player)
-                    fun entries() = fixture.screens.last().buttons.filter { it.id.value.startsWith("story_") }
-                    entries().size shouldBe 4
-                    fixture.plain(entries().first().label).contains("Путешествие 9") shouldBe true
-                    exportDialogPreview(fixture.screens.last(), "journal-first-ru")
-                    fixture.click("previous")
-                    entries().size shouldBe 1
-                    fixture.plain(entries().first().label).contains("Путешествие 8") shouldBe true
-                    exportDialogPreview(fixture.screens.last(), "journal-last-ru")
-                    fixture.click("next")
-                    fixture.click("next")
-                    fixture.plain(entries().first().label).contains("Путешествие 4") shouldBe true
-                    fixture.click("story_0")
-                    verify(exactly = 1) { fixture.provider.open(player.uniqueId, "quest_4") }
-                    verify(exactly = 0) { fixture.provider.track(any(), any()) }
-                }
-            } finally { tasks.close() }
+    test("a delayed board cannot reopen a dismissed journal or replace a detail or newer opening") {
+        withJournal {
+            val original = daily
+            val pending = CompletableFuture<DailyQuestBoard>()
+            daily = pending
+            open()
+            dismiss()
+            val closed = screens.size
+            pending.complete(original.join())
+            tick()
+            screens.size shouldBe closed
+            member = "team:7"
+            daily = original
+            team = CompletableFuture()
+            open()
+            click(ids().first { it.startsWith("goal_") })
+            last().id shouldBe "ranks.daily.detail"
+            team.complete(clanBoard())
+            tick()
+            last().id shouldBe "ranks.daily.detail"
+            val old = CompletableFuture<DailyQuestBoard>()
+            daily = old
+            open()
+            daily = original
+            open()
+            val count = screens.size
+            old.complete(sampleQuestBoard("caesar"))
+            tick()
+            screens.size shouldBe count
+            daily = CompletableFuture()
+            open()
+            val previousGeneration = screens.size
+            generation++
+            daily.complete(original.join())
+            tick()
+            screens.size shouldBe previousGeneration
         }
     }
 
-    test("failed tracking keeps the previous selection and a dismissed save does not reopen the journal") {
-        MockBukkitTestRuntime.open().use { paper ->
-            val plugin = paper.createSimplePlugin("QuestJournalSave")
-            val player = paper.addPlayer("JournalSaver")
-            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
-            try {
-                val fixture = JournalFixture(plugin, player, tasks)
-                fixture.pending = CompletableFuture()
-                fixture.controller.beginFlowAndOpen(player)
-                fixture.click("stop_tracking")
-                fixture.text().contains("Сохраняю") shouldBe true
-                fixture.pending.completeExceptionally(IllegalStateException("fixture storage failure"))
-                paper.performTicks(2)
-                fixture.text().contains("Не удалось сохранить") shouldBe true
-                fixture.screens.last().buttons.any { it.id.value == "stop_tracking" } shouldBe true
-                fixture.refreshes shouldBe 0
-                fixture.pending = CompletableFuture()
-                fixture.click("stop_tracking")
-                val afterPending = fixture.screens.size
-                fixture.dismiss()
-                fixture.pending.complete(null)
-                paper.performTicks(2)
-                fixture.screens.size shouldBe afterPending
-                fixture.refreshes shouldBe 1
-                fixture.close()
-            } finally { tasks.close() }
+    test("a missing or failed source never replaces working sections with doors, and retry recovers") {
+        withJournal {
+            available = false
+            member = "team:7"
+            team = CompletableFuture.failedFuture(IllegalStateException("clan offline"))
+            open()
+            ids().first() shouldBe "section_daily"
+            ids().none { it.contains("clan") } shouldBe true
+            ids().last() shouldBe "refresh"
+            team = CompletableFuture.completedFuture(clanBoard())
+            daily = CompletableFuture.failedFuture(IllegalStateException("personal offline"))
+            click("refresh")
+            tick()
+            ids().first() shouldBe "section_clan"
+            ids().last() shouldBe "refresh"
+            daily = CompletableFuture.completedFuture(sampleQuestBoard("settler"))
+            available = true
+            ready = false
+            click("refresh")
+            tick()
+            ids().contains("story_first_home") shouldBe false
+            ids().contains("section_daily") shouldBe true
+            ready = true
+            click("refresh")
+            tick()
+            ids().first() shouldBe "story_first_home"
+            ids().contains("refresh") shouldBe false
+            every { provider.open(any(), any()) } returns false
+            click("story_first_home")
+            ids().contains("section_weekly") shouldBe true
+            ids().last() shouldBe "refresh"
+        }
+    }
+
+    test("only the allowlisted starter has a row, even when another story is active, completed or brand new") {
+        withJournal {
+            every { provider.quests(any()) } returns listOf(
+                StoryQuestService.Quest("future", "Новое знакомство", "Тайный рецепт", "", 0, 2,
+                    StoryQuestService.Status.AVAILABLE, false),
+                StoryQuestService.Quest("casino", "Знакомство с казино", "Все этажи", "", 6, 6,
+                    StoryQuestService.Status.COMPLETED, false),
+                StoryQuestService.Quest("farm", "Первая смена", "Доставьте", "", 1, 2,
+                    StoryQuestService.Status.ACTIVE, true),
+            )
+            daily = CompletableFuture.completedFuture(DailyQuestBoard(LocalDate.parse("2026-12-27"), emptyList()))
+            open()
+            ids() shouldBe emptyList()
+            last().body.isNotEmpty() shouldBe true
+            exportDialogPreview(last(), "journal-empty-ru")
+            every { provider.quests(any()) } returns listOf(
+                StoryQuestService.Quest("first_home", "Первый дом", "Постройте свой дом.", "Защитите участок",
+                    2, 4, StoryQuestService.Status.ACTIVE, true),
+            )
+            member = "team:7"
+            daily = CompletableFuture.completedFuture(sampleQuestBoard("settler"))
+            open()
+            plain(last().buttons.first().label) shouldBe "⚑ Первый дом · 2/4 В процессе"
+            exportDialogPreview(last(), "journal-active-ru")
+            plain(last().buttons.first().tooltip).contains("Защитите участок") shouldBe true
+            verify(exactly = 0) { provider.track(any(), any()) }
         }
     }
 })
 
-private class JournalFixture(plugin: Plugin, private val player: Player, tasks: LifecycleTaskScope, language: String = "ru") : AutoCloseable {
+private fun withJournal(language: String = "ru", check: JournalFixture.() -> Unit) {
+    MockBukkitTestRuntime.open().use { paper ->
+        val plugin = paper.createSimplePlugin("QuestJournal")
+        val player = paper.addPlayer("JournalViewer")
+        val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+        try {
+            JournalFixture(plugin, player, tasks, language) { paper.performTicks(3) }.use { it.check() }
+        } finally { tasks.close() }
+    }
+}
+
+private class JournalFixture(
+    plugin: Plugin, val player: Player, tasks: LifecycleTaskScope, language: String, val tick: () -> Unit,
+) : AutoCloseable {
     val screens = mutableListOf<PaperDialogScreen>()
     private lateinit var registration: Any
     var ready = true
     var available = true
-    var dailyOpens = 0
-    var clanOpens = 0
-    var refreshes = 0
-    var daily: QuestTrackingView? = null
-    var pending = CompletableFuture.completedFuture<Void?>(null)
+    var member: String? = null
+    var dailyReads = 0
+    var clanReads = 0
+    var generation = 1L
+    var daily = CompletableFuture.completedFuture(sampleQuestBoard("settler"))
+    var team = CompletableFuture.completedFuture<ClanQuestBoard?>(clanBoard().copy(week = LocalDate.parse("2026-12-21")))
     val provider = mockk<StoryQuestService> {
         every { ready(any()) } answers { this@JournalFixture.ready }
         every { quests(any()) } returns listOf(
@@ -211,7 +270,6 @@ private class JournalFixture(plugin: Plugin, private val player: Player, tasks: 
             StoryQuestService.Quest("farm", "Первая смена", "Работа на ферме завершена.", "", 2, 2, StoryQuestService.Status.COMPLETED, false),
         )
         every { open(any(), any()) } returns true
-        every { track(any(), null) } answers { this@JournalFixture.pending }
     }
     private val presenter: (Player, PaperDialogScreen, Any) -> Unit = { _, screen, session ->
         screens += screen
@@ -220,11 +278,21 @@ private class JournalFixture(plugin: Plugin, private val player: Player, tasks: 
     private val runtime = PaperDialogRuntime::class.java.declaredConstructors.first { it.parameterCount == 2 }
         .apply { isAccessible = true }.newInstance(plugin, presenter) as PaperDialogRuntime
     private val text = RankLocale.fresh(Path.of("src/main/resources"), { language }, { false })
-    private val personal = DailyQuestDialogController(runtime, load = { error("Journal must use cached progress") },
-        tasks = tasks, locale = { text }, openRank = {}, openDungeon = { _, _ -> false })
+    private val shownAt = Instant.parse("2026-12-27T12:15:00Z")
+    private val personal = DailyQuestDialogController(runtime, load = { dailyReads++; daily },
+        tasks = tasks, locale = { text }, openRank = {}, now = { shownAt })
+    private val clan = ClanQuestDialogController(runtime, { clanReads++; team }, tasks, { text })
     val controller = QuestJournalDialogController(runtime, { provider.takeIf { available } },
-        { dailyOpens++ }, { clanOpens++ }, { daily?.let { personal.journalSummary(player, it) } },
-        { refreshes++ }, tasks, { text }, Logger.getLogger("QuestJournalTest"))
+        personal, clan, { member }, tasks, { text }, Logger.getLogger("QuestJournalTest"),
+        generation = { generation }, now = { shownAt })
+
+    fun open() {
+        controller.beginFlowAndOpen(player)
+        tick()
+    }
+
+    fun last() = screens.last()
+    fun ids() = last().buttons.map { it.id.value }
 
     fun click(id: String) {
         val key = registration.javaClass.declaredMethods.first { it.name.startsWith("key") }
@@ -239,5 +307,4 @@ private class JournalFixture(plugin: Plugin, private val player: Player, tasks: 
     fun dismiss() = click(screens.last().exitButton!!.id.value)
     override fun close() { runtime.close() }
     fun plain(value: Component): String = PlainTextComponentSerializer.plainText().serialize(value.atlasVariant(false))
-    fun text(): String = screens.last().body.joinToString("\n") { plain(it.text) }
 }

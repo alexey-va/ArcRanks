@@ -196,7 +196,7 @@ class ClanQuestDialogControllerTest : FunSpec({
     }
 })
 
-private fun clanBoard(): ClanQuestBoard {
+internal fun clanBoard(): ClanQuestBoard {
     val quest = ClanQuestDefinition("dungeon_run", "dungeon_run", QuestPlan(QuestMode.ALL,
         listOf(QuestStep("clan.dungeon_run", 2, "clan_dungeon_run"))), "IRON_SWORD")
     val boss = ClanQuestDefinition("boss_hunt", "boss_hunt", QuestPlan(QuestMode.ALL,

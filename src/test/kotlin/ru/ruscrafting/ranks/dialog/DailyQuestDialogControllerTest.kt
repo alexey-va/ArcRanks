@@ -32,7 +32,34 @@ import java.time.ZoneOffset
 import java.util.concurrent.CompletableFuture
 
 class DailyQuestDialogControllerTest : FunSpec({
-    test("clan section remains separate and a failed clan lookup does not hide personal quests") {
+    test("a member can use the clan shortcut but a stale action cannot open a former clan") {
+        MockBukkitTestRuntime.open().use { paper ->
+            val plugin = paper.createSimplePlugin("DailyClanMember")
+            val player = paper.addPlayer("DailyMember")
+            val capture = PresenterCapture(export = false)
+            val state = ActionState().apply { clanId = "team:7" }
+            val tasks = LifecycleTaskScope(BukkitTaskScheduler(plugin))
+            val locale = RankLocale.fresh(java.nio.file.Path.of("src/main/resources"), { "ru" }, { false })
+            try {
+                controller(plugin, CompletableFuture.completedFuture(board(2)), capture, tasks, state, locale)
+                    .beginFlowAndOpen(player)
+                paper.performTicks(2)
+                capture.screens.last().buttons.last().id.value shouldBe "clan"
+                click(capture, player, "clan")
+                state.clanOpens shouldBe 1
+                capture.screens.last().id shouldBe "ranks.clan"
+                click(capture, player, capture.screens.last().exitButton!!.id.value)
+                paper.performTicks(2)
+                state.clanId = null
+                click(capture, player, "clan")
+                paper.performTicks(2)
+                state.clanOpens shouldBe 1
+                capture.screens.last().buttons.none { it.id.value == "clan" } shouldBe true
+            } finally { tasks.close() }
+        }
+    }
+
+    test("a failed clan lookup keeps personal quests but hides the clan shortcut") {
         MockBukkitTestRuntime.open().use { paper ->
             val plugin = paper.createSimplePlugin("DailyClanSection")
             val player = paper.addPlayer("DailyClanViewer")
@@ -46,17 +73,8 @@ class DailyQuestDialogControllerTest : FunSpec({
                 paper.performTicks(2)
                 val catalog = capture.screens.last()
                 catalog.goals().size shouldBe 13
-                val clan = catalog.buttons.single { it.id.value == "clan" }
-                val tip = PlainTextComponentSerializer.plainText().serialize(clan.tooltip)
-                tip.contains("Клановые · неделя") shouldBe true
-                tip.contains("Состояние клана сейчас недоступно") shouldBe true
-                catalog.buttons.takeLast(2).map { it.id.value } shouldBe listOf("rank", "clan")
-                click(capture, player, "clan")
-                state.clanOpens shouldBe 1
-                capture.screens.last().id shouldBe "ranks.clan"
-                click(capture, player, capture.screens.last().exitButton!!.id.value)
-                paper.performTicks(2)
-                capture.screens.last().id shouldBe "ranks.daily"
+                catalog.buttons.map { it.id.value } shouldBe catalog.goals() + "rank"
+                state.clanOpens shouldBe 0
             } finally { tasks.close() }
         }
     }
@@ -85,7 +103,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                 catalog.columns shouldBe 1
                 catalog.buttons.any { it.id.value == "chest" } shouldBe false
                 catalog.goals().size shouldBe 13
-                catalog.buttons.map { it.id.value } shouldBe catalog.goals() + listOf("rank", "clan")
+                catalog.buttons.map { it.id.value } shouldBe catalog.goals() + listOf("rank")
                 catalog.buttons.take(13).all { it.width == 290 } shouldBe true
             } finally {
                 tasks.close()
@@ -120,7 +138,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                         paper.performTicks(2)
                         val day = capture.screens.last()
                         day.goals() shouldBe quests.map { "goal_${it.quest.id}" }
-                        day.buttons.map { it.id.value } shouldBe day.goals() + listOf("weekly", "rank", "clan")
+                        day.buttons.map { it.id.value } shouldBe day.goals() + listOf("weekly", "rank")
                         click(capture, player, "goal_daily_${count - 1}")
                         capture.screens.last().id shouldBe "ranks.daily.detail"
                         click(capture, player, "daily_footer")
@@ -150,7 +168,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                     val page = capture.screens.last()
                     page.goals().size shouldBe count
                     page.buttons.filterNot { it.id.value.startsWith("goal_") }
-                        .map { it.id.value } shouldBe listOf("rank", "clan")
+                        .map { it.id.value } shouldBe listOf("rank")
                     page.body.isNotEmpty() shouldBe (count == 0)
                     if (count == 0) exportDialogPreview(page, "daily-empty-en")
                 } finally { tasks.close() }
@@ -517,7 +535,7 @@ class DailyQuestDialogControllerTest : FunSpec({
                         .beginFlowAndOpen(player)
                     paper.performTicks(2)
                     val catalog = capture.screens.last()
-                    catalog.buttons.takeLast(2).map { it.id.value } shouldBe listOf("rank", "clan")
+                    catalog.buttons.takeLast(2).map { it.id.value } shouldBe listOf("weekly", "rank")
                     catalog.buttons.any { it.id.value == "tracker" } shouldBe false
                     catalog.goals() shouldBe listOf("goal_daily_crop", "goal_tokens_only", "goal_no_payout")
                     val catalogText = plain.serialize(catalog.title.atlasVariant(false))
@@ -634,7 +652,11 @@ class DailyQuestDialogControllerTest : FunSpec({
 
                 val card = capture.screens.last().buttons.first { it.id.value.startsWith("goal_") }
                 PlainTextComponentSerializer.plainText().serialize(card.label.atlasVariant(false)).startsWith("★ ") shouldBe true
-                PlainTextComponentSerializer.plainText().serialize(card.tooltip).contains("Редкое задание") shouldBe true
+                val tip = PlainTextComponentSerializer.plainText().serialize(card.tooltip)
+                tip.contains("Редкое задание") shouldBe true
+                tip.contains("+1400💰") shouldBe true
+                tip.contains("Жетоны +2") shouldBe true
+                tip.contains("жетон(ов)") shouldBe false
 
                 click(capture, player, "goal_${quest.id}")
                 val detail = capture.screens.last().atlasVariant(false)
@@ -890,7 +912,11 @@ private fun controller(
         openDungeon = { _, objective -> state.dungeonTravels++; state.dungeonObjective = objective; true },
         travelLocations = travelLocations,
         travel = { _, objective, location -> state.travel = objective to location; true },
-        loadClanQuests = { if (clanFailure) CompletableFuture.failedFuture(IllegalStateException("unavailable")) else CompletableFuture.completedFuture(null) },
+        clanId = { if (clanFailure) "team:7" else state.clanId },
+        loadClanQuests = {
+            if (clanFailure) CompletableFuture.failedFuture(IllegalStateException("unavailable"))
+            else CompletableFuture.completedFuture(clanBoard())
+        },
         openClanQuests = { player ->
             state.clanOpens++
             capture.runtime.openInFlow(player, PaperDialogScreen(title = Component.text("Clan quests"), buttons = emptyList(), id = "ranks.clan"))
@@ -919,6 +945,7 @@ private class ActionState {
     var travel: Pair<String, String>? = null
     var rankOpens = 0
     var clanOpens = 0
+    var clanId: String? = null
 }
 
 private fun click(capture: PresenterCapture, player: Player, id: String) {

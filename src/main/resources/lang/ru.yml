@@ -42,7 +42,7 @@ commands:
     result: '<prefix> <#f4bd6a>АДМИН · <player> · <action>:</color> <#fff0d8><result></color>'
   help: |-
     <prefix> <#fff0d8>/rank</color> <#8c8c8c>— ранги и развитие</color>
-    <#22d3ee>/quests</color> <#8c8c8c>— личные задания и награды</color>
+    <#22d3ee>/quests</color> <#8c8c8c>— журнал квестов</color>
     <#f4bd6a>/rank chest</color> <#8c8c8c>— открыть меню с предметами</color>
     <#f4bd6a>/rank why</color> <#8c8c8c>— что осталось до следующего ранга</color>
     <#f4bd6a>/rank benefits</color> <#8c8c8c>— текущие и будущие усиления</color>
@@ -415,7 +415,7 @@ dialogs:
     journal: '<#ffffff>Квесты ›</color>'
     journal-daily: '<#ffffff>Квесты дня <done>/<total> ›</color>'
     journal-weekly: '<#ffffff>Квесты недели <done>/<total> ›</color>'
-    journal-tip: '<#e8dfd2>Сюжетные, личные и клановые задания.</color>'
+    journal-tip: '<#e8dfd2>Все доступные задания и ваш прогресс.</color>'
     journal-daily-tip: '<#e8dfd2>Выполнено дневных <#99f1c9><done>/<total></color></color>'
     journal-weekly-tip: '<#e8dfd2>Выполнено недельных <#99f1c9><done>/<total></color></color>'
     journal-rank-tip: '<#ffdd8a>Для ранга за всё время</color>'
@@ -2095,8 +2095,8 @@ daily:
   money-reward:
     - '<italic:false><#b8b8b8>Награда: <#fbbf24><money><white>💰</white>'
   rare-reward:
-    - '<italic:false><#b8b8b8>Награда: <#fbbf24><money><white>💰</white> <#b8b8b8>и <#c084fc><tokens> жетон(ов)'
-    - '<italic:false><#c084fc>Редкое задание — увеличенная цель.'
+    - '<italic:false><#c084fc>Редкое задание'
+    - '<italic:false><#fbbf24>+<money><white>💰</white>  <#92bed8>·  <#c084fc>Жетоны +<tokens>'
   item-reward:
     - '<italic:false><#4ade80>Дополнительная награда: <item-amount> × <item>'
   pending:
@@ -2905,10 +2905,19 @@ quest-display:
 
 quest-journal:
   title: '<italic:false><#c4abff><bold>Журнал квестов</bold></color>'
+  first-home-name: '<italic:false>Первый дом'
+  section-daily: '<italic:false><#fff0d8>На день</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'
+  section-weekly: '<italic:false><#fff0d8>На неделю</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'
+  section-clan: '<italic:false><#fff0d8>Клановые</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'
+  collapse: '<italic:false><#e8dfd2>Свернуть раздел</color>'
+  expand: '<italic:false><#e8dfd2>Развернуть раздел</color>'
+  renown: '<italic:false><#ffdd8a>Слава +<renown></color>'
+  personal-error: '<italic:false><#ffb277>Не удалось загрузить личные задания.</color>'
+  clan-error: '<italic:false><#ffb277>Не удалось загрузить задания клана.</color>'
   current: '<italic:false><#c4abff><bold>Сейчас отслеживается</bold></color>'
   stories: '<italic:false><#f4bd6a><bold>Пройдено сюжетов</bold></color>'
   suggested: '<italic:false><#ffdd8a>С чего начать</color>'
-  first-home-tip: '<italic:false><#e8dfd2>Откройте квест для старта в <#ffdd8a>Выживании</color>.</color>'
+  first-home-tip: '<italic:false><#e8dfd2>Выберите место в Выживании, защитите участок и постройте дом.</color>'
   personal: '<italic:false><#ffdd8a>Личное задание</color>'
   personal-progress: '<italic:false><#e8dfd2>Прогресс</color>'
   quest: '<italic:false><#e8dfd2>Квест</color>'
@@ -2919,7 +2928,7 @@ quest-journal:
   entry: '<italic:false><white><quest> ›</white>'
   tracked-entry: '<italic:false><#9bd48d>✔ <quest> ›</color>'
   completed-entry: '<italic:false><#9bd48d>✔ <quest> ›</color>'
-  status-available: '<italic:false><#f4bd6a>Можно начать</color>'
+  status-available: '<italic:false><#f4bd6a>Начать</color>'
   status-active: '<italic:false><#c4abff>В процессе</color>'
   status-completed: '<italic:false><#9bd48d>Завершён</color>'
   daily: '<italic:false><#92bed8>На день и на неделю ›</color>'
@@ -2927,9 +2936,9 @@ quest-journal:
   clan: '<italic:false><#e5ba73>Клановые задания ›</color>'
   clan-tip: '<italic:false><#e8dfd2>Общие цели вашего клана.</color>'
   stop: '<italic:false><white>Перестать отслеживать</white>'
-  refresh: '<italic:false><white>Обновить</white>'
+  refresh: '<italic:false><white>Попробовать ещё раз</white>'
   loading: '<italic:false><#e8dfd2>Сюжеты загружаются. Обновите журнал через несколько секунд.</color>'
-  unavailable: '<italic:false><#ffb277>Сюжетные квесты сейчас недоступны. Остальные задания можно открыть ниже.</color>'
+  unavailable: '<italic:false><#ffb277>Квест «Первый дом» пока недоступен.</color>'
   empty: '<italic:false><#e8dfd2>Новых сюжетов пока нет.</color>'
   saving: '<italic:false><#e8dfd2>Сохраняю отслеживание…</color>'
   failed: '<italic:false><#ffb277>Не удалось сохранить отслеживание. Попробуйте ещё раз.</color>'

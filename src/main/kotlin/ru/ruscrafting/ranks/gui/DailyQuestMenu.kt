@@ -1,5 +1,6 @@
 package ru.ruscrafting.ranks.gui
 
+import net.kyori.adventure.text.Component
 import org.bukkit.Bukkit
 import org.bukkit.entity.Player
 import ru.ruscrafting.ranks.quest.DailyRewardState
@@ -41,6 +42,7 @@ class DailyQuestMenu(
     private val openClanQuests: (Player) -> Unit = {},
     private val loadClanQuests: (UUID) -> CompletableFuture<ClanQuestBoard?> = { CompletableFuture.completedFuture(null) },
     private val now: () -> Instant = { Instant.now() },
+    private val clanId: (UUID) -> String? = { null },
 ) : Listener {
     private val items = RankMenuItemFactory { settings().gui.background }
 
@@ -51,7 +53,6 @@ class DailyQuestMenu(
         set(player, holder, "back", "ARROW", "daily.back")
         set(player, holder, "refresh", "CLOCK", "daily.refresh")
         set(player, holder, "status", "CLOCK", "daily.loading")
-        setClanEntry(player, holder, null, false)
         player.openInventory(holder.menu)
         refresh(player, holder)
     }
@@ -59,14 +60,19 @@ class DailyQuestMenu(
     private fun refresh(player: Player, holder: Holder) {
         if (holder.pending) return
         holder.pending = true
-        val clan = runCatching { loadClanQuests(player.uniqueId) }
-            .getOrElse { CompletableFuture.failedFuture(it) }
-            .handle { board, failure -> board to (failure != null) }
+        val requestedClanId = clanId(player.uniqueId)
+        if (holder.shownClanId != requestedClanId) hideClanEntry(holder)
+        val clan: CompletableFuture<ClanQuestBoard?> = if (requestedClanId == null) CompletableFuture.completedFuture(null) else {
+            runCatching { loadClanQuests(player.uniqueId) }
+                .getOrElse { CompletableFuture.failedFuture(it) }
+                .exceptionally { null }
+        }
         load(player.uniqueId).thenCombine(clan) { board, summary -> board to summary }.whenCompleteSync(tasks) { result, failure ->
             holder.pending = false
             if (!player.isOnline || player.openInventory.topInventory.holder !== holder ||
                 holder.configGeneration != generation()) return@whenCompleteSync
             if (failure != null || result == null) {
+                hideClanEntry(holder)
                 set(player, holder, "status", "BARRIER", "daily.error")
                 return@whenCompleteSync
             }
@@ -79,9 +85,12 @@ class DailyQuestMenu(
             holder.geometry = geometry
             holder.board = board
             items.fill(holder.menu)
+            holder.shownClanId = null
             set(player, holder, "back", "ARROW", "daily.back")
             set(player, holder, "refresh", "CLOCK", "daily.refresh")
-            setClanEntry(player, holder, clanSummary.first, clanSummary.second)
+            if (clanSummary != null && clanSummary.clanId == requestedClanId && clanSummary.clanId == clanId(player.uniqueId)) {
+                showClanEntry(player, holder, clanSummary)
+            }
             val text = locale()
             val shownAt = now()
             val summary = mapOf(
@@ -173,17 +182,23 @@ class DailyQuestMenu(
         ))
     }
 
-    private fun setClanEntry(player: Player, holder: Holder, board: ClanQuestBoard?, unavailable: Boolean) {
+    private fun showClanEntry(player: Player, holder: Holder, board: ClanQuestBoard) {
         val text = locale()
-        val values = if (board == null) emptyMap() else mapOf(
+        val values = mapOf(
             "clan" to text.text(board.clanName), "completed" to text.text(board.completedCount),
             "total" to text.text(board.quests.size),
         )
-        val state = when { unavailable -> "unavailable"; board == null -> "no-clan"; else -> "summary" }
         holder.menu.setItem(clanSlot(holder), items.item(
             GuiItemSpec("WHITE_BANNER", 0), text.render("clan-personal.open", player),
-            listOf(text.render("clan-personal.chest-$state", player, values)) + text.renderLines("clan-personal.lore", player),
+            listOf(text.render("clan-personal.chest-summary", player, values)) + text.renderLines("clan-personal.lore", player),
         ))
+        holder.shownClanId = board.clanId
+    }
+
+    private fun hideClanEntry(holder: Holder) {
+        if (holder.shownClanId == null) return
+        holder.shownClanId = null
+        holder.menu.setItem(clanSlot(holder), items.item(settings().gui.background, Component.empty(), emptyList()))
     }
 
     @EventHandler
@@ -196,7 +211,15 @@ class DailyQuestMenu(
         when (event.rawSlot) {
             controlSlot(holder, "back") -> back(player)
             controlSlot(holder, "refresh") -> refresh(player, holder)
-            clanSlot(holder) -> { player.closeInventory(); openClanQuests(player) }
+            clanSlot(holder) -> {
+                val shownClanId = holder.shownClanId ?: return
+                if (shownClanId != clanId(player.uniqueId)) {
+                    hideClanEntry(holder)
+                    return
+                }
+                player.closeInventory()
+                openClanQuests(player)
+            }
             controlSlot(holder, "status") -> Unit
             else -> if (event.isShiftClick && event.isLeftClick && !holder.pending) {
                 val board = holder.board ?: return
@@ -249,6 +272,7 @@ class DailyQuestMenu(
         var pending = false
         var detailsId: String? = null
         var board: DailyQuestBoard? = null
+        var shownClanId: String? = null
         override fun getInventory() = menu
     }
 

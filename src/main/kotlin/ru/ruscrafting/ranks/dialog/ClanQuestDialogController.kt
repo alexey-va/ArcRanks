@@ -25,7 +25,7 @@ import java.util.concurrent.atomic.AtomicLong
 /** One read-only clan board, shared by the personal-quest and team entry points. */
 class ClanQuestDialogController(
     private val runtime: PaperDialogRuntime,
-    private val load: (UUID) -> CompletableFuture<ClanQuestBoard?>,
+    internal val load: (UUID) -> CompletableFuture<ClanQuestBoard?>,
     private val tasks: LifecycleTaskScope,
     private val locale: () -> RankLocale,
     private val generation: () -> Long = { 0L },
@@ -85,22 +85,7 @@ class ClanQuestDialogController(
                 },
             ),
             buttons = board.quests.map { state ->
-                val quest = questValues(player, state)
-                val label = tr(if (state.completed) "dialogs.atlas.project-done" else "dialogs.atlas.project", player, quest)
-                val tip = TooltipLayout.dialog(listOf(
-                    quest.getValue("quest"), tr("clan-quests.${state.quest.textId}.description", player),
-                    Component.empty(), tr("clan-dialog.participants", player, quest),
-                    tr(if (state.completed) "clan-dialog.reward-earned" else "clan-dialog.reward", player, quest),
-                    tr("clan-dialog.renown-explanation", player),
-                ))
-                val action = button("clan_goal_${state.quest.id}", label, tip) { loadBoard(player, state.quest.id) }
-                val icon = when (state.quest.plan.steps.first().objective) {
-                    "clan.arena_match" -> RankAtlas.Icon.DUEL
-                    "clan.dungeon_run" -> RankAtlas.Icon.COMPASS
-                    "clan.boss_kill" -> RankAtlas.Icon.FIRE
-                    else -> RankAtlas.Icon.SWORD
-                }
-                RankAtlas.control(action, if (state.completed) RankAtlas.Control.GREEN else RankAtlas.Control.BLUE, icon)
+                row(player, board, state) { loadBoard(player, state.quest.id) }
             } + RankAtlas.control(button("clan_refresh", tr("clan-dialog.refresh", player)) {
                 loadBoard(player)
             }, RankAtlas.Control.WOOD, RankAtlas.Icon.HOURGLASS),
@@ -108,7 +93,38 @@ class ClanQuestDialogController(
         ), reopen = { loadBoard(player) })
     }
 
-    private fun detail(player: Player, board: ClanQuestBoard, state: ClanQuestProgress) {
+    internal fun row(
+        player: Player, board: ClanQuestBoard, state: ClanQuestProgress, onOpen: () -> Unit,
+    ): PaperDialogButton {
+        val values = questValues(player, state)
+        val style = when {
+            state.completed -> "completed"
+            !board.contributionAllowed -> "locked"
+            else -> "normal"
+        }
+        val label = tr("dialogs.atlas.goal-$style", player, mapOf("goal" to values.getValue("quest")))
+        val tip = TooltipLayout.dialog(buildList {
+            add(values.getValue("quest"))
+            add(tr("clan-quests.${state.quest.textId}.description", player))
+            add(Component.empty())
+            add(tr("clan-dialog.participants", player, values))
+            add(tr(if (state.completed) "clan-dialog.reward-earned" else "clan-dialog.reward", player, values))
+            add(tr("clan-dialog.renown-explanation", player))
+            if (!board.contributionAllowed) add(tr("dialogs.atlas.bound", player, boardValues(board)))
+        })
+        val action = button("clan_goal_${state.quest.id}", label, tip, onOpen)
+        val icon = when (state.quest.plan.steps.first().objective) {
+            "clan.arena_match" -> RankAtlas.Icon.DUEL
+            "clan.dungeon_run" -> RankAtlas.Icon.COMPASS
+            "clan.boss_kill" -> RankAtlas.Icon.FIRE
+            else -> RankAtlas.Icon.SWORD
+        }
+        val progress = tr("dialogs.atlas.progress", player, values)
+        val reward = tr("quest-journal.renown", player, values)
+        return RankAtlas.questRow(action, icon, progress, reward, progress.append(Component.space()).append(reward))
+    }
+
+    internal fun detail(player: Player, board: ClanQuestBoard, state: ClanQuestProgress) {
         val values = boardValues(board) + questValues(player, state)
         val blocked = !board.contributionAllowed && !state.completed
         val quest = state.quest

@@ -49,7 +49,12 @@ without an empty filler row. Quest completion shows its title, quest name and ac
 
 - `/rank` and `/rank dialog` open the native Paper overview. `/rank chest` opens the inventory version.
 - `/rank why` explains the next step or payment status. `/rank benefits` lists benefits.
-- `/quests` and `/rank quests` open the journal with story, personal and clan quests.
+- `/quests`, `/rank quests` and the quest buttons in `/mm` and `/rank` open one scrolling journal.
+  First Home is the only introduction shown there. Discover the others at their
+  NPCs on Spawn. Daily, weekly and eligible clan goals start expanded. Each
+  divider folds its own rows. Back from a quest restores the sections and
+  refreshes progress. Closing the journal resets the folds. A missing, changed
+  or unconfirmed clan hides its entries. No introductory quest is accepted by opening the journal.
   `/quests daily`, `/rank daily` and `/rank contracts` open personal quests.
   `/quests weekly` opens the weekly list. `/quests clan` opens clan projects.
   Quest details show the deadline and progress first. A checklist keeps one
