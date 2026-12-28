@@ -1681,6 +1681,7 @@ daily:
     collection: '<italic:false><#b8b8b8><quest-name> <#22d3ee><value>/<target>'
 
   harvest:
+    grid-name: '<italic:false>Жатва'
     name: '<italic:false><#22d3ee>Собрать зрелый урожай'
     short-name: '<italic:false>Собрать урожай'
     description:
@@ -1695,6 +1696,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   fish:
+    grid-name: '<italic:false>Рыбалка'
     name: '<italic:false><#22d3ee>Ловить рыбу'
     short-name: '<italic:false>Ловить рыбу'
     description:
@@ -1707,6 +1709,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed:
+    grid-name: '<italic:false>Потомство'
     name: '<italic:false><#22d3ee>Развести животных'
     short-name: '<italic:false>Развести животных'
     description:
@@ -1719,6 +1722,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft:
+    grid-name: '<italic:false>Крафт'
     name: '<italic:false><#22d3ee>Изготовить любые предметы'
     short-name: '<italic:false>Изготовить предметы'
     description:
@@ -1731,6 +1735,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt:
+    grid-name: '<italic:false>Печь'
     name: '<italic:false><#22d3ee>Приготовить предметы в печи'
     short-name: '<italic:false>Готовить в печи'
     description:
@@ -1743,6 +1748,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   enchant:
+    grid-name: '<italic:false>Чары'
     name: '<italic:false><#22d3ee>Зачаровать любой предмет'
     short-name: '<italic:false>Зачаровать предмет'
     description:
@@ -1755,6 +1761,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smith:
+    grid-name: '<italic:false>Ковка'
     name: '<italic:false><#22d3ee>Использовать кузнечный стол'
     short-name: '<italic:false>Ковать снаряжение'
     description:
@@ -1767,6 +1774,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   travel:
+    grid-name: '<italic:false>В пути'
     name: '<italic:false><#22d3ee>Пройти расстояние по миру'
     short-name: '<italic:false>Пройти блоки'
     description:
@@ -1812,6 +1820,7 @@ daily:
       name: '<italic:false><#92bed8>Во двор маунтов ›</color>'
       tooltip: '<italic:false><#e8dfd2>Переместиться во двор маунтов на Спавне. Выберите своего маунта и начните поездку самостоятельно.</color>'
   advancement:
+    grid-name: '<italic:false>Достижение'
     name: '<italic:false><#22d3ee>Получить новое достижение'
     short-name: '<italic:false>Получить достижение'
     description:
@@ -1824,6 +1833,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   dungeon:
+    grid-name: '<italic:false>Подземелье'
     name: '<italic:false><#22d3ee>Пройти любое подземелье'
     short-name: '<italic:false>Любое подземелье'
     description:
@@ -1836,6 +1846,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   dungeon_mines:
+    grid-name: '<italic:false>«Шахты»'
     name: '<italic:false><#22d3ee>Пройти «Шахты»'
     short-name: '<italic:false>Пройти «Шахты»'
     description:
@@ -1848,6 +1859,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   build:
+    grid-name: '<italic:false>Стройка'
     name: '<italic:false><#22d3ee>Поставить блоки вручную'
     short-name: '<italic:false>Поставить блоки'
     description:
@@ -1860,6 +1872,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   decorate:
+    grid-name: '<italic:false>Декор'
     name: '<italic:false><#22d3ee>Разместить рамки или картины'
     short-name: '<italic:false>Разместить декор'
     description:
@@ -1872,6 +1885,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   builder_use:
+    grid-name: '<italic:false>Постройки'
     name: '<italic:false><#22d3ee>Построить с помощью инструмента'
     short-name: '<italic:false>Подтвердить стройку'
     description:
@@ -1886,6 +1900,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   builder_blocks:
+    grid-name: '<italic:false>Блоки'
     name: '<italic:false><#22d3ee>Поставить блоки инструментом'
     short-name: '<italic:false>Строить инструментом'
     description:
@@ -1900,6 +1915,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   trade:
+    grid-name: '<italic:false>Торговля'
     name: '<italic:false><#22d3ee>Торговать с жителями'
     short-name: '<italic:false>Торговать с жителями'
     description:
@@ -1912,6 +1928,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   contract_items:
+    grid-name: '<italic:false>Ресурсы'
     name: '<italic:false><#22d3ee>Сдать ресурсы по заказам'
     short-name: '<italic:false>Сдать ресурсы'
     description:
@@ -1926,6 +1943,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   contract_deliveries:
+    grid-name: '<italic:false>Поставки'
     name: '<italic:false><#22d3ee>Сделать поставки заказчикам'
     short-name: '<italic:false>Сделать поставку'
     description:
@@ -1940,6 +1958,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   community:
+    grid-name: '<italic:false>Вместе'
     name: '<italic:false><#22d3ee>Играть в команде'
     short-name: '<italic:false>Играть в команде'
     description:
@@ -1952,6 +1971,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   play_active:
+    grid-name: '<italic:false>Без AFK'
     name: '<italic:false><#22d3ee>Играть без AFK'
     short-name: '<italic:false>Играть без AFK'
     description:
@@ -1964,6 +1984,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   farm_job:
+    grid-name: '<italic:false>Ферма'
     name: '<italic:false><#22d3ee>Завершить работу на ферме'
     short-name: '<italic:false>Работать на ферме'
     description:
@@ -1976,6 +1997,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   lumber_job:
+    grid-name: '<italic:false>Лесопилка'
     name: '<italic:false><#22d3ee>Завершить работу на лесопилке'
     short-name: '<italic:false>Работать на лесопилке'
     description:
@@ -1988,6 +2010,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   mine_job:
+    grid-name: '<italic:false>Шахтёр'
     name: '<italic:false><#22d3ee>Завершить работу в шахте'
     short-name: '<italic:false>Работать в шахте'
     description:
@@ -2000,6 +2023,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   long_walk:
+    grid-name: '<italic:false>Марафон'
     name: '<italic:false><#22d3ee>Пройти дальний маршрут'
     short-name: '<italic:false>Пройти блоки'
     description:
@@ -2012,6 +2036,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_harvest:
+    grid-name: '<italic:false>Урожай'
     name: '<italic:false><#c4abff>Урожайная неделя'
     short-name: '<italic:false>Собрать урожай'
     description:
@@ -2022,6 +2047,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_angler:
+    grid-name: '<italic:false>Большой улов'
     name: '<italic:false><#c4abff>Рыбацкая неделя'
     short-name: '<italic:false>Поймать рыбу'
     description:
@@ -2032,6 +2058,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_workshop:
+    grid-name: '<italic:false>Мастерская'
     name: '<italic:false><#c4abff>Дела мастерской'
     short-name: '<italic:false>Работать в мастерской'
     description:
@@ -2042,6 +2069,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_builder:
+    grid-name: '<italic:false>Застройка'
     name: '<italic:false><#c4abff>Большая стройка'
     short-name: '<italic:false>Строить и украшать'
     description:
@@ -2052,6 +2080,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_expedition:
+    grid-name: '<italic:false>Экспедиция'
     name: '<italic:false><#c4abff>Экспедиция недели'
     short-name: '<italic:false>Пойти в экспедицию'
     description:
@@ -2062,6 +2091,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_town:
+    grid-name: '<italic:false>Для города'
     name: '<italic:false><#c4abff>Помощь городу'
     short-name: '<italic:false>Помогать городу'
     description:
@@ -2072,6 +2102,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_ranch:
+    grid-name: '<italic:false>Ранчо'
     name: '<italic:false><#c4abff>Дела на ранчо'
     short-name: '<italic:false>Ухаживать за ранчо'
     description:
@@ -2082,6 +2113,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   weekly_trail:
+    grid-name: '<italic:false>Дальние тропы'
     name: '<italic:false><#c4abff>Дальние тропы'
     short-name: '<italic:false>Исследовать мир'
     description:
@@ -2107,6 +2139,7 @@ daily:
     - '<italic:false><#fb7185>Выполнено — награда требует проверки.'
     - '<italic:false><#b8b8b8>Сообщите администрации.'
   harvest_wheat:
+    grid-name: '<italic:false>Пшеница'
     name: '<italic:false><#22d3ee>Собрать пшеницу'
     short-name: '<italic:false>Собрать пшеницу'
     description:
@@ -2119,6 +2152,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   harvest_carrots:
+    grid-name: '<italic:false>Морковь'
     name: '<italic:false><#22d3ee>Собрать морковь'
     short-name: '<italic:false>Собрать морковь'
     description:
@@ -2131,6 +2165,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   harvest_potatoes:
+    grid-name: '<italic:false>Картофель'
     name: '<italic:false><#22d3ee>Собрать картофель'
     short-name: '<italic:false>Собрать картофель'
     description:
@@ -2143,6 +2178,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   harvest_beetroots:
+    grid-name: '<italic:false>Свёкла'
     name: '<italic:false><#22d3ee>Собрать свёклу'
     short-name: '<italic:false>Собрать свёклу'
     description:
@@ -2155,6 +2191,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_cow:
+    grid-name: '<italic:false>Телята'
     name: '<italic:false><#22d3ee>Разведите коров'
     short-name: '<italic:false>Развести коров'
     description:
@@ -2167,6 +2204,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_sheep:
+    grid-name: '<italic:false>Ягнята'
     name: '<italic:false><#22d3ee>Разведите овец'
     short-name: '<italic:false>Развести овец'
     description:
@@ -2179,6 +2217,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_pig:
+    grid-name: '<italic:false>Поросята'
     name: '<italic:false><#22d3ee>Разведите свиней'
     short-name: '<italic:false>Развести свиней'
     description:
@@ -2191,6 +2230,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_chicken:
+    grid-name: '<italic:false>Цыплята'
     name: '<italic:false><#22d3ee>Разведите кур'
     short-name: '<italic:false>Развести кур'
     description:
@@ -2203,6 +2243,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_rabbit:
+    grid-name: '<italic:false>Крольчата'
     name: '<italic:false><#22d3ee>Разведите кроликов'
     short-name: '<italic:false>Развести кроликов'
     description:
@@ -2215,6 +2256,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_horse:
+    grid-name: '<italic:false>Жеребята'
     name: '<italic:false><#22d3ee>Разведите лошадей'
     short-name: '<italic:false>Развести лошадей'
     description:
@@ -2227,6 +2269,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_wolf:
+    grid-name: '<italic:false>Волчата'
     name: '<italic:false><#22d3ee>Разведите волков'
     short-name: '<italic:false>Развести волков'
     description:
@@ -2239,6 +2282,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   breed_cat:
+    grid-name: '<italic:false>Котята'
     name: '<italic:false><#22d3ee>Разведите кошек'
     short-name: '<italic:false>Развести кошек'
     description:
@@ -2251,6 +2295,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   fish_cod:
+    grid-name: '<italic:false>Треска'
     name: '<italic:false><#22d3ee>Поймайте треску'
     short-name: '<italic:false>Поймать треску'
     description:
@@ -2263,6 +2308,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   fish_salmon:
+    grid-name: '<italic:false>Лосось'
     name: '<italic:false><#22d3ee>Поймайте лосося'
     short-name: '<italic:false>Поймать лосося'
     description:
@@ -2275,6 +2321,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   fish_pufferfish:
+    grid-name: '<italic:false>Иглобрюх'
     name: '<italic:false><#22d3ee>Поймайте иглобрюха'
     short-name: '<italic:false>Поймать иглобрюха'
     description:
@@ -2287,6 +2334,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   fish_tropical_fish:
+    grid-name: '<italic:false>Троп. рыба'
     name: '<italic:false><#22d3ee>Поймайте тропическую рыбу'
     short-name: '<italic:false>Поймать троп. рыбу'
     description:
@@ -2299,6 +2347,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_iron_ingot:
+    grid-name: '<italic:false>Железо'
     name: '<italic:false><#22d3ee>Выплавьте железо'
     short-name: '<italic:false>Выплавить железо'
     description:
@@ -2311,6 +2360,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_gold_ingot:
+    grid-name: '<italic:false>Золото'
     name: '<italic:false><#22d3ee>Выплавьте золото'
     short-name: '<italic:false>Выплавить золото'
     description:
@@ -2323,6 +2373,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_copper_ingot:
+    grid-name: '<italic:false>Медь'
     name: '<italic:false><#22d3ee>Выплавьте медь'
     short-name: '<italic:false>Выплавить медь'
     description:
@@ -2335,6 +2386,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_glass:
+    grid-name: '<italic:false>Стекло'
     name: '<italic:false><#22d3ee>Выплавьте стекло'
     short-name: '<italic:false>Выплавить стекло'
     description:
@@ -2347,6 +2399,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_stone:
+    grid-name: '<italic:false>Камень'
     name: '<italic:false><#22d3ee>Обожгите камень'
     short-name: '<italic:false>Обжечь камень'
     description:
@@ -2359,6 +2412,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_charcoal:
+    grid-name: '<italic:false>Уголь в печи'
     name: '<italic:false><#22d3ee>Выжечь древесный уголь'
     short-name: '<italic:false>Выжечь уголь'
     description:
@@ -2371,6 +2425,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_baked_potato:
+    grid-name: '<italic:false>Печь картошку'
     name: '<italic:false><#22d3ee>Испеките картофель'
     short-name: '<italic:false>Испечь картофель'
     description:
@@ -2383,6 +2438,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   smelt_cooked_beef:
+    grid-name: '<italic:false>Стейки'
     name: '<italic:false><#22d3ee>Приготовьте стейк'
     short-name: '<italic:false>Приготовить стейк'
     description:
@@ -2395,6 +2451,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_bread:
+    grid-name: '<italic:false>Хлеб'
     name: '<italic:false><#22d3ee>Изготовьте хлеб'
     short-name: '<italic:false>Сделать хлеб'
     description:
@@ -2407,6 +2464,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_torch:
+    grid-name: '<italic:false>Факелы'
     name: '<italic:false><#22d3ee>Изготовьте факелы'
     short-name: '<italic:false>Сделать факелы'
     description:
@@ -2419,6 +2477,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_chest:
+    grid-name: '<italic:false>Сундуки'
     name: '<italic:false><#22d3ee>Изготовьте сундуки'
     short-name: '<italic:false>Сделать сундуки'
     description:
@@ -2431,6 +2490,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_barrel:
+    grid-name: '<italic:false>Бочки'
     name: '<italic:false><#22d3ee>Изготовьте бочки'
     short-name: '<italic:false>Сделать бочки'
     description:
@@ -2443,6 +2503,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_ladder:
+    grid-name: '<italic:false>Лестницы'
     name: '<italic:false><#22d3ee>Изготовьте лестницы'
     short-name: '<italic:false>Сделать лестницы'
     description:
@@ -2455,6 +2516,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_oak_fence:
+    grid-name: '<italic:false>Забор'
     name: '<italic:false><#22d3ee>Изготовить дубовый забор'
     short-name: '<italic:false>Сделать дубовый забор'
     description:
@@ -2467,6 +2529,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_stone_bricks:
+    grid-name: '<italic:false>Кам. кирпичи'
     name: '<italic:false><#22d3ee>Изготовить каменные кирпичи'
     short-name: '<italic:false>Крафт кам. кирпичей'
     description:
@@ -2479,6 +2542,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   craft_paper:
+    grid-name: '<italic:false>Бумага'
     name: '<italic:false><#22d3ee>Изготовьте бумагу'
     short-name: '<italic:false>Сделать бумагу'
     description:
@@ -2491,6 +2555,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   build_glass:
+    grid-name: '<italic:false>Остекление'
     name: '<italic:false><#22d3ee>Поставьте стеклянные блоки'
     short-name: '<italic:false>Поставить стекло'
     description:
@@ -2503,6 +2568,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   build_stone_bricks:
+    grid-name: '<italic:false>Кладка камня'
     name: '<italic:false><#22d3ee>Поставить каменные кирпичи'
     short-name: '<italic:false>Класть кам. кирпичи'
     description:
@@ -2515,6 +2581,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   build_bricks:
+    grid-name: '<italic:false>Кирпичи'
     name: '<italic:false><#22d3ee>Поставьте кирпичи'
     short-name: '<italic:false>Поставить кирпичи'
     description:
@@ -2527,6 +2594,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   build_oak_planks:
+    grid-name: '<italic:false>Доски'
     name: '<italic:false><#22d3ee>Поставить дубовые доски'
     short-name: '<italic:false>Поставить дуб. доски'
     description:
@@ -2539,6 +2607,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   bakery_order:
+    grid-name: '<italic:false>Пекарня'
     name: '<italic:false><#f4bd6a>Сначала пшеница, затем хлеб'
     short-name: '<italic:false>Сделать хлеб'
     description:
@@ -2551,6 +2620,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   forge_route:
+    grid-name: '<italic:false>Для кузницы'
     name: '<italic:false><#f4bd6a>Смена, плавка и заказ кузницы'
     short-name: '<italic:false>Снабдить кузницу'
     description:
@@ -2563,6 +2633,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   expedition_supply:
+    grid-name: '<italic:false>В поход'
     name: '<italic:false><#f4bd6a>Факелы, затем подземелье'
     short-name: '<italic:false>Подготовить поход'
     description:
@@ -2575,6 +2646,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   work_choice:
+    grid-name: '<italic:false>Смена'
     name: '<italic:false><#f4bd6a>Выбрать и завершить работу'
     short-name: '<italic:false>Завершить смену'
     description:
@@ -2587,6 +2659,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   builder_choice:
+    grid-name: '<italic:false>Строительство'
     name: '<italic:false><#f4bd6a>Строить вручную или инструментом'
     short-name: '<italic:false>Поставить блоки'
     description:
@@ -2599,6 +2672,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   harvest_basket:
+    grid-name: '<italic:false>3 культуры'
     name: '<italic:false><#f4bd6a>Три вида урожая из четырёх'
     short-name: '<italic:false>Собрать три культуры'
     description:
@@ -2611,6 +2685,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   artisan_collection:
+    grid-name: '<italic:false>3 рецепта'
     name: '<italic:false><#f4bd6a>Три вида крафта из четырёх'
     short-name: '<italic:false>Изготовить три вида'
     description:
@@ -2623,6 +2698,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   angler_collection:
+    grid-name: '<italic:false>2 вида рыбы'
     name: '<italic:false><#f4bd6a>Два вида рыбы из четырёх'
     short-name: '<italic:false>Поймать два вида'
     description:
@@ -2635,6 +2711,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   homestead:
+    grid-name: '<italic:false>Хозяйство'
     name: '<italic:false><#f4bd6a>Животные, урожай и стройка'
     short-name: '<italic:false>Развивать хозяйство'
     description:
@@ -2647,6 +2724,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   dungeon_challenge:
+    grid-name: '<italic:false>Подземелье+'
     name: '<italic:false><#f4bd6a>Пройти любое подземелье с бонусом'
     short-name: '<italic:false>Любое подземелье'
     description:
@@ -2661,6 +2739,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   town_iron:
+    grid-name: '<italic:false>Заказ железа'
     name: '<italic:false><#f4bd6a>Сдать железо в кузницу'
     short-name: '<italic:false>Сдать железо'
     description:
@@ -2673,6 +2752,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   town_coal:
+    grid-name: '<italic:false>Заказ угля'
     name: '<italic:false><#f4bd6a>Сдать уголь в кузницу'
     short-name: '<italic:false>Сдать уголь'
     description:
@@ -2685,6 +2765,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   team_shift:
+    grid-name: '<italic:false>Общая смена'
     name: '<italic:false><#f4bd6a>Завершить смену командой'
     short-name: '<italic:false>Работать командой'
     description:
@@ -2697,6 +2778,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   vote:
+    grid-name: '<italic:false>Голосование'
     name: '<italic:false><#f4bd6a>Проголосовать за сервер'
     short-name: '<italic:false>Проголосовать'
     description:
@@ -2709,6 +2791,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   discord_link:
+    grid-name: '<italic:false>Discord'
     name: '<italic:false><#f4bd6a>Привяжите Discord'
     short-name: '<italic:false>Связать Discord'
     description:
@@ -2721,6 +2804,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   telegram_link:
+    grid-name: '<italic:false>Telegram'
     name: '<italic:false><#f4bd6a>Привяжите Telegram'
     short-name: '<italic:false>Связать Telegram'
     description:
@@ -2757,6 +2841,7 @@ daily:
     error: '<prefix> <#ff9f0f>Не удалось заменить задание. Попробуйте позже.</color>'
 
   sidejob_order:
+    grid-name: '<italic:false>Подработка'
     name: '<italic:false><#22d3ee>Выполнить заказ подработки'
     short-name: '<italic:false>Завершить подработку'
     description:
@@ -2771,6 +2856,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   furniture_craft:
+    grid-name: '<italic:false>Мебель'
     name: '<italic:false><#22d3ee>Изготовить мебель в мастерской'
     short-name: '<italic:false>Изготовить мебель'
     description:
@@ -2783,6 +2869,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   casino_play:
+    grid-name: '<italic:false>Казино'
     name: '<italic:false><#22d3ee>Завершить партию в казино'
     short-name: '<italic:false>Сыграть в казино'
     description:
@@ -2797,6 +2884,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Прогресс: <#22d3ee><value>/<target>'
   mount_ride:
+    grid-name: '<italic:false>Верхом'
     name: '<italic:false><#22d3ee>Проехать на своём маунте'
     short-name: '<italic:false>Проехать верхом'
     description:
@@ -2871,21 +2959,27 @@ clan-dialog:
 
 clan-quests:
   elite_hunt:
+    grid-name: '<italic:false>Элита'
     name: '<italic:false><#ffffff>Охотники на элиту</color>'
     description: '<italic:false><#e8dfd2>Атакуйте одних и тех же элитных противников вместе. В зачёт идут победы, где минимум двое соклановцев действительно нанесли урон.</color>'
   boss_hunt:
+    grid-name: '<italic:false>Босс'
     name: '<italic:false><#ffffff>Вместе против босса</color>'
     description: '<italic:false><#e8dfd2>Найдите босса и победите его вместе. Минимум двое участников клана должны нанести ему урон в этом бою.</color>'
   dungeon_run:
+    grid-name: '<italic:false>Поход клана'
     name: '<italic:false><#ffffff>Клановый поход</color>'
     description: '<italic:false><#e8dfd2>Соберите группу и пройдите подземелье вместе. Начните и завершите поход минимум вдвоём из одного клана.</color>'
   arena_training:
+    grid-name: '<italic:false>Спарринг'
     name: '<italic:false><#ffffff>Клановый спарринг</color>'
     description: '<italic:false><#e8dfd2>Выходите на PvP-арену с соклановцами. Играйте на одной стороне в командном матче или устройте спарринг в дуэли либо бою каждый за себя.</color>'
   combat_patrol:
+    grid-name: '<italic:false>Патруль'
     name: '<italic:false><#ffffff>Боевой патруль</color>'
     description: '<italic:false><#e8dfd2>Вместе очистите путь от элитных противников и одолейте босса. Для каждой победы нужен реальный урон минимум двух соклановцев.</color>'
   battle_campaign:
+    grid-name: '<italic:false>Подготовка'
     name: '<italic:false><#ffffff>Боевая подготовка</color>'
     description: '<italic:false><#e8dfd2>Сходите с соклановцами на PvP-арену и пройдите подземелье вместе. Обе части можно выполнить в любом порядке.</color>'
 
@@ -2904,6 +2998,9 @@ quest-display:
   failed: '<italic:false><#ffad52>Не удалось сохранить выбор. Попробуйте ещё раз.</color>'
 
 quest-journal:
+  tab-daily: '<italic:false><#fff0d8>На день</color>  <#b0f3db><done>/<total></color>'
+  tab-weekly: '<italic:false><#fff0d8>На неделю</color>  <#b0f3db><done>/<total></color>'
+  tab-clan: '<italic:false><#fff0d8>Клановые</color>  <#b0f3db><done>/<total></color>'
   title: '<italic:false><#c4abff><bold>Журнал квестов</bold></color>'
   first-home-name: '<italic:false>Первый дом'
   section-daily: '<italic:false><#fff0d8>На день</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'

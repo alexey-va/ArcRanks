@@ -49,7 +49,9 @@ without an empty filler row. Quest completion shows its title, quest name and ac
 
 - `/rank` and `/rank dialog` open the native Paper overview. `/rank chest` opens the inventory version.
 - `/rank why` explains the next step or payment status. `/rank benefits` lists benefits.
-- `/quests`, `/rank quests` and the quest buttons in `/mm` and `/rank` open one scrolling journal.
+- `/quests`, `/rank quests` and the quest buttons in `/mm` and `/rank` open one two-column journal.
+  Each goal has its own button with a short name and exact progress. Hover for
+  the full name and rewards, or hover over a section to see the reset time.
   First Home is the only introduction shown there. Discover the others at their
   NPCs on Spawn. Daily, weekly and eligible clan goals start expanded. Each
   divider folds its own rows. Back from a quest restores the sections and

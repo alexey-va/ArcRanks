@@ -247,12 +247,7 @@ internal object RankAtlas {
         if (advance >= inner) return button.copy(width = HALF)
         val emblem = RankEmblems[rank]
         val withIcon = advance <= 108 && (rank == null || emblem != null)
-        val art = frame(HALF) {
-            at(-1, glyph(BASE + (if (withIcon) 3 else 7) + state.ordinal), HALF - 1)
-            if (withIcon) {
-                if (emblem != null) at(3, glyph(BASE + 0x30 + emblem.index), emblem.buttonAdvance)
-                else at(3, glyph(BASE + 0x40 + icon.ordinal), icon.advance)
-            }
+        val art = entryFrame(state, icon.takeIf { withIcon }, emblem) {
             val x = when {
                 withIcon -> 25
                 advance > 128 -> (inner - advance) / 2
@@ -261,6 +256,17 @@ internal object RankAtlas {
             at(x, face, advance)
         }
         return button.copy(width = HALF, label = picture(button.label, art))
+    }
+
+    fun entryFrame(
+        state: State, icon: Icon?, emblem: RankEmblem? = null, draw: DialogDecoration.Row.() -> Unit,
+    ): Component = frame(HALF) {
+        at(-1, glyph(BASE + (if (icon != null) 3 else 7) + state.ordinal), HALF - 1)
+        if (icon != null) {
+            if (emblem != null) at(3, glyph(BASE + 0x30 + emblem.index), emblem.buttonAdvance)
+            else at(3, glyph(BASE + 0x40 + icon.ordinal), icon.advance)
+        }
+        draw()
     }
 
     /** One native button owns the whole quest, including its progress, rewards and hover target. */

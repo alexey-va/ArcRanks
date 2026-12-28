@@ -13,12 +13,14 @@ import org.bukkit.entity.Player
 import org.bukkit.plugin.Plugin
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
+import ru.arc.paper.menu.DialogTextLayout
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
 import ru.ruscrafting.onboarding.api.StoryQuestService
 import ru.ruscrafting.ranks.clan.ClanQuestBoard
 import ru.ruscrafting.ranks.quest.DailyQuestBoard
+import ru.ruscrafting.ranks.quest.DailyQuestProgress
 import ru.ruscrafting.ranks.quest.QuestPeriod
 import ru.ruscrafting.ranks.text.RankLocale
 import java.nio.file.Path
@@ -39,16 +41,31 @@ class QuestJournalDialogControllerTest : FunSpec({
                     addAll(board.quests.filter { it.quest.period == period }.map { "goal_" + it.quest.id })
                 }
             }
-            last().columns shouldBe 1
+            last().columns shouldBe 2
             last().body.isEmpty() shouldBe true
-            last().buttons.all { it.width == 290 } shouldBe true
+            last().buttons.all { it.width == 143 } shouldBe true
+            last().buttons.all { plain(it.tooltip).isNotBlank() } shouldBe true
             clanReads shouldBe 0
             val surface = last().buttons.joinToString("\n") { plain(it.label) + plain(it.tooltip) }
             listOf("Первая смена", "Знакомство с казино", "Первое приключение", "Клановые", "Clan quests").forEach {
                 surface.contains(it) shouldBe false
             }
             val home = last().buttons.first()
-            plain(home.label) shouldBe if (language == "ru") "Первый дом · 0/4 Начать" else "First Home · 0/4 Start"
+            plain(home.label) shouldBe if (language == "ru") "Первый дом 0/4" else "First Home 0/4"
+            plain(home.tooltip).contains(if (language == "ru") "Начать" else "Start") shouldBe true
+            for (state in board.quests) {
+                val cell = last().buttons.single { it.id.value == "goal_${state.quest.id}" }
+                val tip = plain(cell.tooltip).trim().lines()
+                val weekly = state.quest.period == QuestPeriod.WEEKLY
+                val period = if (language == "ru") (if (weekly) "[Неделя]" else "[День]") else (if (weekly) "[Weekly]" else "[Daily]")
+                tip.first().startsWith(period) shouldBe true
+                val amount = state.quest.payoutMoneyIncludingEarnedChallenge(state.challengeValue)
+                if (amount > 0) tip[1].contains("+$amount") shouldBe true
+                if (state.quest.tokens > 0) tip[1].contains("+${state.quest.tokens}") shouldBe true
+                if (state.quest.crateKey != null) tip[2].contains("×") shouldBe true
+                plain(cell.label).contains("💰") shouldBe false
+                plain(cell.label).contains("…") shouldBe false
+            }
             if (language == "en") plain(home.tooltip).none { it in 'А'..'я' } shouldBe true
             surface.contains("жетон(ов)") shouldBe false
             surface.contains("token(s)") shouldBe false
@@ -57,6 +74,32 @@ class QuestJournalDialogControllerTest : FunSpec({
             verify(exactly = 0) { provider.track(any(), any()) }
             click("story_first_home")
             verify(exactly = 1) { provider.open(player.uniqueId, "first_home") }
+        }
+    }
+
+    test("compact names keep the exact counter and reward for every template at the largest rank") {
+        val catalog = dialogQuestCatalog
+        val scale = catalog.scalingByRank.getValue("caesar")
+        val assignments = catalog.pool.map { template ->
+            val quest = when {
+                template.period == QuestPeriod.WEEKLY -> template
+                template.rareEligible -> catalog.rare(scale.apply(template), scale)
+                else -> scale.apply(template)
+            }
+            DailyQuestProgress(quest, quest.target, stepValues = quest.plan?.steps.orEmpty().map { it.target })
+        }
+        for (language in listOf("ru", "en")) withJournal(language) {
+            val board = daily.join().copy(quests = assignments)
+            val rows = personal.rows(player, board, assignments, shownAt, compact = true) {}
+            rows.size shouldBe assignments.size
+            for ((row, state) in rows.zip(assignments)) {
+                val label = row.label.atlasVariant(false)
+                val caption = plain(label)
+                check("…" !in caption && "grid-name" !in caption) { "${state.quest.id} $language: $caption" }
+                check(requireNotNull(DialogTextLayout.naturalWidth(label)) <= 127) { caption }
+                if (state.quest.plan == null) caption.endsWith("${state.value}/${state.quest.target}") shouldBe true
+                if (state.quest.itemPreset != null) plain(row.tooltip).contains("${state.quest.itemAmount} ×") shouldBe true
+            }
         }
     }
 
@@ -72,6 +115,9 @@ class QuestJournalDialogControllerTest : FunSpec({
             all.filter { it.startsWith("goal_") } shouldBe days + weeks
             all.filter { it.startsWith("clan_goal_") } shouldBe clanBoard().quests.map { "clan_goal_" + it.quest.id }
             all.distinct() shouldBe all
+            last().columns shouldBe 2
+            last().buttons.all { it.width == 143 } shouldBe true
+            last().buttons.size % 2 shouldBe 1
             all.none { it in setOf("next", "previous", "clan", "daily", "weekly", "refresh") } shouldBe true
             exportDialogPreview(last(), "journal-max-ru")
             click("section_daily")
@@ -188,6 +234,7 @@ class QuestJournalDialogControllerTest : FunSpec({
             tick()
             ids().first() shouldBe "section_clan"
             ids().last() shouldBe "refresh"
+            last().buttons.all { it.width == 143 } shouldBe true
             daily = CompletableFuture.completedFuture(sampleQuestBoard("settler"))
             available = true
             ready = false
@@ -229,7 +276,8 @@ class QuestJournalDialogControllerTest : FunSpec({
             member = "team:7"
             daily = CompletableFuture.completedFuture(sampleQuestBoard("settler"))
             open()
-            plain(last().buttons.first().label) shouldBe "⚑ Первый дом · 2/4 В процессе"
+            plain(last().buttons.first().label) shouldBe "⚑ Первый дом 2/4"
+            plain(last().buttons.first().tooltip).contains("В процессе") shouldBe true
             exportDialogPreview(last(), "journal-active-ru")
             plain(last().buttons.first().tooltip).contains("Защитите участок") shouldBe true
             verify(exactly = 0) { provider.track(any(), any()) }
@@ -278,8 +326,8 @@ private class JournalFixture(
     private val runtime = PaperDialogRuntime::class.java.declaredConstructors.first { it.parameterCount == 2 }
         .apply { isAccessible = true }.newInstance(plugin, presenter) as PaperDialogRuntime
     private val text = RankLocale.fresh(Path.of("src/main/resources"), { language }, { false })
-    private val shownAt = Instant.parse("2026-12-27T12:15:00Z")
-    private val personal = DailyQuestDialogController(runtime, load = { dailyReads++; daily },
+    val shownAt = Instant.parse("2026-12-27T12:15:00Z")
+    val personal = DailyQuestDialogController(runtime, load = { dailyReads++; daily },
         tasks = tasks, locale = { text }, openRank = {}, now = { shownAt })
     private val clan = ClanQuestDialogController(runtime, { clanReads++; team }, tasks, { text })
     val controller = QuestJournalDialogController(runtime, { provider.takeIf { available } },

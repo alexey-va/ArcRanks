@@ -115,7 +115,7 @@ class QuestJournalDialogController(
             if (team != null && team.quests.isNotEmpty()) addClan(player, visit, team, shownAt)
             if (warning != null) add(RankAtlas.control(button("refresh", tr("quest-journal.refresh", player)) {
                 if (current(player, visit)) open(player, visit.folded)
-            }, RankAtlas.Control.BLUE, RankAtlas.Icon.HOURGLASS))
+            }, RankAtlas.Control.BLUE, RankAtlas.Icon.HOURGLASS, size = RankAtlas.HALF))
         }
         val message = when {
             warning != null -> warning
@@ -126,7 +126,7 @@ class QuestJournalDialogController(
         val screen = PaperDialogScreen(
             id = "ranks.journal", title = tr("quest-journal.title", player),
             body = if (message == null) emptyList() else listOf(RankAtlas.panel { line(tr(message, player)) }),
-            buttons = actions, columns = 1,
+            buttons = actions, columns = 2,
         )
         val close = closeOnEscape(player)
         val view = RankAtlas.decorate(player, runtime, locale(), screen, close)
@@ -146,7 +146,7 @@ class QuestJournalDialogController(
             add(heading(player, visit, section, quests.count { it.completed }, quests.size,
                 board.expiresAt(quests.first().quest), shownAt))
             if (section in visit.folded) continue
-            addAll(personal.rows(player, board, quests, shownAt) { state ->
+            addAll(personal.rows(player, board, quests, shownAt, compact = true) { state ->
                 if (leave(player, visit)) personal.showDetail(player, board, state)
             })
         }
@@ -159,7 +159,7 @@ class QuestJournalDialogController(
         add(heading(player, visit, Section.CLAN, board.completedCount, board.quests.size, deadline, shownAt))
         if (Section.CLAN in visit.folded) return
         board.quests.forEach { state ->
-            add(clan.row(player, board, state) {
+            add(clan.row(player, board, state, compact = true) {
                 if (leave(player, visit)) {
                     if (board.clanId == clanId(player.uniqueId)) clan.detail(player, board, state)
                     else open(player, visit.folded)
@@ -173,11 +173,15 @@ class QuestJournalDialogController(
     ): PaperDialogButton {
         val expanded = section !in visit.folded
         val name = section.name.lowercase()
-        val caption = locale().render("quest-journal.section-$name", player, mapOf(
+        val values = mapOf(
             "done" to locale().text(done), "total" to locale().text(total),
             "time" to locale().renderQuestTimeRemaining(deadline, player, shownAt),
+        )
+        val caption = locale().render("quest-journal.tab-$name", player, values)
+        val tip = TooltipLayout.dialog(listOf(
+            locale().render("quest-journal.section-$name", player, values),
+            tr(if (expanded) "quest-journal.collapse" else "quest-journal.expand", player),
         ))
-        val tip = tr(if (expanded) "quest-journal.collapse" else "quest-journal.expand", player)
         val action = button("section_$name", caption, tip) {
             if (current(player, visit)) {
                 visit.folded = if (expanded) visit.folded + section else visit.folded - section
@@ -189,18 +193,18 @@ class QuestJournalDialogController(
 
     private fun homeRow(player: Player, visit: Visit, home: StoryQuestService.Quest): PaperDialogButton {
         val state = when {
-            home.status() == StoryQuestService.Status.COMPLETED -> "completed"
-            home.tracked() -> "selected"
-            else -> "normal"
+            home.status() == StoryQuestService.Status.COMPLETED -> RankAtlas.State.COMPLETED
+            home.tracked() -> RankAtlas.State.SELECTED
+            else -> RankAtlas.State.NORMAL
         }
         val title = tr("quest-journal.first-home-name", player)
-        val caption = locale().render("dialogs.atlas.goal-$state", player, mapOf("goal" to title))
+        val caption = locale().render("dialogs.atlas.goal-${state.name.lowercase()}", player, mapOf("goal" to title))
         val progress = locale().render("dialogs.atlas.progress", player, mapOf(
             "value" to locale().text(home.completedSteps()), "target" to locale().text(home.totalSteps()),
         ))
         val status = tr("quest-journal.status-" + home.status().name.lowercase(), player)
         val tip = TooltipLayout.dialog(buildList {
-            add(title)
+            add(title.append(Component.text(" · ")).append(status))
             if (home.status() == StoryQuestService.Status.ACTIVE && home.currentGoal().isNotBlank() &&
                 locale().usesRussian(player)) {
                 // ARC currently supplies its live construction instruction only in Russian.
@@ -224,11 +228,11 @@ class QuestJournalDialogController(
                 }
             }
         }
-        return QuestJournalLayout.story(action, RankAtlas.Icon.HOUSE, progress, status)
+        return QuestCompactCard.render(action, RankAtlas.Icon.HOUSE, progress, state)
     }
 
     private fun button(id: String, label: Component, tooltip: Component = Component.empty(), action: () -> Unit) =
-        PaperDialogButton(PaperDialogActionId.of(id), label, tooltip = tooltip, width = RankAtlas.QUEST_WIDTH, onClick = { action() })
+        PaperDialogButton(PaperDialogActionId.of(id), label, tooltip = tooltip, width = RankAtlas.HALF, onClick = { action() })
 
     private fun tr(key: String, player: Player) = locale().render(key, player)
     private fun current(player: Player, visit: Visit) =

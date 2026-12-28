@@ -94,21 +94,24 @@ class ClanQuestDialogController(
     }
 
     internal fun row(
-        player: Player, board: ClanQuestBoard, state: ClanQuestProgress, onOpen: () -> Unit,
+        player: Player, board: ClanQuestBoard, state: ClanQuestProgress, compact: Boolean = false, onOpen: () -> Unit,
     ): PaperDialogButton {
         val values = questValues(player, state)
         val style = when {
-            state.completed -> "completed"
-            !board.contributionAllowed -> "locked"
-            else -> "normal"
+            state.completed -> RankAtlas.State.COMPLETED
+            !board.contributionAllowed -> RankAtlas.State.LOCKED
+            else -> RankAtlas.State.NORMAL
         }
-        val label = tr("dialogs.atlas.goal-$style", player, mapOf("goal" to values.getValue("quest")))
+        val name = if (compact) tr("clan-quests.${state.quest.textId}.grid-name", player) else values.getValue("quest")
+        val label = tr("dialogs.atlas.goal-${style.name.lowercase()}", player, mapOf("goal" to name))
         val tip = TooltipLayout.dialog(buildList {
             add(values.getValue("quest"))
+            val award = tr(if (state.completed) "clan-dialog.reward-earned" else "clan-dialog.reward", player, values)
+            if (compact) add(award)
             add(tr("clan-quests.${state.quest.textId}.description", player))
             add(Component.empty())
             add(tr("clan-dialog.participants", player, values))
-            add(tr(if (state.completed) "clan-dialog.reward-earned" else "clan-dialog.reward", player, values))
+            if (!compact) add(award)
             add(tr("clan-dialog.renown-explanation", player))
             if (!board.contributionAllowed) add(tr("dialogs.atlas.bound", player, boardValues(board)))
         })
@@ -120,6 +123,7 @@ class ClanQuestDialogController(
             else -> RankAtlas.Icon.SWORD
         }
         val progress = tr("dialogs.atlas.progress", player, values)
+        if (compact) return QuestCompactCard.render(action, icon, progress, style)
         val reward = tr("quest-journal.renown", player, values)
         return RankAtlas.questRow(action, icon, progress, reward, progress.append(Component.space()).append(reward))
     }

@@ -220,6 +220,9 @@ async function readDailyGoal(dialog) {
   await dialog.waitForAction('goal_harvest_wheat');
   const goalKey = dialog.actionKeys().find(key => key.startsWith('goal_'));
   assert.equal(goalKey, 'goal_harvest_wheat');
+  // The dialog codec omits columns when it equals the vanilla default, two.
+  assert.equal(dialog.current().columns ?? 2, 2, 'The journal must use a two-column grid');
+  assert.ok(dialog.current().actions.every(action => action.width === 143), 'Every journal cell uses half width');
   assert.ok(!dialog.actionKeys().some(key => key.startsWith('facts_')), 'One quest must be one action');
   const summary = plain(dialog.action(goalKey)?.label);
   const boardProgress = summary.match(/(\d+)\s*\/\s*(\d+)/);

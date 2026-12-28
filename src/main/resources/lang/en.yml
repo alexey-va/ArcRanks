@@ -1674,6 +1674,7 @@ daily:
     collection: '<italic:false><#b8b8b8><quest-name> <#22d3ee><value>/<target>'
 
   harvest:
+    grid-name: '<italic:false>Harvest'
     name: '<italic:false><#22d3ee>Harvest mature crops'
     short-name: '<italic:false>Harvest crops'
     description:
@@ -1688,6 +1689,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   fish:
+    grid-name: '<italic:false>Fishing'
     name: '<italic:false><#22d3ee>Catch fish'
     short-name: '<italic:false>Catch fish'
     description:
@@ -1700,6 +1702,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed:
+    grid-name: '<italic:false>Breeding'
     name: '<italic:false><#22d3ee>Breed animals'
     short-name: '<italic:false>Breed animals'
     description:
@@ -1712,6 +1715,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft:
+    grid-name: '<italic:false>Crafting'
     name: '<italic:false><#22d3ee>Craft any items'
     short-name: '<italic:false>Craft items'
     description:
@@ -1724,6 +1728,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt:
+    grid-name: '<italic:false>Furnace'
     name: '<italic:false><#22d3ee>Prepare items in a furnace'
     short-name: '<italic:false>Use a furnace'
     description:
@@ -1736,6 +1741,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   enchant:
+    grid-name: '<italic:false>Enchanting'
     name: '<italic:false><#22d3ee>Enchant any item'
     short-name: '<italic:false>Enchant an item'
     description:
@@ -1748,6 +1754,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smith:
+    grid-name: '<italic:false>Smithing'
     name: '<italic:false><#22d3ee>Use a smithing table'
     short-name: '<italic:false>Use a smithing table'
     description:
@@ -1760,6 +1767,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   travel:
+    grid-name: '<italic:false>Travel'
     name: '<italic:false><#22d3ee>Travel through the world'
     short-name: '<italic:false>Travel blocks'
     description:
@@ -1805,6 +1813,7 @@ daily:
       name: '<italic:false><#92bed8>To the mount yard ›</color>'
       tooltip: '<italic:false><#e8dfd2>Teleport to the mount yard on Spawn. Choose your own mount and start riding when you arrive.</color>'
   advancement:
+    grid-name: '<italic:false>Advancement'
     name: '<italic:false><#22d3ee>Earn a new advancement'
     short-name: '<italic:false>Earn an advancement'
     description:
@@ -1817,6 +1826,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   dungeon:
+    grid-name: '<italic:false>Dungeon'
     name: '<italic:false><#22d3ee>Complete any dungeon'
     short-name: '<italic:false>Any dungeon'
     description:
@@ -1829,6 +1839,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   dungeon_mines:
+    grid-name: '<italic:false>The Mines'
     name: '<italic:false><#22d3ee>Complete The Mines'
     short-name: '<italic:false>Complete The Mines'
     description:
@@ -1841,6 +1852,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   build:
+    grid-name: '<italic:false>Building'
     name: '<italic:false><#22d3ee>Place blocks by hand'
     short-name: '<italic:false>Place blocks'
     description:
@@ -1853,6 +1865,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   decorate:
+    grid-name: '<italic:false>Decor'
     name: '<italic:false><#22d3ee>Place item frames or paintings'
     short-name: '<italic:false>Place decorations'
     description:
@@ -1865,6 +1878,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   builder_use:
+    grid-name: '<italic:false>Tool builds'
     name: '<italic:false><#22d3ee>Build with the construction tool'
     short-name: '<italic:false>Confirm a build'
     description:
@@ -1879,6 +1893,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   builder_blocks:
+    grid-name: '<italic:false>Tool blocks'
     name: '<italic:false><#22d3ee>Place blocks with the tool'
     short-name: '<italic:false>Build with the tool'
     description:
@@ -1893,6 +1908,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   trade:
+    grid-name: '<italic:false>Trading'
     name: '<italic:false><#22d3ee>Trade with villagers'
     short-name: '<italic:false>Trade with villagers'
     description:
@@ -1905,6 +1921,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   contract_items:
+    grid-name: '<italic:false>Supplies'
     name: '<italic:false><#22d3ee>Supply resources for orders'
     short-name: '<italic:false>Deliver resources'
     description:
@@ -1919,6 +1936,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   contract_deliveries:
+    grid-name: '<italic:false>Deliveries'
     name: '<italic:false><#22d3ee>Make deliveries for orders'
     short-name: '<italic:false>Make a delivery'
     description:
@@ -1933,6 +1951,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   community:
+    grid-name: '<italic:false>Team play'
     name: '<italic:false><#22d3ee>Play together'
     short-name: '<italic:false>Play together'
     description:
@@ -1945,6 +1964,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   play_active:
+    grid-name: '<italic:false>Stay active'
     name: '<italic:false><#22d3ee>Play without going AFK'
     short-name: '<italic:false>Stay active'
     description:
@@ -1957,6 +1977,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   farm_job:
+    grid-name: '<italic:false>Farm shift'
     name: '<italic:false><#22d3ee>Complete a farm shift'
     short-name: '<italic:false>Finish a farm shift'
     description:
@@ -1969,6 +1990,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   lumber_job:
+    grid-name: '<italic:false>Mill shift'
     name: '<italic:false><#22d3ee>Complete a lumbermill shift'
     short-name: '<italic:false>Finish a mill shift'
     description:
@@ -1981,6 +2003,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   mine_job:
+    grid-name: '<italic:false>Mine shift'
     name: '<italic:false><#22d3ee>Complete a mine shift'
     short-name: '<italic:false>Finish a mine shift'
     description:
@@ -1993,6 +2016,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   long_walk:
+    grid-name: '<italic:false>Trek'
     name: '<italic:false><#22d3ee>Travel a long distance'
     short-name: '<italic:false>Travel blocks'
     description:
@@ -2005,6 +2029,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_harvest:
+    grid-name: '<italic:false>Crops'
     name: '<italic:false><#c4abff>Harvest week'
     short-name: '<italic:false>Harvest crops'
     description:
@@ -2015,6 +2040,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_angler:
+    grid-name: '<italic:false>Angling week'
     name: '<italic:false><#c4abff>Angling week'
     short-name: '<italic:false>Catch fish'
     description:
@@ -2025,6 +2051,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_workshop:
+    grid-name: '<italic:false>Workshop'
     name: '<italic:false><#c4abff>Workshop week'
     short-name: '<italic:false>Work at the workshop'
     description:
@@ -2035,6 +2062,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_builder:
+    grid-name: '<italic:false>Big build'
     name: '<italic:false><#c4abff>The big build'
     short-name: '<italic:false>Build and decorate'
     description:
@@ -2045,6 +2073,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_expedition:
+    grid-name: '<italic:false>Expedition'
     name: '<italic:false><#c4abff>Weekly expedition'
     short-name: '<italic:false>Go on an expedition'
     description:
@@ -2055,6 +2084,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_town:
+    grid-name: '<italic:false>Town aid'
     name: '<italic:false><#c4abff>Helping the town'
     short-name: '<italic:false>Help the town'
     description:
@@ -2065,6 +2095,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_ranch:
+    grid-name: '<italic:false>Ranch work'
     name: '<italic:false><#c4abff>Ranch work'
     short-name: '<italic:false>Tend the ranch'
     description:
@@ -2075,6 +2106,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   weekly_trail:
+    grid-name: '<italic:false>Trails'
     name: '<italic:false><#c4abff>Distant trails'
     short-name: '<italic:false>Explore the world'
     description:
@@ -2100,6 +2132,7 @@ daily:
     - '<italic:false><#fb7185>Completed — reward needs review.'
     - '<italic:false><#b8b8b8>Contact an administrator.'
   harvest_wheat:
+    grid-name: '<italic:false>Wheat'
     name: '<italic:false><#22d3ee>Harvest wheat'
     short-name: '<italic:false>Harvest wheat'
     description:
@@ -2112,6 +2145,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   harvest_carrots:
+    grid-name: '<italic:false>Carrots'
     name: '<italic:false><#22d3ee>Harvest carrots'
     short-name: '<italic:false>Harvest carrots'
     description:
@@ -2124,6 +2158,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   harvest_potatoes:
+    grid-name: '<italic:false>Potatoes'
     name: '<italic:false><#22d3ee>Harvest potatoes'
     short-name: '<italic:false>Harvest potatoes'
     description:
@@ -2136,6 +2171,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   harvest_beetroots:
+    grid-name: '<italic:false>Beetroot'
     name: '<italic:false><#22d3ee>Harvest beetroots'
     short-name: '<italic:false>Harvest beetroots'
     description:
@@ -2148,6 +2184,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_cow:
+    grid-name: '<italic:false>Calves'
     name: '<italic:false><#22d3ee>Breed cows'
     short-name: '<italic:false>Breed cows'
     description:
@@ -2160,6 +2197,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_sheep:
+    grid-name: '<italic:false>Lambs'
     name: '<italic:false><#22d3ee>Breed sheep'
     short-name: '<italic:false>Breed sheep'
     description:
@@ -2172,6 +2210,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_pig:
+    grid-name: '<italic:false>Piglets'
     name: '<italic:false><#22d3ee>Breed pigs'
     short-name: '<italic:false>Breed pigs'
     description:
@@ -2184,6 +2223,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_chicken:
+    grid-name: '<italic:false>Chicks'
     name: '<italic:false><#22d3ee>Breed chickens'
     short-name: '<italic:false>Breed chickens'
     description:
@@ -2196,6 +2236,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_rabbit:
+    grid-name: '<italic:false>Baby rabbits'
     name: '<italic:false><#22d3ee>Breed rabbits'
     short-name: '<italic:false>Breed rabbits'
     description:
@@ -2208,6 +2249,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_horse:
+    grid-name: '<italic:false>Foals'
     name: '<italic:false><#22d3ee>Breed horses'
     short-name: '<italic:false>Breed horses'
     description:
@@ -2220,6 +2262,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_wolf:
+    grid-name: '<italic:false>Wolf pups'
     name: '<italic:false><#22d3ee>Breed wolves'
     short-name: '<italic:false>Breed wolves'
     description:
@@ -2232,6 +2275,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   breed_cat:
+    grid-name: '<italic:false>Kittens'
     name: '<italic:false><#22d3ee>Breed cats'
     short-name: '<italic:false>Breed cats'
     description:
@@ -2244,6 +2288,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   fish_cod:
+    grid-name: '<italic:false>Cod'
     name: '<italic:false><#22d3ee>Catch cod'
     short-name: '<italic:false>Catch cod'
     description:
@@ -2256,6 +2301,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   fish_salmon:
+    grid-name: '<italic:false>Salmon'
     name: '<italic:false><#22d3ee>Catch salmon'
     short-name: '<italic:false>Catch salmon'
     description:
@@ -2268,6 +2314,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   fish_pufferfish:
+    grid-name: '<italic:false>Pufferfish'
     name: '<italic:false><#22d3ee>Catch pufferfish'
     short-name: '<italic:false>Catch pufferfish'
     description:
@@ -2280,6 +2327,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   fish_tropical_fish:
+    grid-name: '<italic:false>Tropical fish'
     name: '<italic:false><#22d3ee>Catch tropical fish'
     short-name: '<italic:false>Catch tropical fish'
     description:
@@ -2292,6 +2340,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_iron_ingot:
+    grid-name: '<italic:false>Smelt iron'
     name: '<italic:false><#22d3ee>Smelt iron'
     short-name: '<italic:false>Smelt iron'
     description:
@@ -2304,6 +2353,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_gold_ingot:
+    grid-name: '<italic:false>Smelt gold'
     name: '<italic:false><#22d3ee>Smelt gold'
     short-name: '<italic:false>Smelt gold'
     description:
@@ -2316,6 +2366,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_copper_ingot:
+    grid-name: '<italic:false>Smelt copper'
     name: '<italic:false><#22d3ee>Smelt copper'
     short-name: '<italic:false>Smelt copper'
     description:
@@ -2328,6 +2379,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_glass:
+    grid-name: '<italic:false>Smelt glass'
     name: '<italic:false><#22d3ee>Smelt glass'
     short-name: '<italic:false>Smelt glass'
     description:
@@ -2340,6 +2392,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_stone:
+    grid-name: '<italic:false>Smelt stone'
     name: '<italic:false><#22d3ee>Smelt stone'
     short-name: '<italic:false>Smelt stone'
     description:
@@ -2352,6 +2405,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_charcoal:
+    grid-name: '<italic:false>Charcoal'
     name: '<italic:false><#22d3ee>Make charcoal in a furnace'
     short-name: '<italic:false>Make charcoal'
     description:
@@ -2364,6 +2418,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_baked_potato:
+    grid-name: '<italic:false>Baked potato'
     name: '<italic:false><#22d3ee>Bake potatoes'
     short-name: '<italic:false>Bake potatoes'
     description:
@@ -2376,6 +2431,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   smelt_cooked_beef:
+    grid-name: '<italic:false>Cook steak'
     name: '<italic:false><#22d3ee>Cook steak'
     short-name: '<italic:false>Cook steak'
     description:
@@ -2388,6 +2444,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_bread:
+    grid-name: '<italic:false>Bread'
     name: '<italic:false><#22d3ee>Craft bread'
     short-name: '<italic:false>Craft bread'
     description:
@@ -2400,6 +2457,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_torch:
+    grid-name: '<italic:false>Torches'
     name: '<italic:false><#22d3ee>Craft torches'
     short-name: '<italic:false>Craft torches'
     description:
@@ -2412,6 +2470,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_chest:
+    grid-name: '<italic:false>Chests'
     name: '<italic:false><#22d3ee>Craft chests'
     short-name: '<italic:false>Craft chests'
     description:
@@ -2424,6 +2483,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_barrel:
+    grid-name: '<italic:false>Barrels'
     name: '<italic:false><#22d3ee>Craft barrels'
     short-name: '<italic:false>Craft barrels'
     description:
@@ -2436,6 +2496,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_ladder:
+    grid-name: '<italic:false>Ladders'
     name: '<italic:false><#22d3ee>Craft ladders'
     short-name: '<italic:false>Craft ladders'
     description:
@@ -2448,6 +2509,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_oak_fence:
+    grid-name: '<italic:false>Oak fence'
     name: '<italic:false><#22d3ee>Craft oak fences'
     short-name: '<italic:false>Craft oak fences'
     description:
@@ -2460,6 +2522,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_stone_bricks:
+    grid-name: '<italic:false>Stone bricks'
     name: '<italic:false><#22d3ee>Craft stone bricks'
     short-name: '<italic:false>Craft stone bricks'
     description:
@@ -2472,6 +2535,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   craft_paper:
+    grid-name: '<italic:false>Paper'
     name: '<italic:false><#22d3ee>Craft paper'
     short-name: '<italic:false>Craft paper'
     description:
@@ -2484,6 +2548,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   build_glass:
+    grid-name: '<italic:false>Place glass'
     name: '<italic:false><#22d3ee>Place glass blocks'
     short-name: '<italic:false>Place glass'
     description:
@@ -2496,6 +2561,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   build_stone_bricks:
+    grid-name: '<italic:false>Lay stone'
     name: '<italic:false><#22d3ee>Place stone bricks'
     short-name: '<italic:false>Place stone bricks'
     description:
@@ -2508,6 +2574,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   build_bricks:
+    grid-name: '<italic:false>Clay bricks'
     name: '<italic:false><#22d3ee>Place bricks'
     short-name: '<italic:false>Place bricks'
     description:
@@ -2520,6 +2587,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   build_oak_planks:
+    grid-name: '<italic:false>Oak planks'
     name: '<italic:false><#22d3ee>Place oak planks'
     short-name: '<italic:false>Place oak planks'
     description:
@@ -2532,6 +2600,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   bakery_order:
+    grid-name: '<italic:false>Bakery'
     name: '<italic:false><#f4bd6a>Wheat first, then bread'
     short-name: '<italic:false>Make bread'
     description:
@@ -2544,6 +2613,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   forge_route:
+    grid-name: '<italic:false>Forge supply'
     name: '<italic:false><#f4bd6a>Mine, smelt and supply the forge'
     short-name: '<italic:false>Supply the forge'
     description:
@@ -2556,6 +2626,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   expedition_supply:
+    grid-name: '<italic:false>Dungeon prep'
     name: '<italic:false><#f4bd6a>Torches first, then a dungeon'
     short-name: '<italic:false>Prepare for a dungeon'
     description:
@@ -2568,6 +2639,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   work_choice:
+    grid-name: '<italic:false>Work shift'
     name: '<italic:false><#f4bd6a>Choose and complete a shift'
     short-name: '<italic:false>Finish a shift'
     description:
@@ -2580,6 +2652,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   builder_choice:
+    grid-name: '<italic:false>Build choice'
     name: '<italic:false><#f4bd6a>Build by hand or with the tool'
     short-name: '<italic:false>Place blocks'
     description:
@@ -2592,6 +2665,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   harvest_basket:
+    grid-name: '<italic:false>3 crops'
     name: '<italic:false><#f4bd6a>Three crop types out of four'
     short-name: '<italic:false>Harvest three crops'
     description:
@@ -2604,6 +2678,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   artisan_collection:
+    grid-name: '<italic:false>3 recipes'
     name: '<italic:false><#f4bd6a>Three crafted types out of four'
     short-name: '<italic:false>Craft three types'
     description:
@@ -2616,6 +2691,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   angler_collection:
+    grid-name: '<italic:false>2 fish types'
     name: '<italic:false><#f4bd6a>Two fish types out of four'
     short-name: '<italic:false>Catch two fish types'
     description:
@@ -2628,6 +2704,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   homestead:
+    grid-name: '<italic:false>Homestead'
     name: '<italic:false><#f4bd6a>Animals, crops and building'
     short-name: '<italic:false>Develop a homestead'
     description:
@@ -2640,6 +2717,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   dungeon_challenge:
+    grid-name: '<italic:false>Bonus run'
     name: '<italic:false><#f4bd6a>Clear any dungeon for a bonus'
     short-name: '<italic:false>Any dungeon'
     description:
@@ -2654,6 +2732,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   town_iron:
+    grid-name: '<italic:false>Deliver iron'
     name: '<italic:false><#f4bd6a>Deliver iron to the forge'
     short-name: '<italic:false>Deliver iron'
     description:
@@ -2666,6 +2745,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   town_coal:
+    grid-name: '<italic:false>Deliver coal'
     name: '<italic:false><#f4bd6a>Deliver coal to the forge'
     short-name: '<italic:false>Deliver coal'
     description:
@@ -2678,6 +2758,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   team_shift:
+    grid-name: '<italic:false>Team shift'
     name: '<italic:false><#f4bd6a>Complete a shift as a team'
     short-name: '<italic:false>Work as a team'
     description:
@@ -2690,6 +2771,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   vote:
+    grid-name: '<italic:false>Vote'
     name: '<italic:false><#f4bd6a>Vote for the server'
     short-name: '<italic:false>Vote for the server'
     description:
@@ -2702,6 +2784,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   discord_link:
+    grid-name: '<italic:false>Discord'
     name: '<italic:false><#f4bd6a>Link Discord'
     short-name: '<italic:false>Link Discord'
     description:
@@ -2714,6 +2797,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   telegram_link:
+    grid-name: '<italic:false>Telegram'
     name: '<italic:false><#f4bd6a>Link Telegram'
     short-name: '<italic:false>Link Telegram'
     description:
@@ -2750,6 +2834,7 @@ daily:
     error: '<prefix> <#ff9f0f>Could not replace the quest. Try again later.</color>'
 
   sidejob_order:
+    grid-name: '<italic:false>Side job'
     name: '<italic:false><#22d3ee>Complete a side-job order'
     short-name: '<italic:false>Finish a side job'
     description:
@@ -2764,6 +2849,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   furniture_craft:
+    grid-name: '<italic:false>Furniture'
     name: '<italic:false><#22d3ee>Make furniture in the workshop'
     short-name: '<italic:false>Make furniture'
     description:
@@ -2776,6 +2862,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   casino_play:
+    grid-name: '<italic:false>Casino'
     name: '<italic:false><#22d3ee>Finish a casino game'
     short-name: '<italic:false>Play a casino game'
     description:
@@ -2790,6 +2877,7 @@ daily:
       - '<italic:false>'
       - '<italic:false><#b8b8b8>Progress: <#22d3ee><value>/<target>'
   mount_ride:
+    grid-name: '<italic:false>Ride a mount'
     name: '<italic:false><#22d3ee>Ride your own mount'
     short-name: '<italic:false>Ride your mount'
     description:
@@ -2864,21 +2952,27 @@ clan-dialog:
 
 clan-quests:
   elite_hunt:
+    grid-name: '<italic:false>Elite hunt'
     name: '<italic:false><#ffffff>Elite hunters</color>'
     description: '<italic:false><#e8dfd2>Fight the same elite enemies together. A victory counts when at least two clanmates actually dealt damage to that enemy.</color>'
   boss_hunt:
+    grid-name: '<italic:false>Boss hunt'
     name: '<italic:false><#ffffff>Together against a boss</color>'
     description: '<italic:false><#e8dfd2>Find a boss and defeat it together. At least two clanmates must damage it during the same fight.</color>'
   dungeon_run:
+    grid-name: '<italic:false>Clan run'
     name: '<italic:false><#ffffff>Clan expedition</color>'
     description: '<italic:false><#e8dfd2>Form a party and complete a dungeon together. At least two clanmates must be present at both the start and finish.</color>'
   arena_training:
+    grid-name: '<italic:false>Sparring'
     name: '<italic:false><#ffffff>Clan sparring</color>'
     description: '<italic:false><#e8dfd2>Enter the PvP arena with your clanmates. Fight on the same side in team matches, or spar in duels and free-for-all matches.</color>'
   combat_patrol:
+    grid-name: '<italic:false>Patrol'
     name: '<italic:false><#ffffff>Combat patrol</color>'
     description: '<italic:false><#e8dfd2>Defeat elite enemies and a boss together. Each victory needs real damage from at least two clanmates.</color>'
   battle_campaign:
+    grid-name: '<italic:false>Battle prep'
     name: '<italic:false><#ffffff>Battle preparation</color>'
     description: '<italic:false><#e8dfd2>Visit the PvP arena with your clanmates and complete a dungeon together. Finish the two parts in either order.</color>'
 
@@ -2897,6 +2991,9 @@ quest-display:
   failed: '<italic:false><#ffad52>Your choice could not be saved. Please try again.</color>'
 
 quest-journal:
+  tab-daily: '<italic:false><#fff0d8>Daily</color>  <#b0f3db><done>/<total></color>'
+  tab-weekly: '<italic:false><#fff0d8>Weekly</color>  <#b0f3db><done>/<total></color>'
+  tab-clan: '<italic:false><#fff0d8>Clan</color>  <#b0f3db><done>/<total></color>'
   title: '<italic:false><#c4abff><bold>Quest journal</bold></color>'
   first-home-name: '<italic:false>First Home'
   section-daily: '<italic:false><#fff0d8>Daily</color>  <#b0f3db><done>/<total></color>  <#d4e5ed>·  <time></color>'

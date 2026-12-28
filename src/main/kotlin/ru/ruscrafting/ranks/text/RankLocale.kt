@@ -279,9 +279,15 @@ class RankLocale private constructor(
             val catalog = ConfigLocaleCatalog(config)
             return object : LocaleCatalog {
                 override fun scalar(path: String): String? = catalog.scalar(path)?.takeIf(String::isNotBlank)
-                    ?: if (path.startsWith("daily.") && path.endsWith(".short-name")) {
-                        catalog.scalar(path.removeSuffix(".short-name") + ".name")
-                    } else null
+                    ?: when {
+                        path.endsWith(".grid-name") && (path.startsWith("daily.") || path.startsWith("clan-quests.")) -> {
+                            val base = path.removeSuffix(".grid-name")
+                            catalog.scalar("$base.short-name")?.takeIf(String::isNotBlank) ?: catalog.scalar("$base.name")
+                        }
+                        path.startsWith("daily.") && path.endsWith(".short-name") ->
+                            catalog.scalar(path.removeSuffix(".short-name") + ".name")
+                        else -> null
+                    }
 
                 override fun lines(path: String): List<String>? = catalog.lines(path)
             }
@@ -526,6 +532,7 @@ class RankLocale private constructor(
         val DIALOG_SCALAR_PATHS = setOf(
             "quest-journal.title", "quest-journal.first-home-name", "quest-journal.first-home-tip", "quest-journal.steps",
             "quest-journal.section-daily", "quest-journal.section-weekly", "quest-journal.section-clan",
+            "quest-journal.tab-daily", "quest-journal.tab-weekly", "quest-journal.tab-clan",
             "quest-journal.collapse", "quest-journal.expand", "quest-journal.renown",
             "quest-journal.status-available", "quest-journal.status-active", "quest-journal.status-completed",
             "quest-journal.personal-error", "quest-journal.clan-error", "quest-journal.unavailable", "quest-journal.refresh",

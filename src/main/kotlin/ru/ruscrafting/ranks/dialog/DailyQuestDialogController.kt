@@ -172,10 +172,10 @@ class DailyQuestDialogController(
         ), reopen = { loadBoard(player, period, CATALOG_ID) })
     }
 
-    /** The journal and explicit period shortcuts share exactly the same goal, reward and tooltip. */
+    /** Both the compact journal and the full-width period lists read the same issued assignment. */
     internal fun rows(
         player: Player, board: DailyQuestBoard, quests: List<DailyQuestProgress>, shownAt: Instant,
-        onOpen: (DailyQuestProgress) -> Unit,
+        compact: Boolean = false, onOpen: (DailyQuestProgress) -> Unit,
     ): List<PaperDialogButton> {
         val trackedId = selected(player.uniqueId, board)
         return quests.map { state ->
@@ -189,15 +189,16 @@ class DailyQuestDialogController(
             }
             // A chain shows the current action. Choice and collection counters belong to the whole objective.
             val step = view.stepTextId?.takeIf { quest.plan?.mode == QuestMode.CHAIN }
-            val name = shortQuestName(player, state, step)
+            val name = shortQuestName(player, state, step, compact)
             val caption = tr("dialogs.atlas.goal-${style.name.lowercase()}", player, mapOf("goal" to name))
             val progress = tr("dialogs.atlas.progress", player, mapOf(
                 "value" to locale().text(if (step == null) state.value else view.value),
                 "target" to locale().text(if (step == null) quest.target else view.target),
             ))
             val values = questValues(player, state, board)
-            val tip = questTooltip(player, state, board, shownAt, values)
+            val tip = questTooltip(player, state, board, shownAt, values, compact)
             val action = button("goal_${quest.id}", caption, tip) { onOpen(state) }
+            if (compact) return@map QuestCompactCard.render(action, questIcon(view.objective), progress, style)
             val coins = if (quest.money > 0) tr("daily.tracking.bossbar-money", player, mapOf("amount" to values.getValue("money"))) else null
             val tokens = if (quest.tokens > 0) tr("daily.tracking.bossbar-tokens", player, mapOf("amount" to values.getValue("tokens"))) else null
             val payout = Component.join(JoinConfiguration.separator(Component.space()), listOfNotNull(coins, tokens))
@@ -463,6 +464,7 @@ class DailyQuestDialogController(
 
     private fun questTooltip(
         player: Player, state: DailyQuestProgress, board: DailyQuestBoard, shownAt: Instant, values: Map<String, Component>,
+        compact: Boolean,
     ): Component {
         val text = locale()
         val quest = state.quest
@@ -470,10 +472,22 @@ class DailyQuestDialogController(
         val unavailable = quest.id in board.unavailableQuestIds
         // At the minimum GUI size a native tooltip wraps at 160px. Keep the full plan and delivery rules in detail.
         val rows = buildList {
-            add(displayQuestName(player, state))
+            val name = displayQuestName(player, state)
+            // A new period can start in the second column, beside the previous period's last goal.
+            add(if (compact) tr("daily.period.${quest.period.name.lowercase()}.name", player, mapOf("quest-name" to name)) else name)
+            if (compact) {
+                when {
+                    quest.money > 0 && quest.tokens > 0 -> add(tr("daily.notification.reward-rare", player, values))
+                    quest.money > 0 -> add(tr("daily.notification.reward", player, values))
+                    quest.tokens > 0 -> add(tr("daily.notification.reward-tokens", player, values))
+                }
+                if (quest.itemPreset != null) add(tr("daily.notification.item", player, values))
+                if (quest.crateKey != null) add(tr("daily.notification.key", player, values))
+            }
             add(text.render("daily.period.remaining", player, mapOf(
                 "remaining" to text.renderQuestTimeRemaining(board.expiresAt(quest), player, shownAt),
             )))
+            if (compact) add(Component.empty())
             if (quest.period == QuestPeriod.WEEKLY || state.completed) add(text.renderQuestPeriodHint(board, state, player))
             when {
                 unavailable -> addAll(text.renderLines("daily.hints.unavailable", player, values))
@@ -501,16 +515,19 @@ class DailyQuestDialogController(
                 val (label, count) = completedGoals(player, values)
                 add(label.append(Component.space()).append(count))
             }
-            val rewards = quest.rewardLore(text, player, values)
-            if (rewards.isNotEmpty()) {
+            if (!compact) {
+                val rewards = quest.rewardLore(text, player, values)
                 if (quest.crateKey == null) addAll(rewards)
                 else addAll(rewards - tr("daily.key-delivery", player))
             }
         }
         val simple = plan == null && !state.completed && !unavailable && quest.challengePercent == 0 &&
             quest.period == QuestPeriod.DAILY && quest.tokens == 0L && quest.itemPreset == null && quest.crateKey == null
-        val tooltip = if (simple) TooltipLayout.dialog(rows.take(2) + Component.empty() + rows.drop(2))
-            else TooltipLayout.adaptNativeColors(Component.join(JoinConfiguration.newlines(), rows))
+        val tooltip = when {
+            compact -> TooltipLayout.dialog(rows)
+            simple -> TooltipLayout.dialog(rows.take(2) + Component.empty() + rows.drop(2))
+            else -> TooltipLayout.adaptNativeColors(Component.join(JoinConfiguration.newlines(), rows))
+        }
         if (quest.money > 0 || quest.tokens == 0L) return tooltip
         // Token-only reward lore uses a pack glyph. Old packs need an explicit unit as well.
         val fallback = tooltip.replaceText {
@@ -630,8 +647,11 @@ class DailyQuestDialogController(
         PlainTextComponentSerializer.plainText().serialize(tr("daily.${state.quest.textId}.name", player)),
     )
 
-    private fun shortQuestName(player: Player, state: DailyQuestProgress, step: String? = null): Component {
-        val short = tr("daily.${step ?: state.quest.textId}.short-name", player)
+    private fun shortQuestName(
+        player: Player, state: DailyQuestProgress, step: String? = null, compact: Boolean = false,
+    ): Component {
+        val key = if (compact) "grid-name" else "short-name"
+        val short = tr("daily.${step ?: state.quest.textId}.$key", player)
         return if (state.quest.tokens > 0) tr("daily.rare-name", player, mapOf("quest-name" to short)) else short
     }
 
