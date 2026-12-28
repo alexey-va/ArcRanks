@@ -2,10 +2,34 @@ package ru.ruscrafting.ranks.progress
 
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import org.bukkit.event.Event
+import org.bukkit.event.HandlerList
+import org.bukkit.event.Listener
 import java.math.BigDecimal
 import java.util.UUID
 
 class AuctionProgressIntegrationTest : StringSpec({
+    "opening the auction on the shared handler list never reaches the sale decoder" {
+        val listener = object : Listener {}
+        val handlers = HandlerList()
+        val opened = object : Event() {
+            override fun getHandlers() = handlers
+        }
+        val removed = FakeAuctionEvent(
+            FakeAuctionItem(42, UUID.randomUUID(), UUID.randomUUID(), BigDecimal.TEN, FakeStatus.PURCHASED),
+            handlers,
+        )
+        val decoded = mutableListOf<AuctionSaleProgress?>()
+        val executor = auctionRemovalExecutor(FakeAuctionEvent::class.java) {
+            decoded += decodeAuctionSale(it, maximumProgress = 100_000)
+        }
+
+        executor.execute(listener, opened)
+        decoded.size shouldBe 0
+        executor.execute(listener, removed)
+        decoded shouldBe listOf(AuctionSaleProgress(42, removed.item.sellerUniqueId, removed.item.buyerUniqueId, 10))
+    }
+
     "completed auction sales credit both identities using capped whole-price progress" {
         val seller = UUID.randomUUID()
         val buyer = UUID.randomUUID()
@@ -35,7 +59,9 @@ class AuctionProgressIntegrationTest : StringSpec({
     }
 })
 
-data class FakeAuctionEvent(val item: FakeAuctionItem)
+class FakeAuctionEvent(val item: FakeAuctionItem, private val sharedHandlers: HandlerList = HandlerList()) : Event() {
+    override fun getHandlers() = sharedHandlers
+}
 
 data class FakeAuctionItem(
     val id: Int,

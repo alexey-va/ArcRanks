@@ -34,7 +34,7 @@ class AuctionProgressIntegration(
             eventClass,
             object : Listener {},
             EventPriority.MONITOR,
-            EventExecutor { _, event -> onEvent(event) },
+            auctionRemovalExecutor(eventClass, ::onEvent),
             plugin,
             true,
         )
@@ -68,6 +68,12 @@ class AuctionProgressIntegration(
         const val AUCTION_SOURCE = "zauctionhouse_sale"
     }
 }
+
+// zAuctionHouse shares a Bukkit handler list with events such as AuctionOpenEvent.
+internal fun auctionRemovalExecutor(removalClass: Class<out Event>, onRemoval: (Event) -> Unit) =
+    EventExecutor { _, event ->
+        if (removalClass.isInstance(event)) onRemoval(event)
+    }
 
 internal data class AuctionSaleProgress(
     val listingId: Long,
