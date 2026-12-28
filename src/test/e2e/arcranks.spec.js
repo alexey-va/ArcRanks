@@ -223,9 +223,14 @@ async function readDailyGoal(dialog) {
   // The dialog codec omits columns when it equals the vanilla default, two.
   assert.equal(dialog.current().columns ?? 2, 2, 'The journal must use a two-column grid');
   assert.ok(dialog.current().actions.every(action => action.width === 143), 'Every journal cell uses half width');
-  const heading = dialog.actionKeys().indexOf('section_daily');
+  const cells = dialog.current().actions;
+  const goalIndex = cells.findIndex(cell => actionSuffix(cell) === goalKey);
+  assert.equal(goalIndex % 2, 0, 'An unpaired quest stays in the left column');
+  const filler = cells[goalIndex + 1];
+  assert.ok(filler && filler.action == null && filler.tooltip == null, 'The right cell is decoration only');
+  const heading = cells.findIndex(cell => actionSuffix(cell) === 'section_daily');
   assert.equal(heading % 2, 0, 'Start the daily divider on the left');
-  assert.equal(dialog.actionKeys()[heading + 1], 'section_daily_right');
+  assert.equal(actionSuffix(cells[heading + 1]), 'section_daily_right');
   assert.ok(!dialog.actionKeys().some(key => key.startsWith('facts_')), 'One quest must be one action');
   const summary = plain(dialog.action(goalKey)?.label);
   const boardProgress = summary.match(/(\d+)\s*\/\s*(\d+)/);

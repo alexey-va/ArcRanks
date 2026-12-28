@@ -172,7 +172,7 @@ class DailyQuestDialogController(
         ), reopen = { loadBoard(player, period, CATALOG_ID) })
     }
 
-    internal enum class Rows { CATALOG, GRID, BEFORE_SECTION }
+    internal enum class Rows { CATALOG, GRID }
 
     /** Both the compact journal and the full-width period lists read the same issued assignment. */
     internal fun rows(
@@ -181,7 +181,7 @@ class DailyQuestDialogController(
     ): List<PaperDialogButton> {
         val trackedId = selected(player.uniqueId, board)
         val compact = layout != Rows.CATALOG
-        return quests.flatMapIndexed { index, state ->
+        return quests.map { state ->
             val quest = state.quest
             val view = QuestTrackingView.of(state)
             val style = when {
@@ -202,10 +202,7 @@ class DailyQuestDialogController(
             val tip = questTooltip(player, state, board, shownAt, values, compact)
             val action = button("goal_${quest.id}", caption, tip) { onOpen(state) }
             val icon = questIcon(view.objective)
-            if (layout == Rows.BEFORE_SECTION && index == quests.lastIndex && index % 2 == 0) {
-                return@flatMapIndexed QuestJournalLayout.single(action, icon, "single_${quest.period.name.lowercase()}", progress)
-            }
-            if (compact) return@flatMapIndexed listOf(QuestCompactCard.render(action, icon, progress, style))
+            if (compact) return@map QuestCompactCard.render(action, icon, progress, style)
             val coins = if (quest.money > 0) tr("daily.tracking.bossbar-money", player, mapOf("amount" to values.getValue("money"))) else null
             val tokens = if (quest.tokens > 0) tr("daily.tracking.bossbar-tokens", player, mapOf("amount" to values.getValue("tokens"))) else null
             val payout = Component.join(JoinConfiguration.separator(Component.space()), listOfNotNull(coins, tokens))
@@ -216,7 +213,7 @@ class DailyQuestDialogController(
                 if (quest.itemPreset != null) add(tr("dialogs.atlas.item", player, values))
                 if (quest.crateKey != null) add(tr("daily.tracking.bossbar-key", player, mapOf("amount" to values.getValue("key-amount"))))
             })
-            listOf(RankAtlas.questRow(action, icon, progress, payout, fallback, quest.itemAmount, quest.crateKeyAmount))
+            RankAtlas.questRow(action, icon, progress, payout, fallback, quest.itemAmount, quest.crateKeyAmount)
         }
     }
 

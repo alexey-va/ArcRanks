@@ -14,6 +14,7 @@ import org.bukkit.plugin.Plugin
 import ru.arc.core.BukkitTaskScheduler
 import ru.arc.core.LifecycleTaskScope
 import ru.arc.paper.menu.DialogTextLayout
+import ru.arc.paper.menu.PaperDialogButton
 import ru.arc.paper.menu.PaperDialogRuntime
 import ru.arc.paper.menu.PaperDialogScreen
 import ru.arc.paper.testing.MockBukkitTestRuntime
@@ -40,13 +41,15 @@ class QuestJournalDialogControllerTest : FunSpec({
                 QuestPeriod.entries.forEach { period ->
                     add("section_" + period.name.lowercase())
                     add("section_" + period.name.lowercase() + "_right")
-                    addAll(board.quests.filter { it.quest.period == period }.map { "goal_" + it.quest.id })
+                    val goals = board.quests.filter { it.quest.period == period }
+                    addAll(goals.map { "goal_" + it.quest.id })
+                    if (goals.size % 2 == 1) add("fill_" + period.name.lowercase())
                 }
             }
             last().columns shouldBe 2
             last().body.isEmpty() shouldBe true
             last().buttons.all { it.width == 143 } shouldBe true
-            last().buttons.all { plain(it.tooltip).isNotBlank() } shouldBe true
+            last().buttons.filterNot { it.id.value.startsWith("fill_") }.all { plain(it.tooltip).isNotBlank() } shouldBe true
             checkJoinedRows()
             clanReads shouldBe 0
             val surface = last().buttons.joinToString("\n") { plain(it.label) + plain(it.tooltip) }
@@ -120,11 +123,12 @@ class QuestJournalDialogControllerTest : FunSpec({
             all.distinct() shouldBe all
             last().columns shouldBe 2
             last().buttons.all { it.width == 143 } shouldBe true
-            last().buttons.size % 2 shouldBe 1
+            last().buttons.size % 2 shouldBe 0
+            all.last() shouldBe "fill_clan"
             checkJoinedRows()
-            all[all.indexOf(days.last()) + 1] shouldBe "single_daily"
-            all[all.indexOf(weeks.last()) + 1] shouldBe "single_weekly"
-            val withoutDays = all - days.toSet() - "single_daily"
+            all[all.indexOf(days.last()) + 1] shouldBe "fill_daily"
+            all[all.indexOf(weeks.last()) + 1] shouldBe "fill_weekly"
+            val withoutDays = all - days.toSet() - "fill_daily"
             all.none { it in setOf("next", "previous", "clan", "daily", "weekly", "refresh") } shouldBe true
             exportDialogPreview(last(), "journal-max-ru")
             click("section_daily_right")
@@ -132,7 +136,7 @@ class QuestJournalDialogControllerTest : FunSpec({
             checkJoinedRows()
             exportDialogPreview(last(), "journal-clan-ru")
             click("section_clan")
-            ids() shouldBe withoutDays.filterNot { it.startsWith("clan_goal_") }
+            ids() shouldBe withoutDays.filterNot { it.startsWith("clan_goal_") || it == "fill_clan" }
             click("section_weekly_right")
             ids() shouldBe listOf("story_first_home", "home_status", "section_daily", "section_daily_right",
                 "section_weekly", "section_weekly_right", "section_clan", "section_clan_right")
@@ -162,7 +166,29 @@ class QuestJournalDialogControllerTest : FunSpec({
         }
     }
 
-    test("odd groups stop before the next divider and only the trailing quest stays centred") {
+    test("the last weekly card keeps its counter, position and click when a pair becomes a trio") {
+        withJournal {
+            val board = daily.join()
+            val days = board.quests.filter { it.quest.period == QuestPeriod.DAILY }
+            val weeks = listOf("weekly_harvest", "weekly_trail", "weekly_builder").map { id ->
+                DailyQuestProgress(dialogQuestCatalog.pool.single { it.id == id }, 0)
+            }
+            daily = CompletableFuture.completedFuture(board.copy(quests = days + weeks.take(2)))
+            open()
+            val paired = ids()
+            paired.none { it.startsWith("fill_") } shouldBe true
+            daily = CompletableFuture.completedFuture(board.copy(quests = days + weeks))
+            open()
+            ids() shouldBe paired + listOf("goal_weekly_builder", "fill_weekly")
+            plain(last().buttons[paired.size].label) shouldBe "Застройка 0/3"
+            checkJoinedRows()
+            exportDialogPreview(last(), "journal-builder-ru")
+            click("goal_weekly_builder")
+            last().id shouldBe "ranks.daily.detail"
+        }
+    }
+
+    test("odd groups keep the last card on the left before another heading and at the end") {
         withJournal {
             available = false
             val base = daily.join()
@@ -170,20 +196,20 @@ class QuestJournalDialogControllerTest : FunSpec({
             val oneWeek = base.quests.first { it.quest.period == QuestPeriod.WEEKLY }
             daily = CompletableFuture.completedFuture(base.copy(quests = listOf(oneWeek, oneDay)))
             open()
-            val solo = listOf("section_daily", "section_daily_right", "goal_${oneDay.quest.id}", "single_daily",
-                "section_weekly", "section_weekly_right", "goal_${oneWeek.quest.id}")
+            val solo = listOf("section_daily", "section_daily_right", "goal_${oneDay.quest.id}", "fill_daily",
+                "section_weekly", "section_weekly_right", "goal_${oneWeek.quest.id}", "fill_weekly")
             ids() shouldBe solo
             checkJoinedRows()
-            click("single_daily")
+            click("goal_${oneDay.quest.id}")
             last().id shouldBe "ranks.daily.detail"
             dismiss()
             tick()
             ids() shouldBe solo
             member = "team:7"
             open()
-            ids().take(10) shouldBe solo + listOf("single_weekly", "section_clan", "section_clan_right")
+            ids().take(10) shouldBe solo + listOf("section_clan", "section_clan_right")
             checkJoinedRows()
-            click("single_weekly")
+            click("goal_${oneWeek.quest.id}")
             last().id shouldBe "ranks.daily.detail"
             member = null
             dismiss()
@@ -389,8 +415,15 @@ private class JournalFixture(
             val right = when {
                 id == "story_first_home" -> "home_status"
                 id.startsWith("section_") && !id.endsWith("_right") -> "${id}_right"
-                id.startsWith("goal_") && buttons.getOrNull(index + 1)?.id?.value?.startsWith("single_") == true ->
-                    buttons[index + 1].id.value
+                id.startsWith("fill_") -> {
+                    index % 2 shouldBe 1
+                    val prefix = if (id == "fill_clan") "clan_goal_" else "goal_"
+                    buttons[index - 1].id.value.startsWith(prefix) shouldBe true
+                    b shouldBe PaperDialogButton.decoration(b.id, b.label, 143)
+                    plain(b.label) shouldBe ""
+                    PlainTextComponentSerializer.plainText().serialize(b.label.atlasVariant()).isNotBlank() shouldBe true
+                    return@forEachIndexed
+                }
                 else -> return@forEachIndexed
             }
             index % 2 shouldBe 0

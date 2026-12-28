@@ -112,7 +112,7 @@ class QuestJournalDialogController(
         val actions = buildList {
             if (home != null) addAll(homeRow(player, visit, home))
             val clanSection = team?.takeIf { it.quests.isNotEmpty() }
-            if (personal != null) addPersonal(player, visit, personal, shownAt, clanSection != null)
+            if (personal != null) addPersonal(player, visit, personal, shownAt)
             if (clanSection != null) addClan(player, visit, clanSection, shownAt)
             if (warning != null) add(RankAtlas.control(button("refresh", tr("quest-journal.refresh", player)) {
                 if (current(player, visit)) open(player, visit.folded)
@@ -135,12 +135,11 @@ class QuestJournalDialogController(
     }
 
     private fun MutableList<PaperDialogButton>.addPersonal(
-        player: Player, visit: Visit, board: DailyQuestBoard, shownAt: Instant, followedByClan: Boolean,
+        player: Player, visit: Visit, board: DailyQuestBoard, shownAt: Instant,
     ) {
         val groups = board.quests.groupBy { it.quest.period }
-        val periods = QuestPeriod.entries.filter { it in groups }
-        for (period in periods) {
-            val quests = groups.getValue(period)
+        for (period in QuestPeriod.entries) {
+            val quests = groups[period] ?: continue
             val section = when (period) {
                 QuestPeriod.DAILY -> Section.DAILY
                 QuestPeriod.WEEKLY -> Section.WEEKLY
@@ -148,11 +147,10 @@ class QuestJournalDialogController(
             addAll(heading(player, visit, section, quests.count { it.completed }, quests.size,
                 board.expiresAt(quests.first().quest), shownAt))
             if (section in visit.folded) continue
-            val layout = if (period != periods.last() || followedByClan) DailyQuestDialogController.Rows.BEFORE_SECTION
-                else DailyQuestDialogController.Rows.GRID
-            addAll(personal.rows(player, board, quests, shownAt, layout) { state ->
+            addAll(personal.rows(player, board, quests, shownAt, DailyQuestDialogController.Rows.GRID) { state ->
                 if (leave(player, visit)) personal.showDetail(player, board, state)
             })
+            if (quests.size % 2 != 0) add(QuestJournalLayout.filler(section))
         }
     }
 
@@ -170,6 +168,7 @@ class QuestJournalDialogController(
                 }
             })
         }
+        if (board.quests.size % 2 != 0) add(QuestJournalLayout.filler(Section.CLAN))
     }
 
     private fun heading(

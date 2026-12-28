@@ -2,6 +2,7 @@ package ru.ruscrafting.ranks.dialog
 
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
 import ru.arc.paper.menu.DialogDecoration
@@ -61,7 +62,23 @@ internal object QuestJournalLayout {
         for (x in from until end step 8) at(minOf(x, end - 8), line, 9)
     }
 
-    /** Only the very last unpaired action is centred by Minecraft. Finish earlier rows before the next heading. */
+    // The village in Lands is a single 202 px bitmap. This ornamental strip fits a 143 px cell.
+    private val night = RankAtlas.picture(Component.empty(), RankAtlas.frame(RankAtlas.HALF) {
+        at(-1, RankAtlas.glyph(0xF5015, Key.key("arc:skills")), 142)
+        val star = Component.text("⋆", TextColor.color(0xA49ACD))
+        val dot = Component.text("·", TextColor.color(0x786EA4))
+        at(35, dot, 2)
+        at(49, star, 4)
+        at(65, Component.text("☽", TextColor.color(0xE2CC93)), 9)
+        at(86, star, 4)
+        at(102, dot, 2)
+    }.shadowColor(ShadowColor.none()))
+
+    fun filler(section: Section): PaperDialogButton = PaperDialogButton.decoration(
+        PaperDialogActionId.of("fill_${section.name.lowercase()}"), night, RankAtlas.HALF,
+    )
+
+    /** The introductory quest has one full row with its status on the right. */
     fun single(
         button: PaperDialogButton, icon: RankAtlas.Icon, rightId: String, value: Component,
     ): List<PaperDialogButton> {
