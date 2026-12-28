@@ -2,6 +2,7 @@ package ru.ruscrafting.ranks.dialog
 
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
+import net.kyori.adventure.text.format.NamedTextColor.BLACK
 import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.format.TextColor
 import net.kyori.adventure.text.format.TextDecoration
@@ -62,20 +63,22 @@ internal object QuestJournalLayout {
         for (x in from until end step 8) at(minOf(x, end - 8), line, 9)
     }
 
-    // The village in Lands is a single 202 px bitmap. This ornamental strip fits a 143 px cell.
-    private val night = RankAtlas.picture(Component.empty(), RankAtlas.frame(RankAtlas.HALF) {
-        at(-1, RankAtlas.glyph(0xF5015, Key.key("arc:skills")), 142)
-        val star = Component.text("⋆", TextColor.color(0xA49ACD))
-        val dot = Component.text("·", TextColor.color(0x786EA4))
-        at(35, dot, 2)
-        at(49, star, 4)
-        at(65, Component.text("☽", TextColor.color(0xE2CC93)), 9)
-        at(86, star, 4)
-        at(102, dot, 2)
+    // The same /privat village at 14 px high. A pair of 143 px cells fits the 320 px viewport.
+    private val village = RankAtlas.picture(Component.empty(), RankAtlas.frame(RankAtlas.HALF) {
+        // Cover the native widget and hover outline behind the 141 × 14 landscape.
+        val bottom = RankAtlas.glyph(0xF2003, Key.key("arc:pylon")).color(BLACK)
+        val top = RankAtlas.glyph(0xF5015, Key.key("arc:skills")).color(BLACK)
+        at(-2, bottom, 87)
+        at(RankAtlas.HALF - 2 - 86, bottom, 87)
+        at(-2, top, 142)
+        at(0, top, 142)
+        at(-1, Glyph(0xF9091, 142))
     }.shadowColor(ShadowColor.none()))
 
-    fun filler(section: Section): PaperDialogButton = PaperDialogButton.decoration(
-        PaperDialogActionId.of("fill_${section.name.lowercase()}"), night, RankAtlas.HALF,
+    fun filler(section: Section) = filler(section.name.lowercase())
+
+    fun filler(id: String): PaperDialogButton = PaperDialogButton.decoration(
+        PaperDialogActionId.of("fill_$id"), village, RankAtlas.HALF,
     )
 
     /** The introductory quest has one full row with its status on the right. */

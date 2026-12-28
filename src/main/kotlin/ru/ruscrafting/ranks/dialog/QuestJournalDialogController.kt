@@ -114,9 +114,12 @@ class QuestJournalDialogController(
             val clanSection = team?.takeIf { it.quests.isNotEmpty() }
             if (personal != null) addPersonal(player, visit, personal, shownAt)
             if (clanSection != null) addClan(player, visit, clanSection, shownAt)
-            if (warning != null) add(RankAtlas.control(button("refresh", tr("quest-journal.refresh", player)) {
-                if (current(player, visit)) open(player, visit.folded)
-            }, RankAtlas.Control.BLUE, RankAtlas.Icon.HOURGLASS, size = RankAtlas.HALF))
+            if (warning != null) {
+                add(RankAtlas.control(button("refresh", tr("quest-journal.refresh", player)) {
+                    if (current(player, visit)) open(player, visit.folded)
+                }, RankAtlas.Control.BLUE, RankAtlas.Icon.HOURGLASS, size = RankAtlas.HALF))
+                add(QuestJournalLayout.filler("refresh"))
+            }
         }
         val message = when {
             warning != null -> warning

@@ -5,7 +5,10 @@ import io.kotest.matchers.shouldBe
 import net.kyori.adventure.key.Key
 import net.kyori.adventure.text.Component
 import net.kyori.adventure.text.ComponentIteratorType
+import net.kyori.adventure.text.format.NamedTextColor.BLACK
+import net.kyori.adventure.text.format.ShadowColor
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer
+import ru.arc.paper.menu.DialogDecoration.Glyph
 import ru.arc.paper.menu.PaperDialogActionId
 import ru.arc.paper.menu.PaperDialogButton
 import ru.ruscrafting.ranks.dialog.QuestJournalLayout.Section
@@ -48,6 +51,22 @@ class QuestJournalLayoutTest : FunSpec({
             right.contains(Character.toString(base + 3)) shouldBe true
             listOf(left, right).all { it.contains("─") } shouldBe true
         }
+    }
+
+    test("a 320 px viewport fits the quest and the small /privat village with a masked hover border") {
+        val filler = QuestJournalLayout.filler(Section.DAILY)
+        filler shouldBe PaperDialogButton.decoration(filler.id, filler.label, 143)
+        (RankAtlas.HALF + 2 + filler.width + 20 <= 320) shouldBe true
+        filler.label.atlasVariant(false) shouldBe Component.empty()
+        val bottom = RankAtlas.glyph(0xF2003, Key.key("arc:pylon")).color(BLACK)
+        val top = RankAtlas.glyph(0xF5015, Key.key("arc:skills")).color(BLACK)
+        filler.label.atlasVariant() shouldBe RankAtlas.frame(143) {
+            at(-2, bottom, 87)
+            at(55, bottom, 87)
+            at(-2, top, 142)
+            at(0, top, 142)
+            at(-1, Glyph(0xF9091, 142))
+        }.shadowColor(ShadowColor.none())
     }
 
     test("a custom caption wider than the divider keeps a readable native toggle") {

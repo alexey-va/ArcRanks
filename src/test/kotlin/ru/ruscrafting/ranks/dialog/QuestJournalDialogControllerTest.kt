@@ -293,13 +293,15 @@ class QuestJournalDialogControllerTest : FunSpec({
             open()
             ids().first() shouldBe "section_daily"
             ids().none { it.contains("clan") } shouldBe true
-            ids().last() shouldBe "refresh"
+            ids().takeLast(2) shouldBe listOf("refresh", "fill_refresh")
+            checkJoinedRows()
+            exportDialogPreview(last(), "journal-retry-ru")
             team = CompletableFuture.completedFuture(clanBoard())
             daily = CompletableFuture.failedFuture(IllegalStateException("personal offline"))
             click("refresh")
             tick()
             ids().first() shouldBe "section_clan"
-            ids().last() shouldBe "refresh"
+            ids().takeLast(2) shouldBe listOf("refresh", "fill_refresh")
             last().buttons.all { it.width == 143 } shouldBe true
             daily = CompletableFuture.completedFuture(sampleQuestBoard("settler"))
             available = true
@@ -316,7 +318,7 @@ class QuestJournalDialogControllerTest : FunSpec({
             every { provider.open(any(), any()) } returns false
             click("story_first_home")
             ids().contains("section_weekly") shouldBe true
-            ids().last() shouldBe "refresh"
+            ids().takeLast(2) shouldBe listOf("refresh", "fill_refresh")
         }
     }
 
@@ -417,11 +419,15 @@ private class JournalFixture(
                 id.startsWith("section_") && !id.endsWith("_right") -> "${id}_right"
                 id.startsWith("fill_") -> {
                     index % 2 shouldBe 1
-                    val prefix = if (id == "fill_clan") "clan_goal_" else "goal_"
+                    val prefix = when (id) {
+                        "fill_refresh" -> "refresh"
+                        "fill_clan" -> "clan_goal_"
+                        else -> "goal_"
+                    }
                     buttons[index - 1].id.value.startsWith(prefix) shouldBe true
                     b shouldBe PaperDialogButton.decoration(b.id, b.label, 143)
                     plain(b.label) shouldBe ""
-                    PlainTextComponentSerializer.plainText().serialize(b.label.atlasVariant()).isNotBlank() shouldBe true
+                    b.label shouldBe QuestJournalLayout.filler(QuestJournalLayout.Section.DAILY).label
                     return@forEachIndexed
                 }
                 else -> return@forEachIndexed
