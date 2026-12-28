@@ -16,7 +16,9 @@ The ACTIVE fixture funds the disposable Vault wallet with 3,000 coins. Paper
 must show the price before purchase, allow cancellation without a debit, then
 charge exactly 3,000 coins on confirmation through /rankup. Reconnecting checks
 the persisted Vault balance and the promoted and temporary LuckPerms groups.
-A separate player finishes a personal
-quest through gameplay and checks the actual reward delta across reconnects.
+A separate player without a clan opens the unified journal from the rank menu,
+folds and unfolds the daily section, and returns from a quest detail. The player
+finishes the quest through gameplay and checks the actual reward delta across
+reconnects.
 The separate MySQL integration suite runs in CI by default. Local storage
 checks require the owner's explicit request under AGENTS.md.

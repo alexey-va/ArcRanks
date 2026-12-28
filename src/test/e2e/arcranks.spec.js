@@ -210,6 +210,10 @@ async function readBalance(player, signal) {
   return Number(score);
 }
 
+function expandedDailyJournal(current) {
+  return Boolean(actionFrom(current, 'section_daily') && actionFrom(current, 'goal_harvest_wheat'));
+}
+
 async function readDailyGoal(dialog) {
   // The E2E fixture has one enabled template. The full action id is still
   // observed from the server before the click; this checks its actual suffix.
@@ -232,8 +236,7 @@ async function readDailyGoal(dialog) {
   assert.ok(money, 'Daily detail did not expose its actual coin reward: ' + detail);
   assert.ok(detail.indexOf('Ripe plants harvested') < detail.indexOf('Reward'),
     'Daily reward must appear after the task: ' + detail);
-  await dialog.clickExit(current => [...(current?.actions ?? [])]
-    .some(action => actionSuffix(action)?.startsWith('goal_')));
+  await dialog.clickExit(expandedDailyJournal);
   return {
     id: 'harvest_wheat',
     target: progress.target,
@@ -364,11 +367,13 @@ test('completes one daily quest through real gameplay and credits its reward onc
   try {
     player.chat('/rank');
     await dialog.waitForAction('daily_quests');
-    await dialog.click('daily_quests', current => Boolean(actionFrom(current, 'daily')));
-    await dialog.click('daily', current => [...(current?.actions ?? [])]
-      .some(action => actionSuffix(action)?.startsWith('goal_')));
+    await dialog.click('daily_quests', expandedDailyJournal);
+    assert.ok(!dialog.action('daily'), 'The journal must open directly on the quest list');
+    assert.ok(!dialog.action('section_clan') && !dialog.action('clan'), 'A player without a clan has no clan section');
+    await dialog.click('section_daily', current =>
+      Boolean(actionFrom(current, 'section_daily')) && !actionFrom(current, 'goal_harvest_wheat'));
+    await dialog.click('section_daily', expandedDailyJournal);
     goal = await readDailyGoal(dialog);
-    await dialog.clickExit(current => Boolean(actionFrom(current, 'daily')));
     await dialog.clickExit(current => Boolean(actionFrom(current, 'daily_quests')));
     dialog.close();
   } finally {
@@ -399,19 +404,11 @@ test('completes one daily quest through real gameplay and credits its reward onc
   try {
     player.chat('/rank');
     await reopened.waitForAction('daily_quests');
-    await reopened.click('daily_quests', current => Boolean(actionFrom(current, 'daily')));
-    await reopened.click('daily', current => Boolean(actionFrom(
-      current,
-      'goal_' + goal.id,
-    )));
+    await reopened.click('daily_quests', expandedDailyJournal);
     await reopened.click('goal_' + goal.id, current =>
       /Completed\s*[—-]\s*all rewards credited/i.test(nativeText(current)));
     assert.match(reopened.text(), /Completed\s*[—-]\s*all rewards credited/i);
-    await reopened.clickExit(current => Boolean(actionFrom(
-      current,
-      'goal_' + goal.id,
-    )));
-    await reopened.clickExit(current => Boolean(actionFrom(current, 'daily')));
+    await reopened.clickExit(expandedDailyJournal);
     await reopened.clickExit(current => Boolean(actionFrom(current, 'daily_quests')));
     reopened.close();
   } finally {
