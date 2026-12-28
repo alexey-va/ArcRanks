@@ -2,7 +2,7 @@
 
 **Goal:** Make personal contracts visibly worthwhile and readable at a glance, while preserving cross-server/idempotent claim behavior.
 
-**Design:** Every accepted contract snapshots four rewards: path progress, Vault money, RedisEconomy `tokens`, and one ARC item preset. The three weekly completions escalate from an enchant token to a potion token and then a Slimefun lootbox. Bonus components are delivered through the shared one-time-use ledger; a provider rejection stays pending, while an unknown effect enters recovery instead of being retried and duplicated.
+**Design:** Each accepted contract snapshots path progress, Vault money, RedisEconomy `tokens`, and any ARC item preset. The original weekly item bonuses were an enchant token, a potion token, and a lootbox that has since been retired. The shared one-time-use ledger delivers bonus components. A rejected component stays pending. An unknown outcome enters recovery to prevent duplicate delivery.
 
 The active-contract screen uses one horizontal row: task at slot 20, progress at slot 22, reward/claim at slot 24. Ordinary players never see admin controls. Runtime locale files remain profile-owned and must match the reviewed plugin catalogs byte-for-byte before delivery.
 
