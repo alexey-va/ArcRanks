@@ -6,7 +6,7 @@ plugins {
 }
 
 group = "ru.ruscrafting"
-version = "0.23.29"
+version = "0.23.30"
 description = "Cross-server rank progression for RusCrafting"
 
 val e2eArcJar = providers.gradleProperty("e2eArcJar")
@@ -43,6 +43,17 @@ val arcTestClasses = tasks.register<Sync>("extractArcProviderTestClasses") {
     into(layout.buildDirectory.dir("arc-provider-test"))
 }
 
+// The Bukkit distribution embeds a second Adventure API. Paper owns it on both classpaths.
+val huskSyncJar = configurations.detachedConfiguration(
+    dependencies.create("net.william278.husksync:husksync-bukkit:4.1.0+26.3"),
+).apply { isTransitive = false }
+val huskSyncClasses = tasks.register<Sync>("extractHuskSyncClasses") {
+    val apiPackages = listOf("net/william278/husksync/**", "net/kyori/adventure/platform/**")
+    inputs.property("apiPackages", apiPackages)
+    from({ zipTree(huskSyncJar.singleFile) }) { include(apiPackages) }
+    into(layout.buildDirectory.dir("husksync-api"))
+}
+
 repositories {
     providers.gradleProperty("onboardingApiRepository").orNull?.let { staging ->
         maven(staging) { content { includeModule("ru.ruscrafting.arc", "arc-onboarding-api") } }
@@ -56,6 +67,7 @@ repositories {
         }
     }
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.william278.net/releases/") { content { includeGroup("net.william278.husksync") } }
     maven("https://repo.codemc.io/repository/maven-public/") {
         content { includeGroup("com.github.retrooper") }
     }
@@ -86,6 +98,7 @@ dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
     compileOnly("com.github.retrooper:packetevents-spigot:2.12.1") { exclude(group = "io.netty") }
     compileOnly("net.luckperms:api:5.5")
+    compileOnly(files(huskSyncClasses))
     compileOnly("com.github.MilkBowl:VaultAPI:1.7") { isTransitive = false }
     compileOnly("ru.ruscrafting.thirdparty:placeholderapi:2.12.3")
     compileOnly("com.github.Zrips:CMI-API:9.8.6.4")
@@ -109,6 +122,9 @@ dependencies {
     testImplementation("ru.ruscrafting.arc:arc-dungeons-api:0.1.1")
     testImplementation("ru.ruscrafting.arc:arc-onboarding-api:0.1.5")
     testImplementation("net.luckperms:api:5.5")
+    testImplementation(files(huskSyncClasses))
+    // Paper supplies HuskSync's Redis listener API at runtime.
+    testRuntimeOnly("io.lettuce:lettuce-core:6.6.0.RELEASE") { isTransitive = false }
     testImplementation("com.github.MilkBowl:VaultAPI:1.7") { isTransitive = false }
     testImplementation("ru.ruscrafting.thirdparty:placeholderapi:2.12.3")
     testImplementation("com.github.Zrips:CMI-API:9.8.6.4")

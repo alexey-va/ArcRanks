@@ -18,11 +18,86 @@ import ru.arc.onetime.OneTimeUseReleaseResult
 import ru.ruscrafting.ranks.contract.ContractRewardApplyResult
 import ru.ruscrafting.ranks.contract.ContractRewardComponent
 import ru.ruscrafting.ranks.contract.ContractRewardDeliveryResult
+import ru.ruscrafting.ranks.contract.RewardInventoryState
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
 import java.util.logging.Logger
 
 class RankRewardDeliveryServiceTest : StringSpec({
+    "Spawn must not commit a weekly key into the inventory replaced by the incoming snapshot" {
+        val fixture = fixture()
+        val money = ContractRewardComponent.Money(1_500)
+        val key = ContractRewardComponent.CrateKey(1, "case_weekly")
+        val weekly = RankReward("weekly_builder", "daily", listOf(money, key))
+        var keys = 0
+        fixture.repository.pendingHandler = {
+            CompletableFuture.completedFuture(if (fixture.repository.granted.isEmpty()) listOf(weekly) else emptyList())
+        }
+        fixture.ledger.claimHandler = { request ->
+            if (request.identity == weekly.identity(money)) OneTimeUseClaimResult.AlreadyConsumed
+            else OneTimeUseClaimResult.Acquired(OneTimeUseClaim.acquired(request, newlyCreated = true))
+        }
+        fixture.provider.handler = { _, component ->
+            fixture.provider.applied += component
+            if (component == key) keys++
+            ContractRewardApplyResult.APPLIED
+        }
+
+        fixture.provider.locked = true
+        fixture.service.deliverPending(fixture.player)
+        fixture.scheduler.tick(40)
+        // The transfer restores the Survival inventory, which does not include the Spawn key.
+        keys = 0
+        fixture.ledger.claims.map { it.identity } shouldBe listOf(weekly.identity(money))
+        fixture.repository.granted shouldBe emptyList()
+        fixture.ledger.commits shouldBe emptyList()
+        fixture.provider.applied shouldBe emptyList()
+        fixture.provider.locked = false
+        fixture.scheduler.tick(40)
+        keys shouldBe 1
+        fixture.service.deliverPending(fixture.player)
+        drain(fixture.scheduler)
+
+        keys shouldBe 1
+        fixture.provider.applied shouldBe listOf(key)
+        fixture.ledger.commits.map { it.identity } shouldBe listOf(weekly.identity(key))
+        fixture.repository.granted shouldBe listOf(weekly.id)
+    }
+
+    "inventory locking while the claim is in flight releases it and stops retries on disconnect" {
+        val fixture = fixture()
+        val key = ContractRewardComponent.CrateKey(1, "case_weekly")
+        val reward = RankReward("lock-after-claim", "daily", listOf(key))
+        val pending = fixture.service.deliver(fixture.player, reward)
+        fixture.provider.locked = true
+        fixture.scheduler.tick(5)
+        pending.join() shouldBe ContractRewardDeliveryResult.PENDING
+        fixture.ledger.releases.size shouldBe 1
+        every { fixture.player.isOnline } returns false
+        fixture.scheduler.tick(40)
+        fixture.scheduler.pendingCount() shouldBe 0
+        fixture.provider.applied shouldBe emptyList()
+        fixture.repository.granted shouldBe emptyList()
+    }
+
+    "a fast rejoin resumes pending rewards on the new player instead of the disconnected session" {
+        val fixture = fixture()
+        val firstLoad = CompletableFuture<List<RankReward>>()
+        val id = fixture.player.uniqueId
+        val rejoined = mockk<Player> {
+            every { uniqueId } returns id
+            every { isOnline } returns true
+        }
+        val reward = RankReward("rejoined", "daily", listOf(ContractRewardComponent.CrateKey(1, "case_weekly")))
+        fixture.repository.pendingHandler = { firstLoad }
+        fixture.service.deliverPending(fixture.player)
+        every { fixture.player.isOnline } returns false
+        fixture.service.deliverPending(rejoined)
+        firstLoad.complete(listOf(reward))
+        drain(fixture.scheduler)
+        fixture.repository.granted shouldBe listOf(reward.id)
+    }
+
     "weekly native keys use the durable reward ledger and retry unavailable delivery" {
         val fixture = fixture()
         val reward = RankReward("weekly-key", "daily", listOf(ContractRewardComponent.CrateKey(1, "case_weekly")))
@@ -310,6 +385,9 @@ private class FakeRewardLedger : OneTimeUseLedger {
 }
 
 private class FakeRewardProvider : ru.ruscrafting.ranks.contract.ContractRewardProvider {
+    var locked = false
+    override fun inventoryState(player: Player, component: ContractRewardComponent) =
+        if (locked) RewardInventoryState.SYNCING else RewardInventoryState.READY
     val applied = mutableListOf<ContractRewardComponent>()
     var handler: (Player, ContractRewardComponent) -> ContractRewardApplyResult = { _, component ->
         applied += component

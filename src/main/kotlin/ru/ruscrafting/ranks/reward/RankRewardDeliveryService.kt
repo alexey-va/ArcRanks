@@ -21,6 +21,7 @@ import ru.ruscrafting.ranks.contract.ContractRewardApplyResult
 import ru.ruscrafting.ranks.contract.ContractRewardComponent
 import ru.ruscrafting.ranks.contract.ContractRewardDeliveryResult
 import ru.ruscrafting.ranks.contract.ContractRewardProvider
+import ru.ruscrafting.ranks.contract.RewardInventoryState
 import ru.ruscrafting.ranks.analytics.ExternalArcProductTelemetryBridge
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -38,7 +39,8 @@ class RankRewardDeliveryService(
     private val onGranted: (Player, RankReward) -> Unit = { _, _ -> },
 ) : Listener {
     private val activePlayers = ConcurrentHashMap.newKeySet<UUID>()
-    private val requestedAgain = ConcurrentHashMap.newKeySet<UUID>()
+    private val requestedAgain = ConcurrentHashMap<UUID, Player>()
+    private val waitingForSync = mutableMapOf<UUID, Player>()
     private val scope = OneTimeUseScope.parse("network")
     private val debug = StructuredDebugLine("ARCRANKS_RANK_REWARD")
 
@@ -49,14 +51,13 @@ class RankRewardDeliveryService(
 
     fun deliverPending(player: Player) {
         if (!activePlayers.add(player.uniqueId)) {
-            requestedAgain.add(player.uniqueId)
+            requestedAgain[player.uniqueId] = player
             return
         }
         repository.pendingRewards(player.uniqueId).whenCompleteSync(tasks) { pending, failure ->
             if (failure != null) {
                 logger.log(Level.WARNING, "Could not load pending rank rewards", failure)
-                requestedAgain.remove(player.uniqueId)
-                activePlayers.remove(player.uniqueId)
+                finish(player)
             } else {
                 deliverPendingAt(player, pending.orEmpty(), 0)
             }
@@ -69,14 +70,18 @@ class RankRewardDeliveryService(
         }
         val future = CompletableFuture<ContractRewardDeliveryResult>()
         deliverComponent(player, reward, reward.components, 0, future)
-        future.whenComplete { _, _ -> activePlayers.remove(player.uniqueId) }
+        future.whenComplete { _, _ -> finish(player) }
         return future
+    }
+
+    private fun finish(player: Player) {
+        activePlayers.remove(player.uniqueId)
+        requestedAgain.remove(player.uniqueId)?.takeIf { it.isOnline }?.let(::deliverPending)
     }
 
     private fun deliverPendingAt(player: Player, rewards: List<RankReward>, index: Int) {
         if (!player.isOnline || index >= rewards.size) {
-            activePlayers.remove(player.uniqueId)
-            if (requestedAgain.remove(player.uniqueId) && player.isOnline) deliverPending(player)
+            finish(player)
             return
         }
         val completion = CompletableFuture<ContractRewardDeliveryResult>()
@@ -117,6 +122,10 @@ class RankRewardDeliveryService(
             return
         }
         val component = components[index]
+        if (!canApply(player, component)) {
+            completion.complete(ContractRewardDeliveryResult.PENDING)
+            return
+        }
         val identity = reward.identity(component)
         ledger.claim(
             OneTimeUseClaimRequest(identity, identity.useId, player.uniqueId, scope),
@@ -153,7 +162,7 @@ class RankRewardDeliveryService(
         completion: CompletableFuture<ContractRewardDeliveryResult>,
     ) {
         val component = components[index]
-        if (!player.isOnline) {
+        if (!player.isOnline || !canApply(player, component)) {
             release(player, reward, component, claim, completion)
             return
         }
@@ -187,6 +196,25 @@ class RankRewardDeliveryService(
                     deliverComponent(player, reward, components, index + 1, completion)
                 }
             }
+        }
+    }
+
+    private fun canApply(player: Player, component: ContractRewardComponent): Boolean {
+        if (component !is ContractRewardComponent.CrateKey && component !is ContractRewardComponent.Item) return true
+        val state = provider.inventoryState(player, component)
+        if (state == RewardInventoryState.SYNCING) retryAfterSync(player, component)
+        return state == RewardInventoryState.READY
+    }
+
+    // Do not hold a claim or poll SQL while a snapshot is in flight. A fresh pass
+    // checks the durable components again, including money already paid on Survival.
+    private fun retryAfterSync(player: Player, component: ContractRewardComponent) {
+        val id = player.uniqueId
+        if (waitingForSync.put(id, player) === player) return
+        tasks.runLater(10L) {
+            if (waitingForSync[id] !== player) return@runLater
+            waitingForSync.remove(id)
+            if (player.isOnline && canApply(player, component)) deliverPending(player)
         }
     }
 

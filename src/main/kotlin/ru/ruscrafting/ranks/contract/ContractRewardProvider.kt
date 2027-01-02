@@ -2,8 +2,8 @@ package ru.ruscrafting.ranks.contract
 
 import net.milkbowl.vault.economy.Economy
 import net.milkbowl.vault.economy.EconomyResponse
-import org.bukkit.Server
 import org.bukkit.entity.Player
+import org.bukkit.plugin.Plugin
 import java.lang.reflect.InvocationTargetException
 import java.lang.reflect.Method
 import java.util.UUID
@@ -46,17 +46,24 @@ fun ContractBonusReward.components(): List<ContractRewardComponent> = buildList 
 
 fun interface ContractRewardProvider {
     fun apply(player: Player, component: ContractRewardComponent): ContractRewardApplyResult
+    fun inventoryState(player: Player, component: ContractRewardComponent): RewardInventoryState = RewardInventoryState.READY
 }
 
 /** Applies provider effects on the Paper primary thread. */
 class PaperContractRewardProvider private constructor(
-    private val server: Server,
+    plugin: Plugin,
     private val serverId: String,
     private val vault: Economy,
     private val redisClassLoader: ClassLoader,
     currencies: Map<String, RedisCurrencyHandle>,
 ) : ContractRewardProvider {
     private val currencies = ConcurrentHashMap(currencies)
+    private val server = plugin.server
+    private val inventory = RewardInventory(plugin)
+
+    override fun inventoryState(player: Player, component: ContractRewardComponent) =
+        if (component is ContractRewardComponent.CrateKey && serverId != "spawn") RewardInventoryState.UNAVAILABLE
+        else inventory.state(player)
 
     override fun apply(player: Player, component: ContractRewardComponent): ContractRewardApplyResult {
         val accepted = when (component) {
@@ -79,7 +86,7 @@ class PaperContractRewardProvider private constructor(
 
     companion object {
         fun create(
-            server: Server,
+            plugin: Plugin,
             serverId: String,
             vault: Economy?,
             redisClassLoader: ClassLoader?,
@@ -87,9 +94,9 @@ class PaperContractRewardProvider private constructor(
         ): PaperContractRewardProvider {
             val economy = requireNotNull(vault) { "Vault economy service is required for contract rewards" }
             val classLoader = requireNotNull(redisClassLoader) { "RedisEconomy is required for contract token rewards" }
-            require(server.pluginManager.isPluginEnabled("ARC")) { "ARC is required for contract item rewards" }
+            require(plugin.server.pluginManager.isPluginEnabled("ARC")) { "ARC is required for contract item rewards" }
             val currencies = RedisEconomyBridge.open(classLoader, rewards.mapTo(linkedSetOf()) { it.tokenCurrency })
-            return PaperContractRewardProvider(server, serverId, economy, classLoader, currencies)
+            return PaperContractRewardProvider(plugin, serverId, economy, classLoader, currencies)
         }
     }
 }
